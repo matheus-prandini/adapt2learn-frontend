@@ -30,7 +30,6 @@ export default function GameDetails() {
 
   // Polling
   const [confirmingVersion, setConfirmingVersion] = useState(null)
-  const [buildOp, setBuildOp] = useState(null)
   const [listPollVersion, setListPollVersion] = useState(null)
   const listPollRef = useRef(null)
   const [gamePollVersion, setGamePollVersion] = useState(null)
@@ -159,39 +158,13 @@ export default function GameDetails() {
     const version = confirmingVersion
     setConfirmingVersion(null)
     try {
-      const { operation_name } = await apiJson(
-        `/games/${gameId}/activate/${version}`,
-        { method: 'POST' },
-        'Falha ao ativar'
-      )
+      await apiJson(`/games/${gameId}/activate/${version}`, { method: 'POST' }, 'Falha ao ativar')
       setGameInfo(p => ({ ...p, active_version: version }))
-      setBuildOp(operation_name)
       toast.info(`Versão ${version} ativada.`)
     } catch (err) {
       toast.error(err.message)
     }
   }
-
-  // Poll build status
-  useEffect(() => {
-    if (!buildOp) return
-    const iv = setInterval(async () => {
-      try {
-        const data = await apiJson(`/builds/${buildOp}/status`, undefined, 'Erro na build')
-        if (data.status !== 'IN_PROGRESS') {
-          clearInterval(iv)
-          setBuildOp(null)
-          await fetchDeploys()
-          await fetchGame()
-          toast.success(`Build ${data.build_status}`)
-        }
-      } catch {
-        clearInterval(iv)
-        setBuildOp(null)
-      }
-    }, 5000)
-    return () => clearInterval(iv)
-  }, [buildOp, fetchDeploys, fetchGame])
 
   // Edição de infos
   const handleEditToggle = () => setIsEditing(!isEditing)
