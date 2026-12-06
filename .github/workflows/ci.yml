@@ -30,6 +30,11 @@ jobs:
       - name: Format check
         run: npm run format:check
 
+      # Confere src/api/ contra contrato/openapi.json: caminho que não existe,
+      # método que a rota não aceita ou corpo com campo errado não passa.
+      - name: Typecheck (fronteira com o backend)
+        run: npm run typecheck
+
       # public/games fica vazio aqui (o sync do GCS precisa de credenciais e
       # só roda no deploy); o build do app não depende dos jogos.
       - name: Build

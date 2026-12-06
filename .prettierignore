@@ -2,3 +2,6 @@ build/
 node_modules/
 public/games/
 package-lock.json
+# Gerados: o contrato vem do backend e os tipos saem dele (npm run contrato:tipos).
+contrato/openapi.json
+src/types/api.d.ts

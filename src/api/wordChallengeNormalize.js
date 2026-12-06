@@ -109,7 +109,9 @@ export function normalizeWordChallengeItem(item) {
     storage_path: typeof raw.storage_path === 'string' ? raw.storage_path : undefined,
     pedagogical_summary: pedagogical.summary,
     pedagogical_badges: pedagogical.badges,
-    created_at: raw.created_at ?? raw.createdAt ?? null,
+    // Só tipo, sem coerção em runtime: o contrato declara `created_at` como
+    // string | null (WordChallengeListItem em contrato/openapi.json).
+    created_at: /** @type {string | null} */ (raw.created_at ?? raw.createdAt ?? null),
   }
 }
 

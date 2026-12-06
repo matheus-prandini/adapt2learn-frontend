@@ -17,7 +17,13 @@ export async function logPlatformEvent(eventType, payload = {}, extra = {}) {
       method: 'POST',
       // Sobrevive ao unload da página — chamadores não precisam esperar por isto.
       keepalive: true,
-      ...jsonBody({ event_type: eventType, payload, ...extra }),
+      ...jsonBody(
+        /** @type {import('../types/contrato').CorpoDe<'/api/events/platform'>} */ ({
+          event_type: eventType,
+          payload,
+          ...extra,
+        })
+      ),
     })
   } catch (err) {
     console.warn(`[events] não foi possível registrar "${eventType}":`, err?.message || err)

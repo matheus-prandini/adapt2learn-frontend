@@ -26,6 +26,12 @@ export const STUDY_ERROR = {
   CONFLICT: 409,
 }
 
+/**
+ * @template {import('../types/contrato').MetodoHttp} [M='GET']
+ * @param {import('../types/contrato').CaminhoDaApi<M>} path
+ * @param {RequestInit & { method?: M }} [options]
+ * @returns {Promise<any>}
+ */
 async function studyJson(path, options) {
   const res = await apiFetch(path, options)
   if (res.ok) {
@@ -33,6 +39,7 @@ async function studyJson(path, options) {
     return text ? JSON.parse(text) : null
   }
 
+  /** @type {any} string nos erros comuns; objeto nos 409 (ver o topo do arquivo) */
   let detail = ''
   try {
     detail = (await res.json())?.detail ?? ''
@@ -53,6 +60,10 @@ export function getParticipants() {
  * Cadastro do participante: onda, domínio tratado, slot, monitor, ativo.
  * NÃO liga a adaptação — isso é `activate`, com confirmação digitada.
  */
+/**
+ * @param {string} uid
+ * @param {import('../types/contrato').CorpoDe<'/api/study/participants/{uid}', 'PUT'>} fields
+ */
 export function updateParticipant(uid, fields) {
   return studyJson(`/study/participants/${encodeURIComponent(uid)}`, {
     method: 'PUT',
@@ -61,6 +72,10 @@ export function updateParticipant(uid, fields) {
   })
 }
 
+/**
+ * @param {'/study/activate' | '/study/deactivate'} rota
+ * @param {import('../types/contrato').CorpoDe<'/api/study/activate'>} corpo
+ */
 function armChange(rota, corpo) {
   return studyJson(rota, {
     method: 'POST',
@@ -77,11 +92,13 @@ function armChange(rota, corpo) {
  * confirmação que o operador ainda não digitou. É o preview que alimenta o
  * diálogo.
  */
+/** @param {import('../types/contrato').CorpoDe<'/api/study/activate'>} corpo */
 export function activateWave(corpo) {
   return armChange('/study/activate', corpo)
 }
 
 /** Desliga a adaptação. Ação separada, com frase de confirmação própria. */
+/** @param {import('../types/contrato').CorpoDe<'/api/study/deactivate'>} corpo */
 export function deactivateWave(corpo) {
   return armChange('/study/deactivate', corpo)
 }
@@ -96,6 +113,7 @@ export function getStudyConfig() {
   return studyJson('/study/config')
 }
 
+/** @param {import('../types/contrato').CorpoDe<'/api/study/config', 'PUT'>} fields */
 export function updateStudyConfig(fields) {
   return studyJson('/study/config', {
     method: 'PUT',
@@ -109,6 +127,7 @@ export function updateStudyConfig(fields) {
  * síncrona no backend de propósito (ver `POST /study/precompute`), então quem
  * chama precisa manter o estado de carregamento por todo esse tempo.
  */
+/** @param {import('../types/contrato').CorpoDe<'/api/study/precompute'>} corpo */
 export function precomputeWeights(corpo) {
   return studyJson('/study/precompute', {
     method: 'POST',
@@ -118,6 +137,7 @@ export function precomputeWeights(corpo) {
 }
 
 /** Relatório de curadoria do banco: itens por banda e rejeitados com motivo. */
+/** @param {import('../types/contrato').QueryDe<'/api/study/bank-health'>} query */
 export function getBankHealth({ domain, school_id, discipline, subarea }) {
   const qs = new URLSearchParams({ domain, school_id, discipline, subarea })
   return studyJson(`/study/bank-health?${qs}`)
@@ -131,6 +151,7 @@ export function getBankHealth({ domain, school_id, discipline, subarea }) {
  * mostrada na tela, e a reprodutibilidade que o artigo afirma deixaria de
  * existir.
  */
+/** @param {import('../types/contrato').CorpoDe<'/api/study/allocate'>} corpo */
 export function allocateStudy(corpo) {
   return studyJson('/study/allocate', {
     method: 'POST',
@@ -140,6 +161,7 @@ export function allocateStudy(corpo) {
 }
 
 /** Banco de palavras item a item, com banda, sondagem e posição na régua. */
+/** @param {import('../types/contrato').QueryDe<'/api/study/word-bank'>} query */
 export function getWordBank({ school_id, discipline, subarea }) {
   const qs = new URLSearchParams({ school_id, discipline, subarea })
   return studyJson(`/study/word-bank?${qs}`)
@@ -153,6 +175,10 @@ export function setProbe(challengeId, probe) {
   return studyJson(`/study/word-bank/${encodeURIComponent(challengeId)}/probe`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ probe }),
+    body: JSON.stringify(
+      /** @type {import('../types/contrato').CorpoDe<'/api/study/word-bank/{challenge_id}/probe', 'PUT'>} */ ({
+        probe,
+      })
+    ),
   })
 }
