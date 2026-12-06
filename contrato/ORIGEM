@@ -1,9 +1,6 @@
-PROVISÓRIO — não é o contrato publicado pelo backend.
-
-Gerado localmente com app.openapi() a partir de matheus-prandini/adapt2learn
-na main em c431cdf, antes de a issue matheus-prandini/adapt2learn#33 publicar
-contrato/openapi.json lá. Quando a #33 entrar, este arquivo e o openapi.json
-são substituídos pela cópia do backend, e esta linha passa a dizer o commit.
+matheus-prandini/adapt2learn@f6c02fc5bd4f160531c306bfe8a3f5117011eeae
+contrato/openapi.json do PR matheus-prandini/adapt2learn#37 (ainda não mergeado).
+Quando o #37 entrar, trocar pelo commit da main.
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e
