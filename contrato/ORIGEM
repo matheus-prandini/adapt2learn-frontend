@@ -1,6 +1,7 @@
-matheus-prandini/adapt2learn@11661a6d2e7a84b877b0f5621b28b82ebdb6bfcd
-contrato/openapi.json da main do backend, depois de matheus-prandini/adapt2learn#40
-(tipa a resposta das rotas que os jogos chamam).
+matheus-prandini/adapt2learn@e2eeec45ffc99e3e754a1742f995aad6730d4be0
+contrato/openapi.json da branch claude/cadastro-sem-papel-privilegiado do backend
+(matheus-prandini/adapt2learn#82, issue #77): `role` do cadastro vira enum
+["student", "teacher"]. Quando a #82 entrar, este commit é o da main.
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e
