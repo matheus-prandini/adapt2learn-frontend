@@ -9,14 +9,19 @@ import {
   LuArrowRight,
   LuSparkles,
 } from 'react-icons/lu'
-import { AppShell, UserChip, Card, Button, PageHead, Badge } from '../components/ui'
+import { AppShell, UserChip, Card, Button, PageHead, Badge, Alert } from '../components/ui'
 import { useProfile } from '../auth/ProfileContext'
 
-const ROLE_LABEL = { student: 'Aluno(a)', teacher: 'Professor(a)', admin: 'Administrador(a)' }
+const ROLE_LABEL = {
+  student: 'Aluno(a)',
+  teacher: 'Professor(a)',
+  teacher_pending: 'Professor(a) em aprovação',
+  admin: 'Administrador(a)',
+}
 
 export default function Dashboard() {
   // Perfil e sessão vêm do ProfileProvider; o PrivateRoute já garantiu ambos.
-  const { profile, displayName, isTeacher, signOut } = useProfile()
+  const { profile, displayName, isTeacher, isPendingTeacher, signOut } = useProfile()
   const navigate = useNavigate()
 
   const firstName = (displayName || 'Amigo').split(' ')[0]
@@ -80,6 +85,13 @@ export default function Dashboard() {
           Começar
         </Button>
       </Card>
+
+      {isPendingTeacher && (
+        <Alert tone="info" className="a2l-anim-in a2l-delay-2">
+          Seu cadastro de professor(a) está em aprovação. Enquanto isso, a área de criação fica
+          fechada. Você recebe acesso assim que a equipe confirmar.
+        </Alert>
+      )}
 
       {isTeacher && (
         <div className="a2l-grid a2l-grid--2 a2l-anim-in a2l-delay-2">
