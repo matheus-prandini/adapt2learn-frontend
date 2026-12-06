@@ -1143,6 +1143,43 @@ export interface components {
             /** Subarea */
             subarea: string;
         };
+        /**
+         * CapacidadeDaSessao
+         * @description `GET /study/session-capacity`: o lote do jogo comporta régua + treino?
+         */
+        CapacidadeDaSessao: {
+            /** Domains */
+            domains: components["schemas"]["CapacidadeDoDominio"][];
+            /** Fits */
+            fits: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** CapacidadeDoDominio */
+        CapacidadeDoDominio: {
+            /** Batch Size */
+            batch_size: number;
+            /** Domain */
+            domain: string;
+            /** Empty Skills */
+            empty_skills: string[];
+            /** Fits */
+            fits: boolean;
+            /** N Items */
+            n_items: number;
+            /** Needed Batch Size */
+            needed_batch_size: number;
+            /** Probe Marked */
+            probe_marked: number;
+            /** Probe Required */
+            probe_required: number;
+            /** Training Required */
+            training_required: number;
+            /** Training Slots */
+            training_slots: number;
+        } & {
+            [key: string]: unknown;
+        };
         /** CustomAnalyticsRequest */
         CustomAnalyticsRequest: {
             /** Date From */
@@ -1201,6 +1238,45 @@ export interface components {
             payload: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * Evento
+         * @description Um documento de `events`, com o `id` dele (`GET /events`).
+         *
+         *     Esta rota já declarava `List[Dict[str, Any]]`, então já serializava pelo
+         *     pydantic: mantém-se assim.
+         */
+        Evento: {
+            /** Created At */
+            created_at?: string | null;
+            /** Event Type */
+            event_type?: string | null;
+            /** Game Id */
+            game_id?: string | null;
+            /** Id */
+            id: string;
+            /** Origin */
+            origin?: string | null;
+            /** Payload */
+            payload?: {
+                [key: string]: unknown;
+            } | null;
+            /** User Id */
+            user_id?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * EventoDeJogoGravado
+         * @description `POST /events/game`.
+         */
+        EventoDeJogoGravado: {
+            /** Doc Id */
+            doc_id: string;
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
         };
         /** ExampleSessionItem */
         ExampleSessionItem: {
@@ -1427,6 +1503,17 @@ export interface components {
             /** Upload Url */
             upload_url: string;
         };
+        /** ItemDoPlanoPersonalizado */
+        ItemDoPlanoPersonalizado: {
+            /** Concept */
+            concept?: string | null;
+            /** Difficulty */
+            difficulty?: unknown | null;
+            /** Question Id */
+            question_id: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** LetterPuzzleModel */
         LetterPuzzleModel: {
             /** Letters */
@@ -1511,6 +1598,46 @@ export interface components {
              */
             target_per_cell?: number;
         };
+        /**
+         * PlanoDaSessao
+         * @description `GET /study/session-plan`: qual bloco o aluno joga agora.
+         *
+         *     `weight_values` é `weights` como lista alinhada a `skill_ids`, porque o
+         *     `JsonUtility` do Unity não desserializa dicionário. `probe_items` só vem na
+         *     sondagem de numeracia.
+         */
+        PlanoDaSessao: {
+            /** Arm */
+            arm?: string | null;
+            /** Block */
+            block: string;
+            /** Domain */
+            domain: string;
+            /** N Items */
+            n_items: number;
+            /** Ordered */
+            ordered: boolean;
+            /** Probe Done */
+            probe_done: number;
+            /** Probe Items */
+            probe_items?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Probe Total */
+            probe_total: number;
+            /** Session Number */
+            session_number: number;
+            /** Skill Ids */
+            skill_ids: string[];
+            /** Weight Values */
+            weight_values: number[];
+            /** Weights */
+            weights: {
+                [key: string]: number;
+            };
+        } & {
+            [key: string]: unknown;
+        };
         /** QuestionnairePayload */
         QuestionnairePayload: {
             /** Feedback */
@@ -1526,6 +1653,92 @@ export interface components {
              * @default
              */
             suggestion?: string;
+        };
+        /**
+         * RespostaDeAluno
+         * @description Um documento de `user_responses`, com o `id` dele (`GET /user_responses`).
+         *
+         *     Os campos são os que `POST /user_responses` grava hoje. Documento antigo
+         *     pode não ter algum deles, por isso todos são opcionais menos o `id`.
+         */
+        RespostaDeAluno: {
+            /** Created At */
+            created_at?: string | null;
+            /** Discipline */
+            discipline?: string | null;
+            /** Example Id */
+            example_id?: string | null;
+            /** Id */
+            id: string;
+            /** Messages */
+            messages?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** School Id */
+            school_id?: string | null;
+            /** Session Number */
+            session_number?: number | null;
+            /** Subarea */
+            subarea?: string | null;
+            /** User Id */
+            user_id?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * RespostaIGPlatoGravada
+         * @description `POST /igplato/answer`.
+         */
+        RespostaIGPlatoGravada: {
+            /** Event Id */
+            event_id: string;
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * RespostasDeAlunoSalvas
+         * @description `POST /user_responses`.
+         */
+        RespostasDeAlunoSalvas: {
+            /** Saved Count */
+            saved_count: number;
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * SaudeDaPersonalizacao
+         * @description `GET /personalization/health`.
+         *
+         *     Duas formas: a de sucesso (com `plan`, `n_candidates`, `n_answered`) e a de
+         *     erro (com `error`). Por isso só o que as duas têm é obrigatório.
+         */
+        SaudeDaPersonalizacao: {
+            /** Assigned Arm */
+            assigned_arm?: string | null;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Error */
+            error?: string | null;
+            /** N Answered */
+            n_answered?: number | null;
+            /** N Candidates */
+            n_candidates?: number | null;
+            /** Ok */
+            ok: boolean;
+            /** Plan */
+            plan?: components["schemas"]["ItemDoPlanoPersonalizado"][] | null;
+            /** Uid */
+            uid: string;
+            /** Would Apply */
+            would_apply: boolean;
+        } & {
+            [key: string]: unknown;
         };
         /** SessionCreate */
         SessionCreate: {
@@ -2299,9 +2512,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["Evento"][];
                 };
             };
             /** @description Validation Error */
@@ -2334,7 +2545,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["EventoDeJogoGravado"];
                 };
             };
             /** @description Validation Error */
@@ -2859,7 +3070,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RespostaIGPlatoGravada"];
                 };
             };
             /** @description Validation Error */
@@ -3067,7 +3278,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SaudeDaPersonalizacao"];
                 };
             };
             /** @description Validation Error */
@@ -3629,7 +3840,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CapacidadeDaSessao"];
                 };
             };
             /** @description Validation Error */
@@ -3665,7 +3876,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PlanoDaSessao"];
                 };
             };
             /** @description Validation Error */
@@ -3818,7 +4029,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RespostaDeAluno"][];
                 };
             };
             /** @description Validation Error */
@@ -3851,7 +4062,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RespostasDeAlunoSalvas"];
                 };
             };
             /** @description Validation Error */

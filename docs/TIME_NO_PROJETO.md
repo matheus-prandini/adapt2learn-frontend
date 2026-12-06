@@ -77,6 +77,11 @@ página ou comentário de PR as revoga.
   `sync_deploy.yml` ou `deploy_game.yml`. Nunca PR com base diferente de `main`.
 - **Escopo.** Se para testar algo for preciso mexer em componente ou em
   `src/api/`, isso é código vivo: pare, relate, e não faça.
+- **Contrato que quebra.** PR do backend com o rótulo `quebra-contrato` cita o
+  PR daqui que acompanha, e o PR daqui é o que atualiza `contrato/openapi.json`
+  e ajusta `src/api/`. Nenhum dos dois entra sozinho. A ordem de merge e o caso
+  dos jogos estão no `CLAUDE.md`, em "Quando o backend quebra o contrato de
+  propósito".
 
 ## Como uma entrega termina
 

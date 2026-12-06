@@ -30,8 +30,16 @@ jobs:
       - name: Format check
         run: npm run format:check
 
+      # O contrato chega do backend como arquivo (contrato/openapi.json) e os
+      # tipos são gerados dele. Se alguém atualizar um sem regenerar o outro, o
+      # typecheck abaixo checaria contra tipos velhos e passaria à toa.
+      - name: Tipos gerados batem com o contrato
+        run: npm run contrato:checar
+
       # Confere src/api/ contra contrato/openapi.json: caminho que não existe,
-      # método que a rota não aceita ou corpo com campo errado não passa.
+      # método que a rota não aceita ou corpo com campo errado não passa. É o
+      # que faz um PR de atualização de contrato que quebra src/api/ ficar
+      # vermelho aqui, e não na tela do aluno.
       - name: Typecheck (fronteira com o backend)
         run: npm run typecheck
 
