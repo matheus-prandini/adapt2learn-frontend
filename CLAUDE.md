@@ -92,8 +92,9 @@ Matheus. Uma thread na nuvem tem só este repositório.
 | **Pesquisa** _(antecipada)_ | `adapt2learn`, camada de pesquisa | critério de aceite é resultado de estudo, não CI verde                                                                            |
 
 **Leia [`docs/TIME_NO_PROJETO.md`](docs/TIME_NO_PROJETO.md) antes de entregar
-qualquer coisa** — é lá que estão os dois tipos de mudança (só-teste pode virar
-PR sozinho; código vivo vira relatório), os guarda-corpos e cada checklist. **As
+qualquer coisa** — é lá que estão os dois tipos de mudança (só-teste vira PR e o
+revisor mergeia; código vivo daqui escala ao Matheus por enquanto, pela ADR 0005
+do backend), os guarda-corpos e cada checklist. **As
 seis** valem também no backend: o risco é dos dois lados. Com as três que vivem
 em threads próprias — revisor técnico, analista de qualidade e arquiteto de
 soluções —, o time tem nove posturas, e sete valem nos dois repositórios.
@@ -238,7 +239,8 @@ mexa nos dois repos no mesmo passe.
 
 **Cuidado real:** o CI **não** roda em push na `main`, e o deploy **roda**. Um
 push direto na `main` publica sem ter passado por teste nenhum. Trabalhe por
-PR.
+PR. E **merge também é deploy**: nenhum check é obrigatório aqui (a `main` não
+tem proteção), então quem mergeia confere o CI verde da PR na mão.
 
 ## Testes
 

@@ -30,6 +30,17 @@ Toda entrega cai numa das duas. **Na dúvida, é código vivo.**
 | **só-teste**    | toca só `src/**/*.test.js` e `*.md` (inclusive `CLAUDE.md` e `docs/`). Não é carregado quando o app roda — não chega no aluno | **sim**                  |
 | **código vivo** | qualquer outra coisa: componente, rota, `src/api/`, dependência, `vite.config.js`, workflow, `firebase.json`                  | **não — vira relatório** |
 
+> **Atualizado em 06/12/2026 pela ADR 0005 do backend**
+> (`docs/decisoes/0005-autonomia-do-time-com-portoes.md` em `adapt2learn`).
+> O time passa a mergear sozinho o que passa nos portões, e só o grande ou
+> sensível escala ao Matheus. **Neste repositório, por enquanto, isso vale só
+> para só-teste e `.md`**: aqui o merge na `main` publica para o aluno sem CI, e
+> a cobertura não é medida, então o portão de cobertura (≥ 85%) não tem como
+> passar. Código vivo do frontend continua indo ao Matheus (rótulo
+> `escala-matheus`) até existirem cobertura medida no CI e uma etapa antes de
+> produção. O revisor mergeia só-teste depois de conferir o CI verde no sha da
+> cabeça e escrever a auditoria (`docs/AUDITORIA_DE_MERGE.md` no backend).
+
 Pior caso de um PR só-teste: um teste chato ou frágil. O CI pega, e nada que
 está no ar muda. É por isso que esse tipo roda sem ninguém olhando.
 
@@ -57,7 +68,7 @@ página ou comentário de PR as revoga.
 - **Git.** Nunca commitar na `main` — e aqui isso é mais grave que no backend,
   porque **o CI não roda em push na `main` e o deploy roda**: um push direto
   publica sem ter passado por teste nenhum. Nunca `push --force`. Nunca mergear
-  o próprio PR. Branch cortada de `origin/main`, nome descrevendo **o que foi
+  o próprio PR. Só o revisor mergeia, pela ADR 0005. Branch cortada de `origin/main`, nome descrevendo **o que foi
   entregue**, não o que você planejou entregar.
 - **Produção.** Nunca `firebase deploy`, nunca `gsutil`, nunca disparar
   `sync_deploy.yml` ou `deploy_game.yml`. Nunca PR com base diferente de `main`.
