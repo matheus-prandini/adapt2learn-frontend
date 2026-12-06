@@ -1,6 +1,98 @@
 {
   "components": {
     "schemas": {
+      "AlunoNaPrevia": {
+        "additionalProperties": true,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "arm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arm"
+          },
+          "assigned": {
+            "title": "Assigned",
+            "type": "boolean"
+          },
+          "eligible": {
+            "title": "Eligible",
+            "type": "boolean"
+          },
+          "turma": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turma"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          },
+          "would_get_personalization": {
+            "title": "Would Get Personalization",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "uid",
+          "assigned",
+          "active",
+          "eligible",
+          "would_get_personalization"
+        ],
+        "title": "AlunoNaPrevia",
+        "type": "object"
+      },
+      "AnaliseCustomizada": {
+        "additionalProperties": true,
+        "description": "`POST /events/game/custom`.\n\nAs chaves de `results` são montadas pelo pedido (`count_<campo>`,\n`avg_<campo>`...), e o valor pode ser número, `null` ou uma mensagem de\noperação não suportada: por isso `Dict[str, Any]`.",
+        "properties": {
+          "results": {
+            "additionalProperties": true,
+            "title": "Results",
+            "type": "object"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "AnaliseCustomizada",
+        "type": "object"
+      },
+      "AtividadeDosUsuarios": {
+        "additionalProperties": true,
+        "properties": {
+          "top_active_users": {
+            "items": {
+              "$ref": "#/components/schemas/UsuarioAtivo"
+            },
+            "title": "Top Active Users",
+            "type": "array"
+          }
+        },
+        "required": [
+          "top_active_users"
+        ],
+        "title": "AtividadeDosUsuarios",
+        "type": "object"
+      },
       "Body_upload_file_api_upload_post": {
         "properties": {
           "discipline": {
@@ -23,6 +115,24 @@
           "subarea"
         ],
         "title": "Body_upload_file_api_upload_post",
+        "type": "object"
+      },
+      "CamposDoEvento": {
+        "additionalProperties": true,
+        "description": "`GET /events/game/{game_id}/fields`.",
+        "properties": {
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "title": "CamposDoEvento",
         "type": "object"
       },
       "CapacidadeDaSessao": {
@@ -110,6 +220,92 @@
         "title": "CapacidadeDoDominio",
         "type": "object"
       },
+      "ConfigDePersonalizacao": {
+        "additionalProperties": true,
+        "description": "`GET /personalization/config` e o bloco `config` de `preview`.\n\nLida de `app_config/personalization`, com as variáveis de ambiente como\ndefault; ver `_get_personalization_config`.",
+        "properties": {
+          "active_since": {
+            "title": "Active Since",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "grade_level": {
+            "title": "Grade Level",
+            "type": "string"
+          },
+          "study_id": {
+            "title": "Study Id",
+            "type": "string"
+          },
+          "subarea": {
+            "title": "Subarea",
+            "type": "string"
+          },
+          "test_uids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Test Uids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "subarea",
+          "grade_level",
+          "active_since",
+          "study_id",
+          "test_uids"
+        ],
+        "title": "ConfigDePersonalizacao",
+        "type": "object"
+      },
+      "ConfigDePersonalizacaoGravada": {
+        "additionalProperties": true,
+        "description": "`PUT /personalization/config`: ecoa o que foi gravado.",
+        "properties": {
+          "active_since": {
+            "title": "Active Since",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "grade_level": {
+            "title": "Grade Level",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subarea": {
+            "title": "Subarea",
+            "type": "string"
+          },
+          "test_uids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Test Uids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "enabled",
+          "subarea",
+          "grade_level",
+          "active_since",
+          "test_uids"
+        ],
+        "title": "ConfigDePersonalizacaoGravada",
+        "type": "object"
+      },
       "CustomAnalyticsRequest": {
         "properties": {
           "date_from": {
@@ -177,6 +373,31 @@
         "title": "CustomAnalyticsRequest",
         "type": "object"
       },
+      "DeployDeJogoDisparado": {
+        "additionalProperties": true,
+        "description": "`POST /games/{game_id}/activate/{version}` (202).",
+        "properties": {
+          "active_version": {
+            "title": "Active Version",
+            "type": "string"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id",
+          "active_version",
+          "status"
+        ],
+        "title": "DeployDeJogoDisparado",
+        "type": "object"
+      },
       "DeployRegisterRequest": {
         "properties": {
           "download_url": {
@@ -204,6 +425,85 @@
           "download_url"
         ],
         "title": "DeployRegisterRequest",
+        "type": "object"
+      },
+      "DiaDeEventos": {
+        "additionalProperties": true,
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "events"
+        ],
+        "title": "DiaDeEventos",
+        "type": "object"
+      },
+      "DocumentoNaLista": {
+        "additionalProperties": true,
+        "description": "Item de `GET /documents` e de `GET /documents/school/{school_id}`.\n\nAs duas rotas já declaravam `list[Dict[str, Any]]`: serializam pelo pydantic.",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "discipline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discipline"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "subarea": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subarea"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "DocumentoNaLista",
         "type": "object"
       },
       "EvaluateReportResponse": {
@@ -403,6 +703,51 @@
         "title": "EventoDeJogoGravado",
         "type": "object"
       },
+      "EventoDePlataformaGravado": {
+        "additionalProperties": true,
+        "description": "`POST /events/platform`.",
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "EventoDePlataformaGravado",
+        "type": "object"
+      },
+      "EventosDasMetricas": {
+        "additionalProperties": true,
+        "properties": {
+          "by_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Type",
+            "type": "object"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/DiaDeEventos"
+            },
+            "title": "Trend",
+            "type": "array"
+          }
+        },
+        "required": [
+          "total",
+          "by_type",
+          "trend"
+        ],
+        "title": "EventosDasMetricas",
+        "type": "object"
+      },
       "ExampleSessionItem": {
         "properties": {
           "alternatives": {
@@ -510,6 +855,129 @@
           "filename"
         ],
         "title": "ExamplesRequest",
+        "type": "object"
+      },
+      "ExemploDoDocumento": {
+        "additionalProperties": true,
+        "description": "Item de `GET /documents/{doc_id}/examples`. Já declarava `list[Dict]`.",
+        "properties": {
+          "alternatives": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "math_formula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Math Formula"
+          },
+          "math_reasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Math Reasoning"
+          },
+          "math_solution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Math Solution"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "scratch_reasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scratch Reasoning"
+          },
+          "scratch_solution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scratch Solution"
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "alternatives"
+        ],
+        "title": "ExemploDoDocumento",
         "type": "object"
       },
       "FeedbackItem": {
@@ -731,6 +1199,41 @@
         "title": "GamePatch",
         "type": "object"
       },
+      "GeracaoPersonalizadaIniciada": {
+        "additionalProperties": true,
+        "description": "`POST /personalization/generate` (202).",
+        "properties": {
+          "commit": {
+            "title": "Commit",
+            "type": "boolean"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subarea": {
+            "title": "Subarea",
+            "type": "string"
+          },
+          "target_per_cell": {
+            "title": "Target Per Cell",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "job_id",
+          "subarea",
+          "target_per_cell",
+          "commit"
+        ],
+        "title": "GeracaoPersonalizadaIniciada",
+        "type": "object"
+      },
       "GoogleSignupSchema": {
         "properties": {
           "birth_date": {
@@ -750,8 +1253,19 @@
             "title": "Grade Level"
           },
           "role": {
-            "title": "Role",
-            "type": "string"
+            "anyOf": [
+              {
+                "enum": [
+                  "student",
+                  "teacher"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
           },
           "school_id": {
             "title": "School Id",
@@ -760,7 +1274,6 @@
         },
         "required": [
           "birth_date",
-          "role",
           "school_id"
         ],
         "title": "GoogleSignupSchema",
@@ -971,6 +1484,318 @@
         "title": "ItemDoPlanoPersonalizado",
         "type": "object"
       },
+      "JobDeGeracaoPersonalizada": {
+        "additionalProperties": true,
+        "description": "`GET /personalization/generate/{job_id}`: o documento do job, inteiro.\n\nO job acrescenta campos enquanto roda (fim, resultado, erro); só os que a\ncriação grava são descritos, e todos opcionais porque o documento é lido\ncomo está.",
+        "properties": {
+          "commit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "subarea": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subarea"
+          },
+          "target_per_cell": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Per Cell"
+          }
+        },
+        "title": "JobDeGeracaoPersonalizada",
+        "type": "object"
+      },
+      "JogoAtualizado": {
+        "additionalProperties": true,
+        "description": "`PATCH /games/{game_id}`. Já declarava `Dict[str, Any]`.",
+        "properties": {
+          "active_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Version"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "has_options": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Options"
+          },
+          "has_warmup": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Warmup"
+          },
+          "icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Url"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "JogoAtualizado",
+        "type": "object"
+      },
+      "JogoMaisJogado": {
+        "additionalProperties": true,
+        "properties": {
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "string"
+          },
+          "game_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Name"
+          },
+          "unique_users": {
+            "title": "Unique Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_id",
+          "events",
+          "unique_users"
+        ],
+        "title": "JogoMaisJogado",
+        "type": "object"
+      },
+      "JogoNaLista": {
+        "additionalProperties": true,
+        "description": "Um item de `GET /games` (a tela de escolha de jogo do aluno).\n\nA rota já declarava `list[Dict[str, Any]]`: serializa pelo pydantic.",
+        "properties": {
+          "active_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Version"
+          },
+          "has_options": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Options"
+          },
+          "has_warmup": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Warmup"
+          },
+          "icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Url"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "JogoNaLista",
+        "type": "object"
+      },
+      "JogosDasMetricas": {
+        "additionalProperties": true,
+        "properties": {
+          "most_played": {
+            "items": {
+              "$ref": "#/components/schemas/JogoMaisJogado"
+            },
+            "title": "Most Played",
+            "type": "array"
+          }
+        },
+        "required": [
+          "most_played"
+        ],
+        "title": "JogosDasMetricas",
+        "type": "object"
+      },
       "LetterPuzzleModel": {
         "properties": {
           "letters": {
@@ -1027,6 +1852,30 @@
         "title": "LetterPuzzleResponse",
         "type": "object"
       },
+      "LoginsDasMetricas": {
+        "additionalProperties": true,
+        "properties": {
+          "failed_logins": {
+            "title": "Failed Logins",
+            "type": "integer"
+          },
+          "success_rate": {
+            "title": "Success Rate",
+            "type": "number"
+          },
+          "total_logins": {
+            "title": "Total Logins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_logins",
+          "success_rate",
+          "failed_logins"
+        ],
+        "title": "LoginsDasMetricas",
+        "type": "object"
+      },
       "MessageItem": {
         "properties": {
           "content": {
@@ -1042,6 +1891,44 @@
           "content"
         ],
         "title": "MessageItem",
+        "type": "object"
+      },
+      "MetricasGerais": {
+        "additionalProperties": true,
+        "description": "`GET /metrics/overview`. Já declarava `Dict[str, Any]`: serializa pelo pydantic.\n\n`period` é `{\"from\": ..., \"to\": ...}` em ISO; fica como dicionário porque\n`from` é palavra reservada e viraria alias.",
+        "properties": {
+          "events": {
+            "$ref": "#/components/schemas/EventosDasMetricas"
+          },
+          "games": {
+            "$ref": "#/components/schemas/JogosDasMetricas"
+          },
+          "logins": {
+            "$ref": "#/components/schemas/LoginsDasMetricas"
+          },
+          "period": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Period",
+            "type": "object"
+          },
+          "users": {
+            "$ref": "#/components/schemas/UsuariosDasMetricas"
+          },
+          "users_activity": {
+            "$ref": "#/components/schemas/AtividadeDosUsuarios"
+          }
+        },
+        "required": [
+          "period",
+          "users",
+          "logins",
+          "games",
+          "users_activity",
+          "events"
+        ],
+        "title": "MetricasGerais",
         "type": "object"
       },
       "Operation": {
@@ -1072,6 +1959,51 @@
           "operation"
         ],
         "title": "Operation",
+        "type": "object"
+      },
+      "PerfilCriado": {
+        "additionalProperties": true,
+        "description": "`POST /signup-google`: o perfil gravado, com o `uid` do token.\n\n`mail` é `str`, e não `EmailStr`, de propósito: vem do token do Google e\npode chegar vazio (`decoded.get(\"email\", \"\")`). `EmailStr` aqui transformaria\num cadastro que hoje funciona em aviso de resposta fora do modelo.",
+        "properties": {
+          "birth_date": {
+            "title": "Birth Date",
+            "type": "string"
+          },
+          "grade_level": {
+            "title": "Grade Level",
+            "type": "string"
+          },
+          "mail": {
+            "title": "Mail",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "school_id": {
+            "title": "School Id",
+            "type": "string"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid",
+          "name",
+          "mail",
+          "role",
+          "birth_date",
+          "grade_level",
+          "school_id"
+        ],
+        "title": "PerfilCriado",
         "type": "object"
       },
       "PersonalizationConfigBody": {
@@ -1254,6 +2186,107 @@
         "title": "PlanoDaSessao",
         "type": "object"
       },
+      "PreviaDaPersonalizacao": {
+        "additionalProperties": true,
+        "description": "`GET /personalization/preview`: quem receberia personalização (dry-run).",
+        "properties": {
+          "active_since": {
+            "title": "Active Since",
+            "type": "string"
+          },
+          "by_turma": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "By Turma",
+            "type": "object"
+          },
+          "config": {
+            "$ref": "#/components/schemas/ConfigDePersonalizacao"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "n_active": {
+            "title": "N Active",
+            "type": "integer"
+          },
+          "n_assigned": {
+            "title": "N Assigned",
+            "type": "integer"
+          },
+          "n_eligible": {
+            "title": "N Eligible",
+            "type": "integer"
+          },
+          "n_participants": {
+            "title": "N Participants",
+            "type": "integer"
+          },
+          "n_would_get_personalization": {
+            "title": "N Would Get Personalization",
+            "type": "integer"
+          },
+          "projected_split": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Projected Split",
+            "type": "object"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/AlunoNaPrevia"
+            },
+            "title": "Students",
+            "type": "array"
+          },
+          "subarea": {
+            "title": "Subarea",
+            "type": "string"
+          }
+        },
+        "required": [
+          "config",
+          "enabled",
+          "subarea",
+          "active_since",
+          "n_participants",
+          "n_active",
+          "n_assigned",
+          "projected_split",
+          "by_turma",
+          "n_eligible",
+          "n_would_get_personalization",
+          "students"
+        ],
+        "title": "PreviaDaPersonalizacao",
+        "type": "object"
+      },
+      "QuestionarioSalvo": {
+        "additionalProperties": true,
+        "description": "`POST /questionnaire`. `saved_at` é o `isoformat()` da hora do servidor.",
+        "properties": {
+          "saved_at": {
+            "title": "Saved At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "saved_at"
+        ],
+        "title": "QuestionarioSalvo",
+        "type": "object"
+      },
       "QuestionnairePayload": {
         "properties": {
           "feedback": {
@@ -1390,6 +2423,32 @@
         "title": "RespostaDeAluno",
         "type": "object"
       },
+      "RespostaDePalavraSalva": {
+        "additionalProperties": true,
+        "description": "`POST /word-challenges/responses` (chamada pelos jogos de palavra).\n\n`event_id` é `null` quando o espelho em `events` não grava (o jogo não\nmanda o que o Learner Model precisa, ou a gravação falha): a chave vem\nsempre, o valor pode faltar.",
+        "properties": {
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "RespostaDePalavraSalva",
+        "type": "object"
+      },
       "RespostaIGPlatoGravada": {
         "additionalProperties": true,
         "description": "`POST /igplato/answer`.",
@@ -1428,6 +2487,26 @@
           "saved_count"
         ],
         "title": "RespostasDeAlunoSalvas",
+        "type": "object"
+      },
+      "RespostasDeAquecimentoSalvas": {
+        "additionalProperties": true,
+        "description": "`POST /warmup_responses`.",
+        "properties": {
+          "saved_count": {
+            "title": "Saved Count",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "saved_count"
+        ],
+        "title": "RespostasDeAquecimentoSalvas",
         "type": "object"
       },
       "SaudeDaPersonalizacao": {
@@ -2016,6 +3095,24 @@
         "title": "StudyProbeBody",
         "type": "object"
       },
+      "TiposDeEventoDoJogo": {
+        "additionalProperties": true,
+        "description": "`GET /events/game/{game_id}/list`.",
+        "properties": {
+          "event_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Event Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "event_types"
+        ],
+        "title": "TiposDeEventoDoJogo",
+        "type": "object"
+      },
       "UploadResponse": {
         "properties": {
           "document_id": {
@@ -2140,6 +3237,10 @@
             "type": "string"
           },
           "role": {
+            "enum": [
+              "student",
+              "teacher"
+            ],
             "example": "student",
             "title": "Role",
             "type": "string"
@@ -2233,6 +3334,71 @@
           "messages"
         ],
         "title": "UserResponseItem",
+        "type": "object"
+      },
+      "UsuarioAtivo": {
+        "additionalProperties": true,
+        "properties": {
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          },
+          "school_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School Id"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          }
+        },
+        "required": [
+          "user_id",
+          "events"
+        ],
+        "title": "UsuarioAtivo",
+        "type": "object"
+      },
+      "UsuariosDasMetricas": {
+        "additionalProperties": true,
+        "properties": {
+          "active_unique": {
+            "title": "Active Unique",
+            "type": "integer"
+          },
+          "new_users": {
+            "title": "New Users",
+            "type": "integer"
+          },
+          "retention_rate": {
+            "title": "Retention Rate",
+            "type": "number"
+          }
+        },
+        "required": [
+          "active_unique",
+          "new_users",
+          "retention_rate"
+        ],
+        "title": "UsuariosDasMetricas",
         "type": "object"
       },
       "ValidationError": {
@@ -2793,8 +3959,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/DocumentoNaLista"
                   },
                   "title": "Response List Documents Api Documents Get",
                   "type": "array"
@@ -2834,8 +3999,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/DocumentoNaLista"
                   },
                   "title": "Response List Documents By School Api Documents School  School Id  Get",
                   "type": "array"
@@ -2938,8 +4102,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/ExemploDoDocumento"
                   },
                   "title": "Response Get Document Examples Api Documents  Doc Id  Examples Get",
                   "type": "array"
@@ -3269,7 +4432,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AnaliseCustomizada"
+                }
               }
             },
             "description": "Successful Response"
@@ -3320,7 +4485,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CamposDoEvento"
+                }
               }
             },
             "description": "Successful Response"
@@ -3362,7 +4529,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TiposDeEventoDoJogo"
+                }
               }
             },
             "description": "Successful Response"
@@ -3403,7 +4572,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EventoDePlataformaGravado"
+                }
               }
             },
             "description": "Successful Response"
@@ -3592,8 +4763,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/JogoNaLista"
                   },
                   "title": "Response List Games Api Games Get",
                   "type": "array"
@@ -3716,9 +4886,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Patch Game Api Games  Game Id  Patch",
-                  "type": "object"
+                  "$ref": "#/components/schemas/JogoAtualizado"
                 }
               }
             },
@@ -3770,7 +4938,9 @@
           "202": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DeployDeJogoDisparado"
+                }
               }
             },
             "description": "Successful Response"
@@ -4103,9 +5273,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Metrics Overview Api Metrics Overview Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/MetricasGerais"
                 }
               }
             },
@@ -4137,7 +5305,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigDePersonalizacao"
+                }
               }
             },
             "description": "Successful Response"
@@ -4166,7 +5336,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigDePersonalizacaoGravada"
+                }
               }
             },
             "description": "Successful Response"
@@ -4207,7 +5379,9 @@
           "202": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/GeracaoPersonalizadaIniciada"
+                }
               }
             },
             "description": "Successful Response"
@@ -4249,7 +5423,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/JobDeGeracaoPersonalizada"
+                }
               }
             },
             "description": "Successful Response"
@@ -4382,7 +5558,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PreviaDaPersonalizacao"
+                }
               }
             },
             "description": "Successful Response"
@@ -4456,7 +5634,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionarioSalvo"
+                }
               }
             },
             "description": "Successful Response"
@@ -4649,7 +5829,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilCriado"
+                }
               }
             },
             "description": "Successful Response"
@@ -5827,7 +7009,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RespostasDeAquecimentoSalvas"
+                }
               }
             },
             "description": "Successful Response"
@@ -6208,7 +7392,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaDePalavraSalva"
+                }
               }
             },
             "description": "Successful Response"

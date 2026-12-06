@@ -1131,6 +1131,48 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AlunoNaPrevia */
+        AlunoNaPrevia: {
+            /** Active */
+            active: boolean;
+            /** Arm */
+            arm?: string | null;
+            /** Assigned */
+            assigned: boolean;
+            /** Eligible */
+            eligible: boolean;
+            /** Turma */
+            turma?: string | number | null;
+            /** Uid */
+            uid: string;
+            /** Would Get Personalization */
+            would_get_personalization: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * AnaliseCustomizada
+         * @description `POST /events/game/custom`.
+         *
+         *     As chaves de `results` são montadas pelo pedido (`count_<campo>`,
+         *     `avg_<campo>`...), e o valor pode ser número, `null` ou uma mensagem de
+         *     operação não suportada: por isso `Dict[str, Any]`.
+         */
+        AnaliseCustomizada: {
+            /** Results */
+            results: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /** AtividadeDosUsuarios */
+        AtividadeDosUsuarios: {
+            /** Top Active Users */
+            top_active_users: components["schemas"]["UsuarioAtivo"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** Body_upload_file_api_upload_post */
         Body_upload_file_api_upload_post: {
             /** Discipline */
@@ -1142,6 +1184,16 @@ export interface components {
             file: string;
             /** Subarea */
             subarea: string;
+        };
+        /**
+         * CamposDoEvento
+         * @description `GET /events/game/{game_id}/fields`.
+         */
+        CamposDoEvento: {
+            /** Fields */
+            fields: string[];
+        } & {
+            [key: string]: unknown;
         };
         /**
          * CapacidadeDaSessao
@@ -1180,6 +1232,49 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * ConfigDePersonalizacao
+         * @description `GET /personalization/config` e o bloco `config` de `preview`.
+         *
+         *     Lida de `app_config/personalization`, com as variáveis de ambiente como
+         *     default; ver `_get_personalization_config`.
+         */
+        ConfigDePersonalizacao: {
+            /** Active Since */
+            active_since: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Grade Level */
+            grade_level: string;
+            /** Study Id */
+            study_id: string;
+            /** Subarea */
+            subarea: string;
+            /** Test Uids */
+            test_uids: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * ConfigDePersonalizacaoGravada
+         * @description `PUT /personalization/config`: ecoa o que foi gravado.
+         */
+        ConfigDePersonalizacaoGravada: {
+            /** Active Since */
+            active_since: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Grade Level */
+            grade_level: string;
+            /** Status */
+            status: string;
+            /** Subarea */
+            subarea: string;
+            /** Test Uids */
+            test_uids: string[];
+        } & {
+            [key: string]: unknown;
+        };
         /** CustomAnalyticsRequest */
         CustomAnalyticsRequest: {
             /** Date From */
@@ -1195,6 +1290,20 @@ export interface components {
             /** User Id */
             user_id?: string | null;
         };
+        /**
+         * DeployDeJogoDisparado
+         * @description `POST /games/{game_id}/activate/{version}` (202).
+         */
+        DeployDeJogoDisparado: {
+            /** Active Version */
+            active_version: string;
+            /** Game Id */
+            game_id: string;
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** DeployRegisterRequest */
         DeployRegisterRequest: {
             /** Download Url */
@@ -1203,6 +1312,35 @@ export interface components {
             notes?: string | null;
             /** Version */
             version: string;
+        };
+        /** DiaDeEventos */
+        DiaDeEventos: {
+            /** Date */
+            date: string;
+            /** Events */
+            events: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * DocumentoNaLista
+         * @description Item de `GET /documents` e de `GET /documents/school/{school_id}`.
+         *
+         *     As duas rotas já declaravam `list[Dict[str, Any]]`: serializam pelo pydantic.
+         */
+        DocumentoNaLista: {
+            /** Created At */
+            created_at?: string | null;
+            /** Discipline */
+            discipline?: string | null;
+            /** Filename */
+            filename?: string | null;
+            /** Id */
+            id: string;
+            /** Subarea */
+            subarea?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** EvaluateReportResponse */
         EvaluateReportResponse: {
@@ -1278,6 +1416,29 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * EventoDePlataformaGravado
+         * @description `POST /events/platform`.
+         */
+        EventoDePlataformaGravado: {
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** EventosDasMetricas */
+        EventosDasMetricas: {
+            /** By Type */
+            by_type: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number;
+            /** Trend */
+            trend: components["schemas"]["DiaDeEventos"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** ExampleSessionItem */
         ExampleSessionItem: {
             /** Alternatives */
@@ -1316,6 +1477,30 @@ export interface components {
              * @example Geometria
              */
             subarea: string;
+        };
+        /**
+         * ExemploDoDocumento
+         * @description Item de `GET /documents/{doc_id}/examples`. Já declarava `list[Dict]`.
+         */
+        ExemploDoDocumento: {
+            /** Alternatives */
+            alternatives: (string | number)[];
+            /** Id */
+            id: string;
+            /** Math Formula */
+            math_formula?: string | number | null;
+            /** Math Reasoning */
+            math_reasoning?: string | number | null;
+            /** Math Solution */
+            math_solution?: string | number | null;
+            /** Question */
+            question: string;
+            /** Scratch Reasoning */
+            scratch_reasoning?: string | number | null;
+            /** Scratch Solution */
+            scratch_solution?: string | number | null;
+        } & {
+            [key: string]: unknown;
         };
         /** FeedbackItem */
         FeedbackItem: {
@@ -1410,6 +1595,24 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /**
+         * GeracaoPersonalizadaIniciada
+         * @description `POST /personalization/generate` (202).
+         */
+        GeracaoPersonalizadaIniciada: {
+            /** Commit */
+            commit: boolean;
+            /** Job Id */
+            job_id: string;
+            /** Status */
+            status: string;
+            /** Subarea */
+            subarea: string;
+            /** Target Per Cell */
+            target_per_cell: number;
+        } & {
+            [key: string]: unknown;
+        };
         /** GoogleSignupSchema */
         GoogleSignupSchema: {
             /**
@@ -1420,7 +1623,7 @@ export interface components {
             /** Grade Level */
             grade_level?: string | null;
             /** Role */
-            role: string;
+            role?: ("student" | "teacher") | null;
             /** School Id */
             school_id: string;
         };
@@ -1514,6 +1717,100 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * JobDeGeracaoPersonalizada
+         * @description `GET /personalization/generate/{job_id}`: o documento do job, inteiro.
+         *
+         *     O job acrescenta campos enquanto roda (fim, resultado, erro); só os que a
+         *     criação grava são descritos, e todos opcionais porque o documento é lido
+         *     como está.
+         */
+        JobDeGeracaoPersonalizada: {
+            /** Commit */
+            commit?: boolean | null;
+            /** Requested By */
+            requested_by?: string | null;
+            /** Started At */
+            started_at?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Subarea */
+            subarea?: string | null;
+            /** Target Per Cell */
+            target_per_cell?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * JogoAtualizado
+         * @description `PATCH /games/{game_id}`. Já declarava `Dict[str, Any]`.
+         */
+        JogoAtualizado: {
+            /** Active Version */
+            active_version?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Created By */
+            created_by?: string | null;
+            /** Has Options */
+            has_options?: boolean | null;
+            /** Has Warmup */
+            has_warmup?: boolean | null;
+            /** Icon Url */
+            icon_url?: string | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name?: string | null;
+            /** Path */
+            path?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** JogoMaisJogado */
+        JogoMaisJogado: {
+            /** Events */
+            events: number;
+            /** Game Id */
+            game_id: string;
+            /** Game Name */
+            game_name?: string | null;
+            /** Unique Users */
+            unique_users: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * JogoNaLista
+         * @description Um item de `GET /games` (a tela de escolha de jogo do aluno).
+         *
+         *     A rota já declarava `list[Dict[str, Any]]`: serializa pelo pydantic.
+         */
+        JogoNaLista: {
+            /** Active Version */
+            active_version?: string | null;
+            /** Has Options */
+            has_options?: boolean | null;
+            /** Has Warmup */
+            has_warmup?: boolean | null;
+            /** Icon Url */
+            icon_url?: string | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name?: string | null;
+            /** Path */
+            path?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** JogosDasMetricas */
+        JogosDasMetricas: {
+            /** Most Played */
+            most_played: components["schemas"]["JogoMaisJogado"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** LetterPuzzleModel */
         LetterPuzzleModel: {
             /** Letters */
@@ -1533,12 +1830,43 @@ export interface components {
             /** Word */
             word: string;
         };
+        /** LoginsDasMetricas */
+        LoginsDasMetricas: {
+            /** Failed Logins */
+            failed_logins: number;
+            /** Success Rate */
+            success_rate: number;
+            /** Total Logins */
+            total_logins: number;
+        } & {
+            [key: string]: unknown;
+        };
         /** MessageItem */
         MessageItem: {
             /** Content */
             content: unknown;
             /** Role */
             role: string;
+        };
+        /**
+         * MetricasGerais
+         * @description `GET /metrics/overview`. Já declarava `Dict[str, Any]`: serializa pelo pydantic.
+         *
+         *     `period` é `{"from": ..., "to": ...}` em ISO; fica como dicionário porque
+         *     `from` é palavra reservada e viraria alias.
+         */
+        MetricasGerais: {
+            events: components["schemas"]["EventosDasMetricas"];
+            games: components["schemas"]["JogosDasMetricas"];
+            logins: components["schemas"]["LoginsDasMetricas"];
+            /** Period */
+            period: {
+                [key: string]: string;
+            };
+            users: components["schemas"]["UsuariosDasMetricas"];
+            users_activity: components["schemas"]["AtividadeDosUsuarios"];
+        } & {
+            [key: string]: unknown;
         };
         /** Operation */
         Operation: {
@@ -1550,6 +1878,32 @@ export interface components {
             field: string;
             /** Operation */
             operation: string;
+        };
+        /**
+         * PerfilCriado
+         * @description `POST /signup-google`: o perfil gravado, com o `uid` do token.
+         *
+         *     `mail` é `str`, e não `EmailStr`, de propósito: vem do token do Google e
+         *     pode chegar vazio (`decoded.get("email", "")`). `EmailStr` aqui transformaria
+         *     um cadastro que hoje funciona em aviso de resposta fora do modelo.
+         */
+        PerfilCriado: {
+            /** Birth Date */
+            birth_date: string;
+            /** Grade Level */
+            grade_level: string;
+            /** Mail */
+            mail: string;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+            /** School Id */
+            school_id: string;
+            /** Uid */
+            uid: string;
+        } & {
+            [key: string]: unknown;
         };
         /** PersonalizationConfigBody */
         PersonalizationConfigBody: {
@@ -1638,6 +1992,55 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * PreviaDaPersonalizacao
+         * @description `GET /personalization/preview`: quem receberia personalização (dry-run).
+         */
+        PreviaDaPersonalizacao: {
+            /** Active Since */
+            active_since: string;
+            /** By Turma */
+            by_turma: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            config: components["schemas"]["ConfigDePersonalizacao"];
+            /** Enabled */
+            enabled: boolean;
+            /** N Active */
+            n_active: number;
+            /** N Assigned */
+            n_assigned: number;
+            /** N Eligible */
+            n_eligible: number;
+            /** N Participants */
+            n_participants: number;
+            /** N Would Get Personalization */
+            n_would_get_personalization: number;
+            /** Projected Split */
+            projected_split: {
+                [key: string]: number;
+            };
+            /** Students */
+            students: components["schemas"]["AlunoNaPrevia"][];
+            /** Subarea */
+            subarea: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * QuestionarioSalvo
+         * @description `POST /questionnaire`. `saved_at` é o `isoformat()` da hora do servidor.
+         */
+        QuestionarioSalvo: {
+            /** Saved At */
+            saved_at: string;
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** QuestionnairePayload */
         QuestionnairePayload: {
             /** Feedback */
@@ -1686,6 +2089,22 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * RespostaDePalavraSalva
+         * @description `POST /word-challenges/responses` (chamada pelos jogos de palavra).
+         *
+         *     `event_id` é `null` quando o espelho em `events` não grava (o jogo não
+         *     manda o que o Learner Model precisa, ou a gravação falha): a chave vem
+         *     sempre, o valor pode faltar.
+         */
+        RespostaDePalavraSalva: {
+            /** Event Id */
+            event_id?: string | null;
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * RespostaIGPlatoGravada
          * @description `POST /igplato/answer`.
          */
@@ -1702,6 +2121,18 @@ export interface components {
          * @description `POST /user_responses`.
          */
         RespostasDeAlunoSalvas: {
+            /** Saved Count */
+            saved_count: number;
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * RespostasDeAquecimentoSalvas
+         * @description `POST /warmup_responses`.
+         */
+        RespostasDeAquecimentoSalvas: {
             /** Saved Count */
             saved_count: number;
             /** Status */
@@ -1980,6 +2411,16 @@ export interface components {
             /** Probe */
             probe: boolean;
         };
+        /**
+         * TiposDeEventoDoJogo
+         * @description `GET /events/game/{game_id}/list`.
+         */
+        TiposDeEventoDoJogo: {
+            /** Event Types */
+            event_types: string[];
+        } & {
+            [key: string]: unknown;
+        };
         /** UploadResponse */
         UploadResponse: {
             /** Document Id */
@@ -2055,8 +2496,9 @@ export interface components {
             /**
              * Role
              * @example student
+             * @enum {string}
              */
-            role: string;
+            role: "student" | "teacher";
             /**
              * School Id
              * @example Escola_ABC
@@ -2089,6 +2531,30 @@ export interface components {
             messages: components["schemas"]["MessageItem"][];
             /** Session Number */
             session_number?: number | null;
+        };
+        /** UsuarioAtivo */
+        UsuarioAtivo: {
+            /** Events */
+            events: number;
+            /** School Id */
+            school_id?: string | null;
+            /** User Id */
+            user_id: string;
+            /** User Name */
+            user_name?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** UsuariosDasMetricas */
+        UsuariosDasMetricas: {
+            /** Active Unique */
+            active_unique: number;
+            /** New Users */
+            new_users: number;
+            /** Retention Rate */
+            retention_rate: number;
+        } & {
+            [key: string]: unknown;
         };
         /** ValidationError */
         ValidationError: {
@@ -2313,9 +2779,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["DocumentoNaLista"][];
                 };
             };
         };
@@ -2338,9 +2802,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["DocumentoNaLista"][];
                 };
             };
             /** @description Validation Error */
@@ -2405,9 +2867,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["ExemploDoDocumento"][];
                 };
             };
             /** @description Validation Error */
@@ -2578,7 +3038,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AnaliseCustomizada"];
                 };
             };
             /** @description Validation Error */
@@ -2611,7 +3071,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CamposDoEvento"];
                 };
             };
             /** @description Validation Error */
@@ -2642,7 +3102,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TiposDeEventoDoJogo"];
                 };
             };
             /** @description Validation Error */
@@ -2675,7 +3135,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["EventoDePlataformaGravado"];
                 };
             };
             /** @description Validation Error */
@@ -2779,9 +3239,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["JogoNaLista"][];
                 };
             };
         };
@@ -2869,9 +3327,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["JogoAtualizado"];
                 };
             };
             /** @description Validation Error */
@@ -2903,7 +3359,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["DeployDeJogoDisparado"];
                 };
             };
             /** @description Validation Error */
@@ -3122,9 +3578,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["MetricasGerais"];
                 };
             };
             /** @description Validation Error */
@@ -3153,7 +3607,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ConfigDePersonalizacao"];
                 };
             };
         };
@@ -3177,7 +3631,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ConfigDePersonalizacaoGravada"];
                 };
             };
             /** @description Validation Error */
@@ -3210,7 +3664,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["GeracaoPersonalizadaIniciada"];
                 };
             };
             /** @description Validation Error */
@@ -3241,7 +3695,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["JobDeGeracaoPersonalizada"];
                 };
             };
             /** @description Validation Error */
@@ -3307,7 +3761,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PreviaDaPersonalizacao"];
                 };
             };
         };
@@ -3364,7 +3818,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["QuestionarioSalvo"];
                 };
             };
             /** @description Validation Error */
@@ -3497,7 +3951,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PerfilCriado"];
                 };
             };
             /** @description Validation Error */
@@ -4258,7 +4712,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RespostasDeAquecimentoSalvas"];
                 };
             };
             /** @description Validation Error */
@@ -4442,7 +4896,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RespostaDePalavraSalva"];
                 };
             };
             /** @description Validation Error */

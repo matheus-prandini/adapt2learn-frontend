@@ -7,6 +7,13 @@ import { fetchProfile } from '../api/profile'
 /** Papéis com acesso à área de criação e ao painel administrativo. */
 export const TEACHER_ROLES = ['teacher', 'admin']
 
+/**
+ * Professor que se cadastrou e ainda não foi aprovado (backend, issue #77).
+ * Fica FORA de TEACHER_ROLES de propósito: não vê área de criação nem painel.
+ * A API recusa de qualquer jeito; aqui é só para a tela explicar a espera.
+ */
+export const TEACHER_PENDING_ROLE = 'teacher_pending'
+
 const ProfileContext = createContext(null)
 
 /**
@@ -73,6 +80,7 @@ export function ProfileProvider({ children }) {
       refresh,
       signOut,
       isTeacher: TEACHER_ROLES.includes(profile?.role),
+      isPendingTeacher: profile?.role === TEACHER_PENDING_ROLE,
       displayName: user?.displayName || profile?.name || '',
     }),
     [user, profile, loading, error, refresh, signOut]
