@@ -216,7 +216,35 @@ nem `/evaluate_responses`, que são chamados.)
   que a rota não aceita, e corpo ou query com campo errado onde a função está
   anotada com `CorpoDe`/`QueryDe`.
 - **Atualizar o contrato é sempre um PR**: copie o arquivo do backend, escreva o
-  commit em `contrato/ORIGEM`, rode `contrato:tipos` e `typecheck`.
+  commit em `contrato/ORIGEM`, rode `contrato:tipos` e `typecheck`. O CI recusa
+  o PR em dois casos: os tipos gerados não batem com o arquivo
+  (`npm run contrato:checar`, que é `openapi-typescript --check`), ou `src/api/`
+  deixa de compilar contra o contrato novo (`npm run typecheck`).
+
+### Quando o backend quebra o contrato de propósito
+
+O CI do backend (`contrato.yml`, oasdiff `breaking`) recusa PR que remove
+campo, troca tipo ou renomeia rota. Ele só deixa passar com o rótulo
+**`quebra-contrato`** e com o corpo citando o PR daqui que acompanha
+(`adapt2learn-frontend#N`). Então a quebra tem sempre **dois PRs**, e este lado
+tem um papel definido:
+
+1. **O PR daqui vem primeiro.** Ele copia o contrato novo, regenera os tipos e
+   ajusta `src/api/` até o typecheck passar. O CI daqui é o que prova que o
+   frontend aguenta a mudança.
+2. **A ordem de merge importa por causa do deploy.** Os dois repositórios
+   publicam sozinhos ao entrar na `main`. Se o frontend deixa de usar um campo,
+   ele entra primeiro, e funciona com o backend velho e com o novo. Se o
+   frontend passa a exigir algo que só o backend novo tem, é o backend que
+   entra primeiro. O PR daqui diz no corpo qual dos dois é.
+3. **Os jogos não têm PR para citar.** Quebra que alcance rota chamada pelos
+   jogos (`/word-challenges`, `/puzzles`, `/igplato/answer`…) é decisão do
+   Matheus, mesmo que este lado passe.
+
+`scripts/checar_contrato_api.py`, no backend, **não** ficou redundante. Ele lê
+o fonte inteiro do frontend, inclusive as chamadas de dentro de componentes que
+o typecheck não alcança. Enquanto houver chamada fora de `src/api/`, os dois se
+completam.
 
 O que **não** é conferido, e precisa estar na sua cabeça:
 
@@ -258,8 +286,9 @@ passe.
 
 ## CI & deploy
 
-- `.github/workflows/ci.yml` — `npm test` + lint + `format:check` + build.
-  Dispara em **`pull_request` (qualquer base)** e manualmente.
+- `.github/workflows/ci.yml` — `npm test` + lint + `format:check` +
+  `contrato:checar` + `typecheck` + build. Dispara em **`pull_request`
+  (qualquer base)** e manualmente.
 - `.github/workflows/sync_deploy.yml` — sincroniza os jogos do GCS, builda e
   publica no Firebase Hosting, em **push na `main`**.
 - `.github/workflows/deploy_game.yml` — publica a versão de **um** jogo

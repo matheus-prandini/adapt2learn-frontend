@@ -25,6 +25,91 @@
         "title": "Body_upload_file_api_upload_post",
         "type": "object"
       },
+      "CapacidadeDaSessao": {
+        "additionalProperties": true,
+        "description": "`GET /study/session-capacity`: o lote do jogo comporta régua + treino?",
+        "properties": {
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/CapacidadeDoDominio"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "fits": {
+            "title": "Fits",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "domains",
+          "fits"
+        ],
+        "title": "CapacidadeDaSessao",
+        "type": "object"
+      },
+      "CapacidadeDoDominio": {
+        "additionalProperties": true,
+        "properties": {
+          "batch_size": {
+            "title": "Batch Size",
+            "type": "integer"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "empty_skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Empty Skills",
+            "type": "array"
+          },
+          "fits": {
+            "title": "Fits",
+            "type": "boolean"
+          },
+          "n_items": {
+            "title": "N Items",
+            "type": "integer"
+          },
+          "needed_batch_size": {
+            "title": "Needed Batch Size",
+            "type": "integer"
+          },
+          "probe_marked": {
+            "title": "Probe Marked",
+            "type": "integer"
+          },
+          "probe_required": {
+            "title": "Probe Required",
+            "type": "integer"
+          },
+          "training_required": {
+            "title": "Training Required",
+            "type": "integer"
+          },
+          "training_slots": {
+            "title": "Training Slots",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "domain",
+          "batch_size",
+          "probe_marked",
+          "probe_required",
+          "training_slots",
+          "training_required",
+          "fits",
+          "needed_batch_size",
+          "n_items",
+          "empty_skills"
+        ],
+        "title": "CapacidadeDoDominio",
+        "type": "object"
+      },
       "CustomAnalyticsRequest": {
         "properties": {
           "date_from": {
@@ -213,6 +298,109 @@
           "payload"
         ],
         "title": "EventPayload",
+        "type": "object"
+      },
+      "Evento": {
+        "additionalProperties": true,
+        "description": "Um documento de `events`, com o `id` dele (`GET /events`).\n\nEsta rota já declarava `List[Dict[str, Any]]`, então já serializava pelo\npydantic: mantém-se assim.",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "event_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Type"
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "Evento",
+        "type": "object"
+      },
+      "EventoDeJogoGravado": {
+        "additionalProperties": true,
+        "description": "`POST /events/game`.",
+        "properties": {
+          "doc_id": {
+            "title": "Doc Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "doc_id"
+        ],
+        "title": "EventoDeJogoGravado",
         "type": "object"
       },
       "ExampleSessionItem": {
@@ -749,6 +937,40 @@
         "title": "IconUploadUrlResponse",
         "type": "object"
       },
+      "ItemDoPlanoPersonalizado": {
+        "additionalProperties": true,
+        "properties": {
+          "concept": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept"
+          },
+          "difficulty": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
+          },
+          "question_id": {
+            "title": "Question Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id"
+        ],
+        "title": "ItemDoPlanoPersonalizado",
+        "type": "object"
+      },
       "LetterPuzzleModel": {
         "properties": {
           "letters": {
@@ -937,6 +1159,101 @@
         "title": "PersonalizationGenerateRequest",
         "type": "object"
       },
+      "PlanoDaSessao": {
+        "additionalProperties": true,
+        "description": "`GET /study/session-plan`: qual bloco o aluno joga agora.\n\n`weight_values` é `weights` como lista alinhada a `skill_ids`, porque o\n`JsonUtility` do Unity não desserializa dicionário. `probe_items` só vem na\nsondagem de numeracia.",
+        "properties": {
+          "arm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arm"
+          },
+          "block": {
+            "title": "Block",
+            "type": "string"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "n_items": {
+            "title": "N Items",
+            "type": "integer"
+          },
+          "ordered": {
+            "title": "Ordered",
+            "type": "boolean"
+          },
+          "probe_done": {
+            "title": "Probe Done",
+            "type": "integer"
+          },
+          "probe_items": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probe Items"
+          },
+          "probe_total": {
+            "title": "Probe Total",
+            "type": "integer"
+          },
+          "session_number": {
+            "title": "Session Number",
+            "type": "integer"
+          },
+          "skill_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skill Ids",
+            "type": "array"
+          },
+          "weight_values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Weight Values",
+            "type": "array"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Weights",
+            "type": "object"
+          }
+        },
+        "required": [
+          "session_number",
+          "domain",
+          "block",
+          "n_items",
+          "probe_total",
+          "probe_done",
+          "ordered",
+          "weights",
+          "skill_ids",
+          "weight_values"
+        ],
+        "title": "PlanoDaSessao",
+        "type": "object"
+      },
       "QuestionnairePayload": {
         "properties": {
           "feedback": {
@@ -963,6 +1280,243 @@
           "feedback"
         ],
         "title": "QuestionnairePayload",
+        "type": "object"
+      },
+      "RespostaDeAluno": {
+        "additionalProperties": true,
+        "description": "Um documento de `user_responses`, com o `id` dele (`GET /user_responses`).\n\nOs campos são os que `POST /user_responses` grava hoje. Documento antigo\npode não ter algum deles, por isso todos são opcionais menos o `id`.",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "discipline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discipline"
+          },
+          "example_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages"
+          },
+          "school_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School Id"
+          },
+          "session_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Number"
+          },
+          "subarea": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subarea"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "RespostaDeAluno",
+        "type": "object"
+      },
+      "RespostaIGPlatoGravada": {
+        "additionalProperties": true,
+        "description": "`POST /igplato/answer`.",
+        "properties": {
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "event_id"
+        ],
+        "title": "RespostaIGPlatoGravada",
+        "type": "object"
+      },
+      "RespostasDeAlunoSalvas": {
+        "additionalProperties": true,
+        "description": "`POST /user_responses`.",
+        "properties": {
+          "saved_count": {
+            "title": "Saved Count",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "saved_count"
+        ],
+        "title": "RespostasDeAlunoSalvas",
+        "type": "object"
+      },
+      "SaudeDaPersonalizacao": {
+        "additionalProperties": true,
+        "description": "`GET /personalization/health`.\n\nDuas formas: a de sucesso (com `plan`, `n_candidates`, `n_answered`) e a de\nerro (com `error`). Por isso só o que as duas têm é obrigatório.",
+        "properties": {
+          "assigned_arm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Arm"
+          },
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "n_answered": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Answered"
+          },
+          "n_candidates": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Candidates"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ItemDoPlanoPersonalizado"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          },
+          "would_apply": {
+            "title": "Would Apply",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "uid",
+          "ok",
+          "would_apply",
+          "config"
+        ],
+        "title": "SaudeDaPersonalizacao",
         "type": "object"
       },
       "SessionCreate": {
@@ -2627,8 +3181,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/Evento"
                   },
                   "title": "Response Get Events Api Events Get",
                   "type": "array"
@@ -2673,7 +3226,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EventoDeJogoGravado"
+                }
               }
             },
             "description": "Successful Response"
@@ -3469,7 +4024,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaIGPlatoGravada"
+                }
               }
             },
             "description": "Successful Response"
@@ -3792,7 +4349,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SaudeDaPersonalizacao"
+                }
               }
             },
             "description": "Successful Response"
@@ -4593,7 +5152,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CapacidadeDaSessao"
+                }
               }
             },
             "description": "Successful Response"
@@ -4681,7 +5242,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlanoDaSessao"
+                }
               }
             },
             "description": "Successful Response"
@@ -4919,7 +5482,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RespostaDeAluno"
+                  },
+                  "title": "Response Get User Responses Api User Responses Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -4962,7 +5531,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RespostasDeAlunoSalvas"
+                }
               }
             },
             "description": "Successful Response"

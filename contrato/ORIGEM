@@ -1,6 +1,8 @@
-matheus-prandini/adapt2learn@85f77a574a0e4bc71200c57beaecd749d4612572
-contrato/openapi.json da main do backend (PR matheus-prandini/adapt2learn#37).
+matheus-prandini/adapt2learn@11661a6d2e7a84b877b0f5621b28b82ebdb6bfcd
+contrato/openapi.json da main do backend, depois de matheus-prandini/adapt2learn#40
+(tipa a resposta das rotas que os jogos chamam).
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e
-`npm run typecheck`.
+`npm run typecheck`. O CI recusa o PR se os tipos gerados não baterem com o
+arquivo (`npm run contrato:checar`) ou se src/api/ deixar de compilar.
