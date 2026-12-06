@@ -215,6 +215,11 @@ nem `/evaluate_responses`, que são chamados.)
   `src/api/`, sem os testes) roda no CI e recusa caminho que não existe, método
   que a rota não aceita, e corpo ou query com campo errado onde a função está
   anotada com `CorpoDe`/`QueryDe`.
+- **A própria checagem é testada.** `src/api/contrato.typecheck.js` (não
+  importado, não entra no bundle) lista chamadas que têm de compilar e chamadas
+  que têm de falhar, marcadas com `@ts-expect-error`. Se a tipagem afrouxar, a
+  marca sobra e o typecheck fica vermelho. Caso novo de "isto não pode passar"
+  entra lá.
 - **Atualizar o contrato é sempre um PR**: copie o arquivo do backend, escreva o
   commit em `contrato/ORIGEM`, rode `contrato:tipos` e `typecheck`. O CI recusa
   o PR em dois casos: os tipos gerados não batem com o arquivo
