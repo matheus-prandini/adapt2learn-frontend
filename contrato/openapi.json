@@ -1,0 +1,5665 @@
+{
+  "components": {
+    "schemas": {
+      "Body_upload_file_api_upload_post": {
+        "properties": {
+          "discipline": {
+            "title": "Discipline",
+            "type": "string"
+          },
+          "file": {
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "subarea": {
+            "title": "Subarea",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "discipline",
+          "subarea"
+        ],
+        "title": "Body_upload_file_api_upload_post",
+        "type": "object"
+      },
+      "CustomAnalyticsRequest": {
+        "properties": {
+          "date_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date From"
+          },
+          "date_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date To"
+          },
+          "event_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Type"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "string"
+          },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/Operation"
+            },
+            "title": "Operations",
+            "type": "array"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "game_id",
+          "operations"
+        ],
+        "title": "CustomAnalyticsRequest",
+        "type": "object"
+      },
+      "DeployRegisterRequest": {
+        "properties": {
+          "download_url": {
+            "title": "Download Url",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "download_url"
+        ],
+        "title": "DeployRegisterRequest",
+        "type": "object"
+      },
+      "EvaluateReportResponse": {
+        "properties": {
+          "correct_list": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Correct List",
+            "type": "array"
+          },
+          "report": {
+            "title": "Report"
+          },
+          "wrong_list": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Wrong List",
+            "type": "array"
+          }
+        },
+        "required": [
+          "report",
+          "correct_list",
+          "wrong_list"
+        ],
+        "title": "EvaluateReportResponse",
+        "type": "object"
+      },
+      "EvaluateRequest": {
+        "properties": {
+          "discipline": {
+            "title": "Discipline",
+            "type": "string"
+          },
+          "school_id": {
+            "title": "School Id",
+            "type": "string"
+          },
+          "session_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Number"
+          },
+          "subarea": {
+            "title": "Subarea",
+            "type": "string"
+          }
+        },
+        "required": [
+          "school_id",
+          "discipline",
+          "subarea"
+        ],
+        "title": "EvaluateRequest",
+        "type": "object"
+      },
+      "EventPayload": {
+        "properties": {
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          }
+        },
+        "required": [
+          "event_type",
+          "payload"
+        ],
+        "title": "EventPayload",
+        "type": "object"
+      },
+      "ExampleSessionItem": {
+        "properties": {
+          "alternatives": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternatives"
+          },
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "math_formula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Math Formula"
+          },
+          "math_reasoning": {
+            "title": "Math Reasoning",
+            "type": "string"
+          },
+          "math_solution": {
+            "title": "Math Solution",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "question_id": {
+            "title": "Question Id",
+            "type": "string"
+          },
+          "scratch_reasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scratch Reasoning"
+          },
+          "scratch_solution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scratch Solution"
+          }
+        },
+        "required": [
+          "document_id",
+          "question_id",
+          "question",
+          "math_reasoning",
+          "math_solution",
+          "math_formula",
+          "scratch_reasoning",
+          "scratch_solution"
+        ],
+        "title": "ExampleSessionItem",
+        "type": "object"
+      },
+      "ExamplesRequest": {
+        "properties": {
+          "discipline": {
+            "example": "Matemática",
+            "title": "Discipline",
+            "type": "string"
+          },
+          "filename": {
+            "example": "meu_doc.pdf",
+            "title": "Filename",
+            "type": "string"
+          },
+          "subarea": {
+            "example": "Geometria",
+            "title": "Subarea",
+            "type": "string"
+          }
+        },
+        "required": [
+          "discipline",
+          "subarea",
+          "filename"
+        ],
+        "title": "ExamplesRequest",
+        "type": "object"
+      },
+      "FeedbackItem": {
+        "properties": {
+          "answer": {
+            "description": "Resposta do usuário",
+            "title": "Answer",
+            "type": "string"
+          },
+          "question_id": {
+            "description": "ID da pergunta",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "question_text": {
+            "description": "Texto da pergunta",
+            "title": "Question Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "question_text",
+          "answer"
+        ],
+        "title": "FeedbackItem",
+        "type": "object"
+      },
+      "Game": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "has_options": {
+            "title": "Has Options",
+            "type": "boolean"
+          },
+          "has_warmup": {
+            "title": "Has Warmup",
+            "type": "boolean"
+          },
+          "icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Url"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "path",
+          "icon_url",
+          "has_options",
+          "has_warmup",
+          "created_by",
+          "created_at"
+        ],
+        "title": "Game",
+        "type": "object"
+      },
+      "GameCreate": {
+        "properties": {
+          "has_options": {
+            "default": false,
+            "description": "Se o jogo necessita de opções",
+            "title": "Has Options",
+            "type": "boolean"
+          },
+          "has_warmup": {
+            "default": false,
+            "description": "Se o jogo possui warmup",
+            "title": "Has Warmup",
+            "type": "boolean"
+          },
+          "name": {
+            "example": "Maze Revolution",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "GameCreate",
+        "type": "object"
+      },
+      "GameDeploy": {
+        "properties": {
+          "deployed_at": {
+            "format": "date-time",
+            "title": "Deployed At",
+            "type": "string"
+          },
+          "deployed_by": {
+            "title": "Deployed By",
+            "type": "string"
+          },
+          "deployed_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deployed By Name"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "game_id",
+          "version",
+          "url",
+          "deployed_by",
+          "deployed_at"
+        ],
+        "title": "GameDeploy",
+        "type": "object"
+      },
+      "GamePatch": {
+        "properties": {
+          "has_options": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Options"
+          },
+          "has_warmup": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Warmup"
+          },
+          "icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Url"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "GamePatch",
+        "type": "object"
+      },
+      "GoogleSignupSchema": {
+        "properties": {
+          "birth_date": {
+            "format": "date",
+            "title": "Birth Date",
+            "type": "string"
+          },
+          "grade_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Level"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "school_id": {
+            "title": "School Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "birth_date",
+          "role",
+          "school_id"
+        ],
+        "title": "GoogleSignupSchema",
+        "type": "object"
+      },
+      "GradeLevelPayload": {
+        "properties": {
+          "grade_level": {
+            "description": "Nova série/ano do aluno",
+            "minLength": 1,
+            "title": "Grade Level",
+            "type": "string"
+          }
+        },
+        "required": [
+          "grade_level"
+        ],
+        "title": "GradeLevelPayload",
+        "type": "object"
+      },
+      "GroupPayload": {
+        "properties": {
+          "group": {
+            "example": "grupo1",
+            "pattern": "^grupo[123]$",
+            "title": "Group",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group"
+        ],
+        "title": "GroupPayload",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "IGPlatoAnswerItem": {
+        "description": "Resposta a um item GERADO pelo jogo (numeracia).\n\nExiste porque `/user_responses` exige que `example_id` exista em\n`session_questions`/`adaptive_questions` e devolve 404 quando não existe —\nitem gerado no jogo não tem documento de banco, e é por isso que hoje ele é\nenviado com `example_id` nulo e some do dado.\n\nO `question_id` aqui é sintético e descreve o item (`num:adicao:3+4`). Isso é\no bastante para o Learner Model: ele precisa saber QUAL item foi respondido,\nnão em que coleção ele mora.",
+        "properties": {
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id"
+          },
+          "chosen_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen Answer"
+          },
+          "correct": {
+            "title": "Correct",
+            "type": "boolean"
+          },
+          "correct_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Answer"
+          },
+          "domain": {
+            "example": "numeracia",
+            "title": "Domain",
+            "type": "string"
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          },
+          "phase": {
+            "default": "treino",
+            "pattern": "^(sondagem|treino)$",
+            "title": "Phase",
+            "type": "string"
+          },
+          "question_id": {
+            "example": "num:adicao:3+4",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "session_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Number"
+          },
+          "skill": {
+            "example": "adicao",
+            "title": "Skill",
+            "type": "string"
+          },
+          "time_to_answer": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time To Answer"
+          }
+        },
+        "required": [
+          "domain",
+          "skill",
+          "question_id",
+          "correct"
+        ],
+        "title": "IGPlatoAnswerItem",
+        "type": "object"
+      },
+      "IconUploadUrlResponse": {
+        "properties": {
+          "mime_type": {
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "object_path": {
+            "title": "Object Path",
+            "type": "string"
+          },
+          "upload_url": {
+            "title": "Upload Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_url",
+          "object_path",
+          "mime_type"
+        ],
+        "title": "IconUploadUrlResponse",
+        "type": "object"
+      },
+      "LetterPuzzleModel": {
+        "properties": {
+          "letters": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Letters",
+            "type": "array"
+          },
+          "num_letters": {
+            "title": "Num Letters",
+            "type": "integer"
+          },
+          "target_slots": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Slots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "num_letters",
+          "letters",
+          "target_slots"
+        ],
+        "title": "LetterPuzzleModel",
+        "type": "object"
+      },
+      "LetterPuzzleResponse": {
+        "properties": {
+          "challenge_id": {
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "puzzle": {
+            "$ref": "#/components/schemas/LetterPuzzleModel"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "word",
+          "image_url",
+          "puzzle"
+        ],
+        "title": "LetterPuzzleResponse",
+        "type": "object"
+      },
+      "MessageItem": {
+        "properties": {
+          "content": {
+            "title": "Content"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "MessageItem",
+        "type": "object"
+      },
+      "Operation": {
+        "properties": {
+          "condition": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "operation"
+        ],
+        "title": "Operation",
+        "type": "object"
+      },
+      "PersonalizationConfigBody": {
+        "properties": {
+          "active_since": {
+            "default": "2026-01-01",
+            "title": "Active Since",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "grade_level": {
+            "default": "2º ano EM",
+            "title": "Grade Level",
+            "type": "string"
+          },
+          "subarea": {
+            "default": "Geometria Plana",
+            "title": "Subarea",
+            "type": "string"
+          },
+          "test_uids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Test Uids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "PersonalizationConfigBody",
+        "type": "object"
+      },
+      "PersonalizationGenerateRequest": {
+        "properties": {
+          "commit": {
+            "default": true,
+            "title": "Commit",
+            "type": "boolean"
+          },
+          "concepts": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concepts"
+          },
+          "difficulties": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulties"
+          },
+          "subarea": {
+            "default": "Geometria Plana",
+            "title": "Subarea",
+            "type": "string"
+          },
+          "target_per_cell": {
+            "default": 3,
+            "title": "Target Per Cell",
+            "type": "integer"
+          }
+        },
+        "title": "PersonalizationGenerateRequest",
+        "type": "object"
+      },
+      "QuestionnairePayload": {
+        "properties": {
+          "feedback": {
+            "items": {
+              "$ref": "#/components/schemas/FeedbackItem"
+            },
+            "title": "Feedback",
+            "type": "array"
+          },
+          "session_number": {
+            "description": "Número da sessão do jogo",
+            "title": "Session Number",
+            "type": "integer"
+          },
+          "suggestion": {
+            "default": "",
+            "description": "Sugestões adicionais",
+            "title": "Suggestion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_number",
+          "feedback"
+        ],
+        "title": "QuestionnairePayload",
+        "type": "object"
+      },
+      "SessionCreate": {
+        "properties": {
+          "discipline": {
+            "title": "Discipline",
+            "type": "string"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "string"
+          },
+          "subarea": {
+            "title": "Subarea",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id",
+          "discipline",
+          "subarea"
+        ],
+        "title": "SessionCreate",
+        "type": "object"
+      },
+      "SessionOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "game_name": {
+            "title": "Game Name",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "session_number": {
+            "title": "Session Number",
+            "type": "integer"
+          },
+          "user_name": {
+            "title": "User Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "user_name",
+          "game_name",
+          "session_number",
+          "created_at"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
+      "SessionResponse": {
+        "properties": {
+          "game_session_number": {
+            "title": "Game Session Number",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "session_number": {
+            "title": "Session Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "session_number",
+          "game_session_number"
+        ],
+        "title": "SessionResponse",
+        "type": "object"
+      },
+      "StudentPublic": {
+        "properties": {
+          "grade_level": {
+            "title": "Grade Level",
+            "type": "string"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "mail": {
+            "title": "Mail",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "school_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School Id"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid",
+          "name",
+          "mail",
+          "grade_level"
+        ],
+        "title": "StudentPublic",
+        "type": "object"
+      },
+      "StudyActivationBody": {
+        "description": "Corpo de ativação/desativação.\n\n`dry_run=True` devolve o preview (quantos participantes, data planejada, a\nfrase esperada) SEM exigir confirmação — é ele que alimenta o diálogo antes\nde o operador digitar.",
+        "properties": {
+          "acknowledge_off_calendar": {
+            "default": false,
+            "title": "Acknowledge Off Calendar",
+            "type": "boolean"
+          },
+          "confirmation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "ATIVAR ONDA 1 LEITURA",
+            "title": "Confirmation"
+          },
+          "domain": {
+            "example": "leitura",
+            "title": "Domain",
+            "type": "string"
+          },
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "effective_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "2026-10-09",
+            "title": "Effective Date"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "onda": {
+            "example": 1,
+            "maximum": 2.0,
+            "minimum": 1.0,
+            "title": "Onda",
+            "type": "integer"
+          },
+          "uids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uids"
+          }
+        },
+        "required": [
+          "onda",
+          "domain"
+        ],
+        "title": "StudyActivationBody",
+        "type": "object"
+      },
+      "StudyAllocationBody": {
+        "description": "Alocação de onda e domínio tratado (§2 do protocolo).\n\n`dry_run=True` (o default) devolve a proposta e a SEMENTE usada. Aplicar tem\nde mandar a mesma semente de volta — senão a tela mostra uma alocação e o\nbanco recebe outra.",
+        "properties": {
+          "confirmation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "ALOCAR ESTUDO",
+            "title": "Confirmation"
+          },
+          "dry_run": {
+            "default": true,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "overwrite": {
+            "default": false,
+            "description": "Refazer uma alocação já existente (esvazia a randomização)",
+            "title": "Overwrite",
+            "type": "boolean"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Semente; ausente = sorteada e devolvida",
+            "title": "Seed"
+          }
+        },
+        "title": "StudyAllocationBody",
+        "type": "object"
+      },
+      "StudyConfigBody": {
+        "description": "Campos da config do estudo. Todos opcionais: o PUT é um merge.",
+        "properties": {
+          "domains": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": [
+              "numeracia",
+              "leitura"
+            ],
+            "title": "Domains"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "openai/gpt-5.4",
+            "title": "Model"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "baseline",
+            "title": "Phase"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "task_relevance_v1",
+            "title": "Prompt Version"
+          },
+          "shrinkage_factor": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": 1.0,
+            "title": "Shrinkage Factor"
+          },
+          "wave_dates": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": {
+              "1": "2026-10-09"
+            },
+            "title": "Wave Dates"
+          }
+        },
+        "title": "StudyConfigBody",
+        "type": "object"
+      },
+      "StudyParticipantBody": {
+        "description": "Cadastro do participante. `arms` e `adaptive_since` NÃO entram aqui de\npropósito: quem liga a adaptação é `POST /study/activate`, com confirmação\ndigitada. Se a edição de cadastro pudesse escrever o braço, a exigência de\nconfirmação teria uma porta dos fundos.",
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "monitor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "Ana",
+            "title": "Monitor"
+          },
+          "onda": {
+            "anyOf": [
+              {
+                "maximum": 2.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": 1,
+            "title": "Onda"
+          },
+          "participant_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "A21-07",
+            "title": "Participant Code"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "ter-14h",
+            "title": "Slot"
+          },
+          "treated_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "leitura",
+            "title": "Treated Domain"
+          }
+        },
+        "title": "StudyParticipantBody",
+        "type": "object"
+      },
+      "StudyPrecomputeBody": {
+        "description": "Disparo do pré-cálculo de W.\n\nSem `onda` nem `domain`, cobre o roster inteiro. O recorte existe para\nmanter o lote curto: a rota é SÍNCRONA (ver `precompute_batch`), e esperar\ndois minutos por uma onda é aceitável, esperar dez pelo roster todo não.",
+        "properties": {
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "leitura",
+            "title": "Domain"
+          },
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "onda": {
+            "anyOf": [
+              {
+                "maximum": 2.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onda"
+          },
+          "uids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uids"
+          }
+        },
+        "title": "StudyPrecomputeBody",
+        "type": "object"
+      },
+      "StudyProbeBody": {
+        "description": "Marca ou desmarca um item como sondagem — muda a RÉGUA do estudo.",
+        "properties": {
+          "probe": {
+            "title": "Probe",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "probe"
+        ],
+        "title": "StudyProbeBody",
+        "type": "object"
+      },
+      "UploadResponse": {
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "document_id"
+        ],
+        "title": "UploadResponse",
+        "type": "object"
+      },
+      "UploadUrlResponse": {
+        "properties": {
+          "upload_url": {
+            "title": "Upload Url",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_url",
+          "version"
+        ],
+        "title": "UploadUrlResponse",
+        "type": "object"
+      },
+      "UserPublic": {
+        "properties": {
+          "birth_date": {
+            "format": "date",
+            "title": "Birth Date",
+            "type": "string"
+          },
+          "grade_level": {
+            "title": "Grade Level",
+            "type": "string"
+          },
+          "group": {
+            "default": "grupo1",
+            "title": "Group",
+            "type": "string"
+          },
+          "mail": {
+            "format": "email",
+            "title": "Mail",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "school_id": {
+            "title": "School Id",
+            "type": "string"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid",
+          "name",
+          "role",
+          "mail",
+          "birth_date",
+          "grade_level",
+          "school_id"
+        ],
+        "title": "UserPublic",
+        "type": "object"
+      },
+      "UserRegister": {
+        "properties": {
+          "birth_date": {
+            "example": "2000-01-01",
+            "format": "date",
+            "title": "Birth Date",
+            "type": "string"
+          },
+          "grade_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "-",
+            "example": "5º ano",
+            "title": "Grade Level"
+          },
+          "mail": {
+            "example": "joao@mail.com",
+            "format": "email",
+            "title": "Mail",
+            "type": "string"
+          },
+          "name": {
+            "example": "João Silva",
+            "title": "Name",
+            "type": "string"
+          },
+          "password": {
+            "example": "senha123",
+            "title": "Password",
+            "type": "string"
+          },
+          "role": {
+            "example": "student",
+            "title": "Role",
+            "type": "string"
+          },
+          "school_id": {
+            "example": "Escola_ABC",
+            "title": "School Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "mail",
+          "password",
+          "role",
+          "birth_date",
+          "school_id"
+        ],
+        "title": "UserRegister",
+        "type": "object"
+      },
+      "UserReportResponse": {
+        "properties": {
+          "correct_list": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Correct List",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "report": {
+            "title": "Report"
+          },
+          "wrong_list": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Wrong List",
+            "type": "array"
+          }
+        },
+        "required": [
+          "correct_list",
+          "wrong_list",
+          "report",
+          "created_at"
+        ],
+        "title": "UserReportResponse",
+        "type": "object"
+      },
+      "UserResponseItem": {
+        "properties": {
+          "example_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example Id"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageItem"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "session_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Number"
+          }
+        },
+        "required": [
+          "messages"
+        ],
+        "title": "UserResponseItem",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "WarmupExampleResponse": {
+        "properties": {
+          "example_id": {
+            "title": "Example Id",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "example_id",
+          "question"
+        ],
+        "title": "WarmupExampleResponse",
+        "type": "object"
+      },
+      "WarmupResponseItem": {
+        "properties": {
+          "example_id": {
+            "title": "Example Id",
+            "type": "string"
+          },
+          "game_session_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Session Number"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageItem"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "session_number": {
+            "title": "Session Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "example_id",
+          "session_number",
+          "messages"
+        ],
+        "title": "WarmupResponseItem",
+        "type": "object"
+      },
+      "WeightPuzzle": {
+        "properties": {
+          "num_weights": {
+            "title": "Num Weights",
+            "type": "integer"
+          },
+          "solution_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Solution Indices",
+            "type": "array"
+          },
+          "weights": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Weights",
+            "type": "array"
+          }
+        },
+        "required": [
+          "num_weights",
+          "weights",
+          "solution_indices"
+        ],
+        "title": "WeightPuzzle",
+        "type": "object"
+      },
+      "WeightPuzzleRequest": {
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "example": 30,
+            "title": "Answer"
+          },
+          "max_weights": {
+            "anyOf": [
+              {
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 6,
+            "example": 6,
+            "title": "Max Weights"
+          },
+          "min_weights": {
+            "anyOf": [
+              {
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 3,
+            "example": 3,
+            "title": "Min Weights"
+          },
+          "question": {
+            "example": "João caminha 10km em 1 dia...",
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "WeightPuzzleRequest",
+        "type": "object"
+      },
+      "WeightPuzzleResponse": {
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Answer"
+          },
+          "puzzles": {
+            "items": {
+              "$ref": "#/components/schemas/WeightPuzzle"
+            },
+            "title": "Puzzles",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer",
+          "puzzles"
+        ],
+        "title": "WeightPuzzleResponse",
+        "type": "object"
+      },
+      "WordChallengeListItem": {
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "discipline": {
+            "title": "Discipline",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "pedagogical": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pedagogical"
+          },
+          "school_id": {
+            "title": "School Id",
+            "type": "string"
+          },
+          "storage_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage Path"
+          },
+          "subarea": {
+            "title": "Subarea",
+            "type": "string"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          },
+          "word_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Word Slug"
+          }
+        },
+        "required": [
+          "id",
+          "word",
+          "image_url",
+          "school_id",
+          "discipline",
+          "subarea"
+        ],
+        "title": "WordChallengeListItem",
+        "type": "object"
+      },
+      "WordChallengeResponse": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "word",
+          "image_url"
+        ],
+        "title": "WordChallengeResponse",
+        "type": "object"
+      },
+      "WordChallengeResponseItem": {
+        "description": "Resposta a um desafio de palavra.\n\nOs quatro campos abaixo de `correct` são o que o Learner Model do I-GPLATO\nprecisa e o jogo ainda não mandava. Todos OPCIONAIS: o Chasing Letters e o\nMaze Revolution em produção hoje só enviam os três primeiros, e uma versão\nnova do backend não pode recusar a telemetria de um build de Unity já\ninstalado na Associação. O evento é gravado com o que houver.",
+        "properties": {
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tentativa (liga processo e desfecho)",
+            "title": "Attempt Id"
+          },
+          "challenge_id": {
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "chosen_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Palavra montada pelo aluno",
+            "title": "Chosen Answer"
+          },
+          "correct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct"
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "maze_palavra",
+            "title": "Game Id"
+          },
+          "game_session_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Session Number"
+          },
+          "n_placements": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Letras colocadas",
+            "title": "N Placements"
+          },
+          "n_removals": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Letras removidas (tateio)",
+            "title": "N Removals"
+          },
+          "time_to_answer": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Segundos até responder",
+            "title": "Time To Answer"
+          }
+        },
+        "required": [
+          "challenge_id"
+        ],
+        "title": "WordChallengeResponseItem",
+        "type": "object"
+      },
+      "WordChallengesCreateRequest": {
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quantidade de palavras a sugerir via LLM (quando words não é enviado)",
+            "title": "Count"
+          },
+          "discipline": {
+            "description": "Disciplina",
+            "title": "Discipline",
+            "type": "string"
+          },
+          "grade_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Série/ano opcional (metadado pedagógico, ex. adaptativo futuro)",
+            "title": "Grade Level"
+          },
+          "school_id": {
+            "description": "ID da escola",
+            "title": "School Id",
+            "type": "string"
+          },
+          "subarea": {
+            "description": "Subárea",
+            "title": "Subarea",
+            "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tema opcional (metadado pedagógico / sugestão IA)",
+            "title": "Topic"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 30,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lista explícita de palavras; se omitida, use count",
+            "title": "Words"
+          }
+        },
+        "required": [
+          "school_id",
+          "discipline",
+          "subarea"
+        ],
+        "title": "WordChallengesCreateRequest",
+        "type": "object"
+      },
+      "WordChallengesCreateResponse": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "requested_count": {
+            "title": "Requested Count",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "requested_count",
+          "message"
+        ],
+        "title": "WordChallengesCreateResponse",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "FastAPI",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/documents": {
+      "get": {
+        "description": "Lista arquivos de texto ou PDF que o usuário carregou.",
+        "operationId": "list_documents_api_documents_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Documents Api Documents Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Documents"
+      }
+    },
+    "/api/documents/school/{school_id}": {
+      "get": {
+        "operationId": "list_documents_by_school_api_documents_school__school_id__get",
+        "parameters": [
+          {
+            "description": "ID da escola",
+            "in": "path",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "description": "ID da escola",
+              "title": "School Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Documents By School Api Documents School  School Id  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lista todos os documentos de uma escola"
+      }
+    },
+    "/api/documents/{doc_id}": {
+      "delete": {
+        "description": "Remove um documento que não gerou questão nenhuma.\n\nÉ a saída para upload que falhou, arquivo vazio ou lista que o pipeline não\nconseguiu aproveitar — hoje esses ficam para sempre na lista do professor,\nporque a única remoção que existia apaga um exemplo por vez e nunca o\ndocumento em si. A recusa quando há questões é de propósito: apagar\ndocumento com conteúdo é outra decisão, e destrutiva.",
+        "operationId": "delete_empty_document_api_documents__doc_id__delete",
+        "parameters": [
+          {
+            "description": "ID do documento",
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "description": "ID do documento",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Empty Document"
+      }
+    },
+    "/api/documents/{doc_id}/examples": {
+      "get": {
+        "operationId": "get_document_examples_api_documents__doc_id__examples_get",
+        "parameters": [
+          {
+            "description": "ID do documento",
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "description": "ID do documento",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tipo de exemplo: warmup ou session",
+            "in": "query",
+            "name": "phase",
+            "required": false,
+            "schema": {
+              "default": "session",
+              "description": "Tipo de exemplo: warmup ou session",
+              "pattern": "^(warmup|session)$",
+              "title": "Phase",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Get Document Examples Api Documents  Doc Id  Examples Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Recupera exemplos warmup ou session de um documento"
+      }
+    },
+    "/api/documents/{doc_id}/examples/{question_id}": {
+      "delete": {
+        "description": "Remove um exemplo (warmup ou session) de um documento,\nbaseado no doc_id e no payload.data.id.",
+        "operationId": "delete_document_example_api_documents__doc_id__examples__question_id__delete",
+        "parameters": [
+          {
+            "description": "ID do documento",
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "description": "ID do documento",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "ID da questão/exemplo",
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "description": "ID da questão/exemplo",
+              "title": "Question Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tipo do exemplo",
+            "in": "query",
+            "name": "phase",
+            "required": false,
+            "schema": {
+              "default": "session",
+              "description": "Tipo do exemplo",
+              "pattern": "^(warmup|session)$",
+              "title": "Phase",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Document Example"
+      }
+    },
+    "/api/evaluate_responses": {
+      "post": {
+        "operationId": "evaluate_user_responses_api_evaluate_responses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateRequest",
+                "description": "Parâmetros de avaliação"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluateReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Generate a report based on user responses"
+      }
+    },
+    "/api/events": {
+      "get": {
+        "description": "Retorna eventos filtrados por origem (obrigatório) e opcionalmente\npor user_id, game_id, event_type e intervalo de datas.",
+        "operationId": "get_events_api_events_get",
+        "parameters": [
+          {
+            "description": "Origem do evento",
+            "in": "query",
+            "name": "origin",
+            "required": true,
+            "schema": {
+              "description": "Origem do evento",
+              "pattern": "^(platform|game)$",
+              "title": "Origin",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "game_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Game Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "event_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Get Events Api Events Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Consulta eventos (plataforma ou jogo) com filtros flexíveis"
+      }
+    },
+    "/api/events/game": {
+      "post": {
+        "operationId": "log_game_event_api_events_game_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Log Game Event"
+      }
+    },
+    "/api/events/game/custom": {
+      "post": {
+        "operationId": "custom_game_analytics_api_events_game_custom_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomAnalyticsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Custom Game Analytics"
+      }
+    },
+    "/api/events/game/{game_id}/fields": {
+      "get": {
+        "operationId": "get_event_fields_api_events_game__game_id__fields_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "event_type",
+            "required": true,
+            "schema": {
+              "title": "Event Type",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Event Fields"
+      }
+    },
+    "/api/events/game/{game_id}/list": {
+      "get": {
+        "operationId": "list_game_events_api_events_game__game_id__list_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Game Events"
+      }
+    },
+    "/api/events/platform": {
+      "post": {
+        "operationId": "log_platform_event_api_events_platform_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Log Platform Event"
+      }
+    },
+    "/api/examples": {
+      "get": {
+        "operationId": "get_examples_api_examples_get",
+        "parameters": [
+          {
+            "description": "ID da escola",
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "description": "ID da escola",
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "ID do jogo",
+            "in": "query",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "description": "ID do jogo",
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Disciplina",
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "description": "Disciplina",
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Subárea",
+            "in": "query",
+            "name": "subarea",
+            "required": true,
+            "schema": {
+              "description": "Subárea",
+              "title": "Subarea",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Quantidade máxima de exemplos",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 15,
+              "description": "Quantidade máxima de exemplos",
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "(Opcional) Nome do arquivo",
+            "in": "query",
+            "name": "filename",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "(Opcional) Nome do arquivo",
+              "title": "Filename"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExampleSessionItem"
+                  },
+                  "title": "Response Get Examples Api Examples Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Recupera N exemplos, priorizando nunca vistos e incluindo adaptive a partir da 2ª sessão do jogo"
+      },
+      "post": {
+        "operationId": "post_examples_api_examples_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamplesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Gera e persiste exemplos de warmup e session para um documento"
+      }
+    },
+    "/api/games": {
+      "get": {
+        "operationId": "list_games_api_games_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Games Api Games Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Games"
+      },
+      "post": {
+        "operationId": "create_game_api_games_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Game"
+      }
+    },
+    "/api/games/{game_id}": {
+      "delete": {
+        "operationId": "delete_game_api_games__game_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Game"
+      },
+      "patch": {
+        "operationId": "patch_game_api_games__game_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GamePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Patch Game Api Games  Game Id  Patch",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Patch Game"
+      }
+    },
+    "/api/games/{game_id}/activate/{version}": {
+      "post": {
+        "operationId": "activate_game_version_api_games__game_id__activate__version__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Activate Game Version"
+      }
+    },
+    "/api/games/{game_id}/deploys": {
+      "get": {
+        "operationId": "list_game_deploys_api_games__game_id__deploys_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GameDeploy"
+                  },
+                  "title": "Response List Game Deploys Api Games  Game Id  Deploys Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Game Deploys"
+      }
+    },
+    "/api/games/{game_id}/deploys/register": {
+      "post": {
+        "operationId": "register_game_deploy_api_games__game_id__deploys_register_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeployRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameDeploy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Register Game Deploy"
+      }
+    },
+    "/api/games/{game_id}/deploys/upload-url": {
+      "get": {
+        "operationId": "get_deploy_upload_url_api_games__game_id__deploys_upload_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Nome do arquivo ZIP, ex: build.zip",
+            "in": "query",
+            "name": "filename",
+            "required": true,
+            "schema": {
+              "description": "Nome do arquivo ZIP, ex: build.zip",
+              "title": "Filename",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadUrlResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Deploy Upload Url"
+      }
+    },
+    "/api/games/{game_id}/icon/upload-url": {
+      "get": {
+        "operationId": "get_icon_upload_url_api_games__game_id__icon_upload_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "ex: icon.png",
+            "in": "query",
+            "name": "filename",
+            "required": true,
+            "schema": {
+              "description": "ex: icon.png",
+              "title": "Filename",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IconUploadUrlResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Icon Upload Url"
+      }
+    },
+    "/api/igplato/answer": {
+      "post": {
+        "description": "Grava o evento de um item que o jogo gerou.\n\nEm leitura o backend manda o conteúdo, então ele sabe o que foi servido e\nderiva tudo. Em numeracia o jogo GERA o item sob as restrições do domínio —\ne aí só quem gerou sabe qual operação saiu. Por isso `skill` e `phase` vêm\ndo cliente aqui, e não derivados: não há de onde derivá-los.\n\n`domain` e `skill` são validados contra o Domain Model. Um rótulo que não\nexiste é recusado em vez de gravado: evento com habilidade fantasma seria\ndescartado silenciosamente pelo Learner Model, e silêncio é o que não se\nquer num dado que sustenta a medida.",
+        "operationId": "post_igplato_answer_api_igplato_answer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IGPlatoAnswerItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registra a resposta a um item GERADO pelo jogo (numeracia). Aluno autenticado."
+      }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "me_api_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPublic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Me"
+      }
+    },
+    "/api/metrics/overview": {
+      "get": {
+        "operationId": "metrics_overview_api_metrics_overview_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Date From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Date To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Metrics Overview Api Metrics Overview Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resumo de métricas da plataforma"
+      }
+    },
+    "/api/personalization/config": {
+      "get": {
+        "operationId": "read_personalization_config_api_personalization_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lê a config de personalização (para a área de admin). Admin/professor."
+      },
+      "put": {
+        "operationId": "write_personalization_config_api_personalization_config_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalizationConfigBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Liga/desliga a personalização em runtime (área de admin). Admin/professor."
+      }
+    },
+    "/api/personalization/generate": {
+      "post": {
+        "operationId": "trigger_personalized_generation_api_personalization_generate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalizationGenerateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Dispara a geração personalizada (pré-preenche o pool). Admin/professor."
+      }
+    },
+    "/api/personalization/generate/{job_id}": {
+      "get": {
+        "operationId": "personalized_generation_status_api_personalization_generate__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Status de um job de geração personalizada. Admin/professor."
+      }
+    },
+    "/api/personalization/health": {
+      "get": {
+        "operationId": "personalization_health_api_personalization_health_get",
+        "parameters": [
+          {
+            "description": "UID do aluno",
+            "in": "query",
+            "name": "uid",
+            "required": true,
+            "schema": {
+              "description": "UID do aluno",
+              "title": "Uid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subarea",
+            "required": false,
+            "schema": {
+              "default": "Geometria Plana",
+              "title": "Subarea",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 15,
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filename",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filename"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Dry-run do plano adaptativo para 1 aluno (read-only). Admin/professor."
+      }
+    },
+    "/api/personalization/preview": {
+      "get": {
+        "operationId": "personalization_preview_api_personalization_preview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Dry-run: quem receberia personalização + split projetado (read-only). Admin/professor."
+      }
+    },
+    "/api/puzzles": {
+      "post": {
+        "operationId": "generate_weight_puzzles_api_puzzles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeightPuzzleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeightPuzzleResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Gera puzzles de pesos determinísticos a partir de uma pergunta e resposta"
+      }
+    },
+    "/api/questionnaire": {
+      "post": {
+        "operationId": "save_questionnaire_api_questionnaire_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionnairePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Salva respostas do questionário de feedback"
+      }
+    },
+    "/api/sessions": {
+      "get": {
+        "operationId": "list_sessions_api_sessions_get",
+        "parameters": [
+          {
+            "description": "ID da escola",
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "description": "ID da escola",
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Nomes dos jogos, separados por vírgula",
+            "in": "query",
+            "name": "game_names",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Nomes dos jogos, separados por vírgula",
+              "title": "Game Names"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionOut"
+                  },
+                  "title": "Response List Sessions Api Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Retorna sessões jogadas filtradas por escola e opcionalmente por nome do jogo"
+      },
+      "post": {
+        "operationId": "create_session_api_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Creates a new game session for the user"
+      }
+    },
+    "/api/signup": {
+      "post": {
+        "operationId": "signup_api_signup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserRegister"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPublic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Signup"
+      }
+    },
+    "/api/signup-google": {
+      "post": {
+        "operationId": "signup_google_api_signup_google_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignupSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Signup Google"
+      }
+    },
+    "/api/study/activate": {
+      "post": {
+        "operationId": "post_study_activate_api_study_activate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyActivationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "LIGA a adaptação de (onda, domínio). Exige confirmação digitada. Admin/professor."
+      }
+    },
+    "/api/study/allocate": {
+      "post": {
+        "description": "Aloca os participantes — randomização estratificada em blocos de quatro.\n\n`dry_run` (default) devolve a proposta, o relatório de equilíbrio e a\n**semente**. A semente volta no `apply` para que a alocação gravada seja a\nmesma que o operador viu na tela, e para que ela seja reproduzível a partir\ndo dado — que é o que se afirma no artigo ao dizer \"randomização\nestratificada em blocos\".\n\nAplicar exige a frase digitada e **recusa sobrescrever** uma alocação\nexistente sem `overwrite`. Re-sortear depois de alocar esvazia a\nrandomização; ninguém faz isso de má-fé, faz porque \"ficou estranho\".",
+        "operationId": "post_study_allocate_api_study_allocate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyAllocationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sorteia onda e domínio tratado em blocos estratificados (02/10). Admin/professor."
+      }
+    },
+    "/api/study/audit": {
+      "get": {
+        "operationId": "get_study_audit_api_study_audit_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "exclusiveMinimum": 0,
+              "maximum": 1000,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Trilha de auditoria do estudo, mais recente primeiro. Admin/professor."
+      }
+    },
+    "/api/study/bank-health": {
+      "get": {
+        "description": "Relatório de curadoria do banco de itens.\n\nServe a duas perguntas que, sem esta rota, só apareceriam tarde:\n\n* **que palavra a máquina não conseguiu classificar, e por quê** — as listas\n  são decisão aberta do estudo, e quem revisa não deveria precisar ler o YAML\n  de restrições para descobrir;\n* **que banda está vazia** — uma banda sem item nunca é servida, por mais\n  peso que `W` lhe dê; o sorteio reamostra para as outras e nada na tela\n  avisa.",
+        "operationId": "get_study_bank_health_api_study_bank_health_get",
+        "parameters": [
+          {
+            "description": "Domínio (ex.: leitura)",
+            "in": "query",
+            "name": "domain",
+            "required": true,
+            "schema": {
+              "description": "Domínio (ex.: leitura)",
+              "title": "Domain",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subarea",
+            "required": true,
+            "schema": {
+              "title": "Subarea",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quantos itens o banco entrega por banda, e o que foi rejeitado. Admin/professor."
+      }
+    },
+    "/api/study/config": {
+      "get": {
+        "operationId": "get_study_config_api_study_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Config do estudo (fase, domínios, parâmetros do mecanismo). Admin/professor."
+      },
+      "put": {
+        "operationId": "put_study_config_api_study_config_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyConfigBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Atualiza a config do estudo em runtime, com trilha. Admin/professor."
+      }
+    },
+    "/api/study/deactivate": {
+      "post": {
+        "operationId": "post_study_deactivate_api_study_deactivate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyActivationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "DESLIGA a adaptação de (onda, domínio). Ação separada e confirmada. Admin/professor."
+      }
+    },
+    "/api/study/participants": {
+      "get": {
+        "operationId": "get_study_participants_api_study_participants_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Roster do estudo com o estado POR DOMÍNIO de cada participante. Admin/professor."
+      }
+    },
+    "/api/study/participants/{uid}": {
+      "put": {
+        "operationId": "put_study_participant_api_study_participants__uid__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uid",
+            "required": true,
+            "schema": {
+              "title": "Uid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyParticipantBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Define onda, domínio tratado, slot e monitor do participante. Admin/professor."
+      }
+    },
+    "/api/study/precompute": {
+      "post": {
+        "description": "Roda o pré-cálculo do vetor de relevância antes da sessão.\n\n**Síncrono, e demora.** É o oposto de `POST /personalization/generate`, que\ndispara em background — e que, com `min-instances 0`, pode ser morto pelo\nCloud Run depois de responder. Aqui o volume é conhecido (~20 chamadas de\nLLM para uma onda) e o serviço tem `--timeout 1500`; esperar dois minutos é\nmais barato que descobrir no dia que metade da onda ficou sem vetor.\n\nSem `W` vigente, o aluno recebe o comportamento atual — nunca uma adaptação\ninventada. Por isso rodar isto é **pré-requisito da sessão**, não um extra.",
+        "operationId": "post_study_precompute_api_study_precompute_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyPrecomputeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Calcula o W de cada participante em escopo (SÍNCRONO, minutos). Admin/professor."
+      }
+    },
+    "/api/study/session-capacity": {
+      "get": {
+        "description": "Mede o conflito entre o que o protocolo pede e o que o jogo comporta.\n\nTrês números moram em lugares diferentes e só brigam quando se juntam:\n10 itens de sondagem (§4.2), ≥4 de treino (§4.3) e 10 fases por sessão no\nmodo palavra do Maze. Dez mais quatro não cabem em dez.\n\nO backend serve a régua primeiro — a medida vem primeiro — e o que sobra\nvira treino. Em leitura, hoje, sobra zero: a sessão ficaria **sem\nintervenção nenhuma**. Isto não se conserta no backend; conserta-se dando\nmais fases ao jogo, encolhendo a régua, ou separando a sondagem numa\nexecução própria. Todas são decisões de protocolo.",
+        "operationId": "get_study_session_capacity_api_study_session_capacity_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subarea",
+            "required": true,
+            "schema": {
+              "title": "Subarea",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Itens que o Maze pede por sessão no modo palavra",
+            "in": "query",
+            "name": "word_batch",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "description": "Itens que o Maze pede por sessão no modo palavra",
+              "minimum": 1,
+              "title": "Word Batch",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Itens que o Maze pede por sessão em math",
+            "in": "query",
+            "name": "math_batch",
+            "required": false,
+            "schema": {
+              "default": 15,
+              "description": "Itens que o Maze pede por sessão em math",
+              "minimum": 1,
+              "title": "Math Batch",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O lote que o jogo pede comporta régua + treino? Admin/professor."
+      }
+    },
+    "/api/study/session-plan": {
+      "get": {
+        "description": "O cérebro da orquestração — o jogo pergunta e obedece.\n\nNão é rota de admin: quem chama é o **jogo**, com o token do aluno, no início\nda execução. O jogo não decide se está na sondagem ou no treino — não teria\ncomo saber, e não deveria: a estrutura da sessão é definição do estudo, e\nmudá-la não pode exigir um build novo.\n\nA resposta é derivada do que já foi RESPONDIDO nesta sessão, não de um\ncontador de chamadas: se a criança sai no meio da sondagem e volta, o plano\nmanda continuar de onde parou.",
+        "operationId": "get_study_session_plan_api_study_session_plan_get",
+        "parameters": [
+          {
+            "description": "leitura | numeracia",
+            "in": "query",
+            "name": "domain",
+            "required": true,
+            "schema": {
+              "description": "leitura | numeracia",
+              "title": "Domain",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subarea",
+            "required": true,
+            "schema": {
+              "title": "Subarea",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "session_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Qual bloco o aluno deve jogar agora (sondagem ou treino). Aluno autenticado."
+      }
+    },
+    "/api/study/word-bank": {
+      "get": {
+        "description": "A tela de curadoria das listas de palavras.\n\nMostra cada palavra com a banda em que caiu, se é da sondagem e em que\nposição da régua — e também as **não classificadas**, com o motivo. Esconder\nas não classificadas faria a curadoria trabalhar achando que o banco é maior\ndo que é de fato.",
+        "operationId": "get_study_word_bank_api_study_word_bank_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subarea",
+            "required": true,
+            "schema": {
+              "title": "Subarea",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Banco de palavras item a item, com banda e sondagem. Admin/professor."
+      }
+    },
+    "/api/study/word-bank/{challenge_id}/probe": {
+      "put": {
+        "description": "Define se o item pertence à sondagem.\n\n**Vai para a trilha de auditoria**, e não por zelo: o protocolo pede a\nsondagem congelada desde S2. Mexer nela depois do início da coleta muda o\ninstrumento no meio da medição, e o efeito disso não é recuperável na\nanálise — só declarável. Quem declara precisa saber quando mudou e quem\nmudou.",
+        "operationId": "put_study_probe_api_study_word_bank__challenge_id__probe_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyProbeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Marca/desmarca um item como sondagem (muda a régua). Admin/professor."
+      }
+    },
+    "/api/upload": {
+      "post": {
+        "operationId": "upload_file_api_upload_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_file_api_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload File"
+      }
+    },
+    "/api/user_reports/latest": {
+      "get": {
+        "operationId": "get_latest_user_report_api_user_reports_latest_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get the most recent report for the current user"
+      }
+    },
+    "/api/user_responses": {
+      "get": {
+        "operationId": "get_user_responses_api_user_responses_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "session_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get User Responses"
+      },
+      "post": {
+        "operationId": "save_user_responses_api_user_responses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/UserResponseItem"
+                },
+                "title": "Items",
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save User Responses"
+      }
+    },
+    "/api/users": {
+      "get": {
+        "operationId": "list_students_api_users_get",
+        "parameters": [
+          {
+            "description": "ID da escola a consultar",
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "description": "ID da escola a consultar",
+              "title": "School Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StudentPublic"
+                  },
+                  "title": "Response List Students Api Users Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lista todos os alunos de uma escola, ordenados por série/ano"
+      }
+    },
+    "/api/users/{uid}": {
+      "delete": {
+        "operationId": "delete_student_user_api_users__uid__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uid",
+            "required": true,
+            "schema": {
+              "title": "Uid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove aluno: documento em Firestore e usuário no Firebase Auth"
+      }
+    },
+    "/api/users/{uid}/grade_level": {
+      "patch": {
+        "operationId": "set_user_grade_level_api_users__uid__grade_level_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uid",
+            "required": true,
+            "schema": {
+              "title": "Uid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GradeLevelPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Atualiza a série (grade_level) de um aluno"
+      }
+    },
+    "/api/users/{uid}/group": {
+      "patch": {
+        "operationId": "set_user_group_api_users__uid__group_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uid",
+            "required": true,
+            "schema": {
+              "title": "Uid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set User Group"
+      }
+    },
+    "/api/warmup_example": {
+      "get": {
+        "operationId": "get_warmup_example_api_warmup_example_get",
+        "parameters": [
+          {
+            "description": "Disciplina",
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "description": "Disciplina",
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Subárea",
+            "in": "query",
+            "name": "subarea",
+            "required": true,
+            "schema": {
+              "description": "Subárea",
+              "title": "Subarea",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Número da sessão",
+            "in": "query",
+            "name": "session_number",
+            "required": true,
+            "schema": {
+              "description": "Número da sessão",
+              "title": "Session Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarmupExampleResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pega um exemplo de warmup que o usuário ainda não respondeu"
+      }
+    },
+    "/api/warmup_responses": {
+      "post": {
+        "operationId": "save_warmup_responses_api_warmup_responses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/WarmupResponseItem"
+                },
+                "title": "Items",
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Salva respostas de warm-up"
+      }
+    },
+    "/api/word-challenges": {
+      "get": {
+        "operationId": "get_word_challenge_api_word_challenges_get",
+        "parameters": [
+          {
+            "description": "ID da escola",
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "description": "ID da escola",
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Disciplina",
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "description": "Disciplina",
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Subárea",
+            "in": "query",
+            "name": "subarea",
+            "required": true,
+            "schema": {
+              "description": "Subárea",
+              "title": "Subarea",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Quantidade de desafios (1 = objeto único)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "Quantidade de desafios (1 = objeto único)",
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "auto (default) = o BACKEND compõe o lote: régua primeiro, treino no que sobrar. sondagem/treino forçam um só, para um build que saiba pedir.",
+            "in": "query",
+            "name": "phase",
+            "required": false,
+            "schema": {
+              "default": "auto",
+              "description": "auto (default) = o BACKEND compõe o lote: régua primeiro, treino no que sobrar. sondagem/treino forçam um só, para um build que saiba pedir.",
+              "pattern": "^(auto|sondagem|treino)$",
+              "title": "Phase",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Quantos itens da régua a criança já respondeu nesta sessão (`probe_done` do session-plan). Sem ele, retomar no meio serve os primeiros itens de novo e omite os que faltam.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Quantos itens da régua a criança já respondeu nesta sessão (`probe_done` do session-plan). Sem ele, retomar no meio serve os primeiros itens de novo e omite os que faltam.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WordChallengeResponse"
+                    },
+                    {
+                      "items": {
+                        "$ref": "#/components/schemas/WordChallengeResponse"
+                      },
+                      "type": "array"
+                    }
+                  ],
+                  "title": "Response Get Word Challenge Api Word Challenges Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Recupera um ou N desafios palavra–imagem para o jogo (limit=1 retorna objeto)"
+      },
+      "post": {
+        "operationId": "create_word_challenges_api_word_challenges_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WordChallengesCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WordChallengesCreateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Gera N imagens associadas a palavras e persiste no Storage e Firestore"
+      }
+    },
+    "/api/word-challenges/list": {
+      "get": {
+        "operationId": "list_word_challenges_api_word_challenges_list_get",
+        "parameters": [
+          {
+            "description": "ID da escola",
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "description": "ID da escola",
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Disciplina (filtro opcional)",
+            "in": "query",
+            "name": "discipline",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Disciplina (filtro opcional)",
+              "title": "Discipline"
+            }
+          },
+          {
+            "description": "Subárea (filtro opcional)",
+            "in": "query",
+            "name": "subarea",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Subárea (filtro opcional)",
+              "title": "Subarea"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WordChallengeListItem"
+                  },
+                  "title": "Response List Word Challenges Api Word Challenges List Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lista desafios palavra–imagem cadastrados"
+      }
+    },
+    "/api/word-challenges/puzzles": {
+      "get": {
+        "operationId": "get_word_puzzle_api_word_challenges_puzzles_get",
+        "parameters": [
+          {
+            "description": "ID da escola",
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "description": "ID da escola",
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Disciplina",
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "description": "Disciplina",
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Subárea",
+            "in": "query",
+            "name": "subarea",
+            "required": true,
+            "schema": {
+              "description": "Subárea",
+              "title": "Subarea",
+              "type": "string"
+            }
+          },
+          {
+            "description": "sondagem = régua fixa, nunca adaptativa; treino = intervenção",
+            "in": "query",
+            "name": "phase",
+            "required": false,
+            "schema": {
+              "default": "treino",
+              "description": "sondagem = régua fixa, nunca adaptativa; treino = intervenção",
+              "pattern": "^(sondagem|treino)$",
+              "title": "Phase",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Posição na sondagem (só com phase=sondagem): 0 = primeiro item",
+            "in": "query",
+            "name": "index",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Posição na sondagem (só com phase=sondagem): 0 = primeiro item",
+              "minimum": 0,
+              "title": "Index",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LetterPuzzleResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sorteia um desafio palavra–imagem e devolve o puzzle de letras embaralhado"
+      }
+    },
+    "/api/word-challenges/responses": {
+      "post": {
+        "operationId": "save_word_challenge_response_api_word_challenges_responses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WordChallengeResponseItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registra que o usuário viu/respondeu um desafio palavra–imagem"
+      }
+    }
+  }
+}

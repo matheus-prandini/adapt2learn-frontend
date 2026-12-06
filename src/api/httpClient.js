@@ -17,6 +17,10 @@ export function mapApiError(status, fallback) {
  * "não cadastrado" (404) de "backend fora" (5xx) sem inspecionar a mensagem.
  */
 export class ApiError extends Error {
+  /**
+   * @param {string} message
+   * @param {{ status?: number, detail?: unknown }} [info]
+   */
   constructor(message, { status, detail } = {}) {
     super(message)
     this.name = 'ApiError'
@@ -35,8 +39,13 @@ async function getToken() {
  * fetch autenticado contra a API. Devolve a Response crua; use `apiJson`
  * quando quiser o corpo já parseado e erros HTTP convertidos em exceção.
  *
- * @param {string} path - path relativo (ex: /word-challenges)
- * @param {RequestInit} [options]
+ * `path` é conferido contra o contrato (`contrato/openapi.json`) por
+ * `npm run typecheck`: caminho que não existe, ou que não aceita o método de
+ * `options.method`, não compila.
+ *
+ * @template {import('../types/contrato').MetodoHttp} [M='GET']
+ * @param {import('../types/contrato').CaminhoDaApi<M>} path - relativo, sem `/api` (ex: /word-challenges)
+ * @param {RequestInit & { method?: M }} [options]
  * @returns {Promise<Response>}
  */
 export async function apiFetch(path, options = {}) {
@@ -76,11 +85,11 @@ export async function parseJsonOrThrow(res, fallback) {
 /**
  * Atalho para o caso comum: chama e já parseia, lançando ApiError em !ok.
  *
- * @template T
- * @param {string} path
- * @param {RequestInit} [options]
+ * @template {import('../types/contrato').MetodoHttp} [M='GET']
+ * @param {import('../types/contrato').CaminhoDaApi<M>} path
+ * @param {RequestInit & { method?: M }} [options]
  * @param {string} [fallback]
- * @returns {Promise<T>}
+ * @returns {Promise<any>}
  */
 export async function apiJson(path, options, fallback) {
   const res = await apiFetch(path, options)

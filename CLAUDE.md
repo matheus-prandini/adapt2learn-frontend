@@ -57,9 +57,10 @@ não performance. Uma tela que só funciona rápido não funciona.
 ```
 
 1. **Daqui para o backend, por HTTP** — tudo em `src/api/`. Ver
-   [Contrato com o backend](#contrato-com-o-backend). **Nada verifica
-   automaticamente a lista de endpoints** além de `scripts/checar_contrato_api.py`,
-   que roda no outro repositório.
+   [Contrato com o backend](#contrato-com-o-backend). O contrato está em
+   `contrato/openapi.json`, copiado do backend, e `npm run typecheck` confere
+   `src/api/` contra ele. **As chamadas feitas de dentro de componentes não são
+   conferidas** (ver a seção).
 2. **Daqui para o jogo, por query string** — ver
    [Contrato com os jogos](#contrato-com-os-jogos). Renomear um parâmetro quebra
    bundles externos que não acompanham este repositório.
@@ -126,6 +127,8 @@ npm run dev          # Vite em :3000 (strictPort), com proxy de /api e /games
 npm test             # vitest run
 npm run lint         # baseline hoje: 0 erros, 4 warnings de react-refresh
 npm run format:check
+npm run typecheck    # src/api/ contra contrato/openapi.json (tsconfig.api.json)
+npm run contrato:tipos  # regenera src/types/api.d.ts a partir do contrato
 npm run build        # saída em build/ — NÃO dist/; firebase.json aponta para build
 ```
 
@@ -189,17 +192,42 @@ Tudo em `src/api/`. Convenções que valem para qualquer chamada nova:
   a lista já veio como array e como `{items|challenges|results|data}`. Normalize
   na entrada, não no JSX.
 
-Superfície consumida hoje (prefixo `/api`): `/me` · `/games` (+ `/deploys`) ·
-`/documents` (+ `/school/{id}`, `/examples`) · `/examples` · `/upload` ·
-`/sessions` · `/questionnaire` · `/users` · `/builds/{op}/status` ·
-`/events/platform` · `/events/game/custom` · `/metrics/overview` ·
-`/personalization/{config,preview,generate}` · `/word-challenges` (+ `/list`,
-`/responses`) · `/study/{participants,activate,deactivate,audit,config,precompute,allocate,bank-health,word-bank}`.
+### O contrato é um arquivo, e a fronteira é checada
 
-**Essa lista não é verificada por nada.** Um endpoint renomeado no backend só
-aparece aqui em runtime, na tela do aluno. Foi essa classe de falha que
-produziu o incidente em aula do piloto do Gael. Se você for mexer em rota,
-mexa nos dois repos no mesmo passe.
+A superfície do backend não é mais uma lista escrita à mão aqui: é
+**`contrato/openapi.json`**, cópia do que o backend publica, com o commit de
+origem em `contrato/ORIGEM`. (A lista manual que existia já estava errada: citava
+`/builds/{op}/status`, que nada chama, e não citava `/signup`, `/warmup_example`
+nem `/evaluate_responses`, que são chamados.)
+
+- `npm run contrato:tipos` gera `src/types/api.d.ts` com
+  [openapi-typescript](https://openapi-ts.dev/). Gerado: não edite à mão, e o
+  prettier o ignora.
+- `src/types/contrato.d.ts` traduz as rotas para o formato em que o frontend
+  chama (sem `/api`, `{parametro}` vira texto, query string opcional) e expõe
+  `CaminhoDaApi<M>`, `CorpoDe<rota, M>`, `RespostaDe<rota, M>` e `QueryDe<rota, M>`.
+- `apiFetch` e `apiJson` recebem `CaminhoDaApi<M>`, com `M` vindo de
+  `options.method`. `npm run typecheck` (`tsconfig.api.json`: `checkJs` só em
+  `src/api/`, sem os testes) roda no CI e recusa caminho que não existe, método
+  que a rota não aceita, e corpo ou query com campo errado onde a função está
+  anotada com `CorpoDe`/`QueryDe`.
+- **Atualizar o contrato é sempre um PR**: copie o arquivo do backend, escreva o
+  commit em `contrato/ORIGEM`, rode `contrato:tipos` e `typecheck`.
+
+O que **não** é conferido, e precisa estar na sua cabeça:
+
+- **Chamadas de dentro de componentes.** Boa parte das chamadas ainda está em
+  `pages/` e `components/`, fora de `src/api/`, e o typecheck não olha para
+  `.jsx`. A regra "chamada nova entra em `src/api/`" é o que faz a rede crescer.
+- **Parâmetro de caminho não para em `/`.** `${string}` casa qualquer texto, então
+  `/games/${id}/deploys` com `DELETE` passa porque `DELETE /games/{game_id}` existe.
+- **Resposta sem `response_model` no backend sai genérica** (`{[key]: unknown}`):
+  aí `RespostaDe` não ajuda, e a normalização em `src/api/` continua necessária.
+
+Um endpoint renomeado no backend continua só aparecendo em runtime se a chamada
+estiver num componente. Foi essa classe de falha que produziu o incidente em
+aula do piloto do Gael. Se você for mexer em rota, mexa nos dois repos no mesmo
+passe.
 
 ## Contrato com os jogos
 
@@ -298,9 +326,10 @@ proteção: `pages/admin/AdaptacaoTab.jsx` (618 linhas),
 
 - **`src/api/config.js` cita `src/setupProxy.js`, que não existe mais.** É
   resquício do CRA; o proxy real está em `vite.config.js`.
-- **`typescript` ^4.9.5 está nas devDependencies e não há `tsconfig.json`.**
-  Nada é type-checked. `src/types/wordChallenges.d.ts` serve só de documentação
-  para os JSDoc — não confunda com checagem de tipo de verdade.
+- **Só `src/api/` é type-checked**, por `tsconfig.api.json`. Não há
+  `tsconfig.json` geral, e componente nenhum passa por checagem de tipo.
+  `src/types/wordChallenges.d.ts` é escrito à mão e anterior ao contrato: ele
+  vale onde `src/api/` o cita, mas não é conferido contra o backend.
 - **`formatPedagogicalForDisplay`** em `wordChallengeNormalize.js` está
   `@deprecated`; use `parsePedagogicalMeta`.
 - **`normalizeContentKey` não remove acento.** Ela faz NFC (unifica a _forma_
