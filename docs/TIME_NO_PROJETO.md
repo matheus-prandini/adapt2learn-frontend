@@ -25,21 +25,24 @@ vê, não mexe no desenho do estudo, não refatora por gosto, não abre PR grand
 
 Toda entrega cai numa das duas. **Na dúvida, é código vivo.**
 
-| termo           | o que é                                                                                                                       | pode virar PR sozinho?   |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| **só-teste**    | toca só `src/**/*.test.js` e `*.md` (inclusive `CLAUDE.md` e `docs/`). Não é carregado quando o app roda — não chega no aluno | **sim**                  |
-| **código vivo** | qualquer outra coisa: componente, rota, `src/api/`, dependência, `vite.config.js`, workflow, `firebase.json`                  | **não — vira relatório** |
+| termo           | o que é                                                                                                                       | pode virar PR sozinho?                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **só-teste**    | toca só `src/**/*.test.js` e `*.md` (inclusive `CLAUDE.md` e `docs/`). Não é carregado quando o app roda — não chega no aluno | **sim**                                                                  |
+| **código vivo** | qualquer outra coisa: componente, rota, `src/api/`, dependência, `vite.config.js`, workflow, `firebase.json`                  | **sim, com issue rotulada; mergeia pelos portões da ADR 0005 ou escala** |
 
 > **Atualizado em 06/12/2026 pela ADR 0005 do backend**
 > (`docs/decisoes/0005-autonomia-do-time-com-portoes.md` em `adapt2learn`).
 > O time passa a mergear sozinho o que passa nos portões, e só o grande ou
-> sensível escala ao Matheus. **Neste repositório, por enquanto, isso vale só
-> para só-teste e `.md`**: aqui o merge na `main` publica para o aluno sem CI, e
-> a cobertura não é medida, então o portão de cobertura (≥ 85%) não tem como
-> passar. Código vivo do frontend continua indo ao Matheus (rótulo
-> `escala-matheus`) até existirem cobertura medida no CI e uma etapa antes de
-> produção. O revisor mergeia só-teste depois de conferir o CI verde no sha da
-> cabeça e escrever a auditoria (`docs/AUDITORIA_DE_MERGE.md` no backend).
+> sensível escala ao Matheus, **pela criticidade, não pelo tamanho nem por ser
+> frontend**. Como aqui o merge na `main` publica para o aluno **sem CI**, o
+> revisor roda no sha da cabeça, antes de mergear código vivo, `npm ci`,
+> `npm test`, `npm run lint`, `npm run format:check`, `npm run build` e, quando
+> existir, `npm run typecheck`, e confere que nada de admin entrou no chunk
+> inicial do aluno. Como a cobertura não é medida, a regra alterada precisa
+> estar num módulo puro com teste que falha sem a mudança; mudança de
+> comportamento sem teste, ou tela do fluxo do aluno que muda o que ele vê ou
+> faz, escala (rótulo `escala-matheus`). A auditoria completa está em
+> `docs/AUDITORIA_DE_MERGE.md` no backend.
 
 Pior caso de um PR só-teste: um teste chato ou frágil. O CI pega, e nada que
 está no ar muda. É por isso que esse tipo roda sem ninguém olhando.

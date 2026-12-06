@@ -94,8 +94,8 @@ Matheus. Uma thread na nuvem tem só este repositório.
 
 **Leia [`docs/TIME_NO_PROJETO.md`](docs/TIME_NO_PROJETO.md) antes de entregar
 qualquer coisa** — é lá que estão os dois tipos de mudança (só-teste vira PR e o
-revisor mergeia; código vivo daqui escala ao Matheus por enquanto, pela ADR 0005
-do backend), os guarda-corpos e cada checklist. **As
+revisor mergeia; código vivo também, pelos portões da ADR 0005 do backend, e
+escala ao Matheus só pela criticidade), os guarda-corpos e cada checklist. **As
 seis** valem também no backend: o risco é dos dois lados. Com as três que vivem
 em threads próprias — revisor técnico, analista de qualidade e arquiteto de
 soluções —, o time tem nove posturas, e sete valem nos dois repositórios.
