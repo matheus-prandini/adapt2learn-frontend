@@ -1,6 +1,5 @@
-matheus-prandini/adapt2learn@f6c02fc5bd4f160531c306bfe8a3f5117011eeae
-contrato/openapi.json do PR matheus-prandini/adapt2learn#37 (ainda não mergeado).
-Quando o #37 entrar, trocar pelo commit da main.
+matheus-prandini/adapt2learn@85f77a574a0e4bc71200c57beaecd749d4612572
+contrato/openapi.json da main do backend (PR matheus-prandini/adapt2learn#37).
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e
