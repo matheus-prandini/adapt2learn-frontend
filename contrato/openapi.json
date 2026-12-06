@@ -2005,13 +2005,13 @@
       "StudyProbeBody": {
         "description": "Marca ou desmarca um item como sondagem — muda a RÉGUA do estudo.",
         "properties": {
-          "probe": {
-            "title": "Probe",
+          "ativo": {
+            "title": "Ativo",
             "type": "boolean"
           }
         },
         "required": [
-          "probe"
+          "ativo"
         ],
         "title": "StudyProbeBody",
         "type": "object"

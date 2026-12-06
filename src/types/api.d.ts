@@ -1977,8 +1977,8 @@ export interface components {
          * @description Marca ou desmarca um item como sondagem — muda a RÉGUA do estudo.
          */
         StudyProbeBody: {
-            /** Probe */
-            probe: boolean;
+            /** Ativo */
+            ativo: boolean;
         };
         /** UploadResponse */
         UploadResponse: {
