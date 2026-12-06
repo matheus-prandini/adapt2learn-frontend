@@ -1,30 +1,112 @@
 # CLAUDE.md — adapt2learn-frontend
 
-Contexto para o Claude Code trabalhar neste repositório. É o **frontend web** da
-plataforma Adapt2Learn. O backend vive em `../adapt2learn` e tem o seu próprio
-`CLAUDE.md`; o contrato entre os dois é a fronteira mais cara deste código, e
-mexer num lado sem ler o outro é como as regressões mais graves apareceram até
-hoje. Leia os dois.
+Contexto para o Claude Code trabalhar neste repositório: o **frontend web** da
+plataforma Adapt2Learn.
 
-## O que é
+O backend é um repositório separado (`adapt2learn`) com o seu próprio
+`CLAUDE.md`. **O contrato entre os dois é a fronteira mais cara deste código** —
+foi mexendo num lado sem ler o outro que apareceram as regressões mais graves.
+Se você tem os dois em disco (`../adapt2learn`), leia os dois. Se você é uma
+thread de Projeto na nuvem, você **não** tem o outro repositório: trate a seção
+[Contrato com o backend](#contrato-com-o-backend) como a única fonte que você
+tem, e diga explicitamente quando um achado precisa ser confirmado lá.
 
-SPA em React que atende três públicos na mesma base:
+## A plataforma: o que é, e para quem
 
-- **Aluno** — login, seleção de jogo, aquecimento, questionário, relatório.
-  Páginas _eager_: primeiro paint rápido é o que importa numa escola com
-  internet ruim.
-- **Professor** — área de criação (`/creation`): upload de documentos, geração
-  de exemplos, banco de word-challenges.
-- **Admin / pesquisador** — `/admin`: plano de controle do estudo (alocação,
-  ativação de onda, banco de palavras, métricas, personalização). Carregado
-  _lazy_ em `App.jsx` — MUI, Recharts, react-select e react-dropzone nunca
-  entram no bundle inicial do aluno.
+**Adapt2Learn é a plataforma que leva desafios educacionais personalizados para
+dentro de jogos digitais.** Ela não é o jogo, e este repositório não é a
+plataforma inteira: é a camada por onde as pessoas entram.
 
-Os jogos **não estão aqui**. São bundles externos (Unity/WebGL e afins)
-servidos em `/games/**`; o frontend apenas os abre por navegação completa,
-passando parâmetros na query string. Ver [Contrato com os jogos](#contrato-com-os-jogos).
+Três públicos, com necessidades opostas, na mesma base de código:
 
-Tamanho atual: 70 arquivos, ~9.1k linhas em `src/`.
+| público                 | o que faz aqui                                                                    | o que isso exige                                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Aluno**               | login, seleção de jogo, aquecimento, questionário, relatório                      | primeiro paint rápido em escola com internet ruim; páginas _eager_; alternativa **numérica**; nada que dependa de leitura longa |
+| **Professor**           | `/creation`: upload de documentos, geração de exemplos, banco de word-challenges  | tolerância a erro de digitação e acento; retorno visível de operação demorada                                                   |
+| **Pesquisador / admin** | `/admin`: alocação, ativação de onda, banco de palavras, métricas, personalização | não contaminar braço de estudo; carregado _lazy_, para não entrar no bundle do aluno                                            |
+
+**O público do aluno é a restrição que manda em tudo.** São **menores**, em dois
+estudos em campo:
+
+- **Gael** — ensino médio, 61 alunos, E.E. Messias Pedreiro (Uberlândia/MG).
+- **Maze Revolution** — numeracia acessível, **16 participantes com Síndrome de
+  Down**, desenho intrassujeitos de 12 semanas.
+
+Duas regras saem disso, e nenhuma é preferência de estilo:
+
+1. **As alternativas são numéricas.** Os jogos não renderizam texto em
+   alternativa. Uma alternativa com texto **não aparece — silenciosamente, sem
+   erro** — e o item vira pergunta sem resposta visível na tela do aluno.
+2. **Dado de aluno é dado de menor.** Nada de nome, data de nascimento ou uid em
+   log, comentário, fixture de teste ou mensagem de commit. Sintético sempre.
+
+E uma consequência que é fácil não ver: **velocidade é acessibilidade aqui**,
+não performance. Uma tela que só funciona rápido não funciona.
+
+## As três fronteiras desta plataforma
+
+```
+┌─────────────────────────┐        ┌──────────────────────────┐       ┌───────────────┐
+│  adapt2learn-frontend   │  /api  │   adapt2learn (backend)  │       │  os jogos     │
+│  SPA React + Vite       │ ─────► │   FastAPI + Firestore    │       │  Unity/WebGL  │
+│  aluno · professor ·    │  HTTP  │   auth, sessões, itens,  │       │  bundles      │
+│  admin  ← você está aqui│ ◄───── │   eventos, personalização│ ◄──── │  externos     │
+└─────────────────────────┘  JSON  └──────────────────────────┘ /api  └───────────────┘
+            │                                                              ▲
+            └──────────────── navegação completa + query string ───────────┘
+```
+
+1. **Daqui para o backend, por HTTP** — tudo em `src/api/`. Ver
+   [Contrato com o backend](#contrato-com-o-backend). **Nada verifica
+   automaticamente a lista de endpoints** além de `scripts/checar_contrato_api.py`,
+   que roda no outro repositório.
+2. **Daqui para o jogo, por query string** — ver
+   [Contrato com os jogos](#contrato-com-os-jogos). Renomear um parâmetro quebra
+   bundles externos que não acompanham este repositório.
+3. **Do jogo para o backend, direto** — o jogo busca item e registra resposta na
+   API sem passar por aqui. Você não está nesse caminho, e é por isso que um bug
+   de item não se conserta nesta base.
+
+O que **não** está aqui: os jogos (bundles externos servidos em `/games/**`), a
+geração de questões, o EduKG, o I-GPLATO e toda a camada de pesquisa. Isso é do
+backend, e lá há uma trava de CI que separa pesquisa de plataforma.
+
+## As threads do Projeto, e o papel desta
+
+**O que está sendo decidido, em 06/12/2026:** o time de agentes deixou de rodar
+por tarefa agendada e passa a viver como **threads de um Claude Project**, com
+um coordenador distribuindo. A unidade mudou — execução de cron é curta e sem
+memória; uma thread persiste e acumula o conhecimento do repositório que cada
+execução reaprendia do zero.
+
+Para você isso significa uma coisa: **este arquivo é a entrada da thread.**
+Antes, o contrato chegava pelo prompt do cron, por caminho absoluto no Mac do
+Matheus. Uma thread na nuvem tem só este repositório.
+
+| thread                      | repositório                       | posturas                                                                                                                          |
+| --------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Frontend** ← esta         | `adapt2learn-frontend`            | testes · software · acessibilidade · segurança · operação · requisitos → **[`docs/TIME_NO_PROJETO.md`](docs/TIME_NO_PROJETO.md)** |
+| **Backend**                 | `adapt2learn`                     | as mesmas seis, na versão de lá (`.claude/agents/`)                                                                               |
+| **QA / revisor**            | os dois                           | revisor técnico · analista de qualidade                                                                                           |
+| **Pesquisa** _(antecipada)_ | `adapt2learn`, camada de pesquisa | critério de aceite é resultado de estudo, não CI verde                                                                            |
+
+**Leia [`docs/TIME_NO_PROJETO.md`](docs/TIME_NO_PROJETO.md) antes de entregar
+qualquer coisa** — é lá que estão os dois tipos de mudança (só-teste pode virar
+PR sozinho; código vivo vira relatório), os guarda-corpos e cada checklist. Cinco
+das seis posturas valem também no backend: o risco é dos dois lados.
+
+A que mais engana é **acessibilidade**. Metade dela não está nesta base: quem
+decide _o que o aluno lê e calcula_ é o backend, na geração. Achado de geração
+você relata e manda para a thread de backend — não compensa na interface.
+
+## O tamanho e o corte do bundle
+
+SPA em React: 70 arquivos, ~9.1k linhas em `src/`.
+
+O corte que importa: as páginas do **aluno** são _eager_ e as de **admin** são
+_lazy_ em `App.jsx` — MUI, Recharts, react-select e react-dropzone **nunca**
+entram no bundle inicial do aluno. Esse corte é acessibilidade, não
+micro-otimização: o aluno abre a plataforma numa escola com internet ruim.
 
 ## Stack & comandos
 
@@ -127,6 +209,11 @@ mexa nos dois repos no mesmo passe.
   `discipline`, `subarea`, `session_number`. **Renomear qualquer um desses
   quebra os bundles externos**, que são versionados em outro lugar e não
   acompanham este repo.
+- **`user_id` é o uid do aluno, e ele viaja numa URL.** Fica no histórico do
+  navegador, pode sair no `Referer` para o domínio do jogo, e o aluno consegue
+  editá-lo. Duas consequências: não acrescente identificador novo aí sem
+  decisão explícita, e **nunca** trate esse valor como prova de identidade —
+  quem responde por identidade é o token no header, conferido no backend.
 - Jogos que usam Word Challenges em runtime leem esses parâmetros com
   `api/wordChallengesGameBridge.js` (`parseWordChallengeGameParams`).
 - Em produção o Firebase Hosting reescreve `/api/**` para o Cloud Run e
@@ -178,7 +265,7 @@ Coberto hoje:
   fixada de propósito (ver abaixo).
 - `pages/admin/confirmationPhrase.test.js` — a frase de confirmação da ativação.
 
-São 93 testes, em ~150 ms. Rodam sem rede e sem Firebase: onde o módulo sob
+São 110 testes, em ~180 ms. Rodam sem rede e sem Firebase: onde o módulo sob
 teste importa `../firebase` ou `./httpClient`, o teste troca só o necessário com
 `vi.mock` (`apiFetch`), mantendo `parseJsonOrThrow` e a normalização reais — o
 que está sob teste é o caminho inteiro de uma resposta da API, não o mock.
