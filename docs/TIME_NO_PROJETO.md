@@ -30,6 +30,13 @@ Toda entrega cai numa das duas. **Na dúvida, é código vivo.**
 | **só-teste**    | toca só `src/**/*.test.js` e `*.md` (inclusive `CLAUDE.md` e `docs/`). Não é carregado quando o app roda — não chega no aluno | **sim**                                                                  |
 | **código vivo** | qualquer outra coisa: componente, rota, `src/api/`, dependência, `vite.config.js`, workflow, `firebase.json`                  | **sim, com issue rotulada; mergeia pelos portões da ADR 0005 ou escala** |
 
+> **Autoauditoria do autor (P0 da ADR 0005, 06/12/2026).** Toda PR traz no corpo
+> a seção _Autoauditoria_ de `.github/pull_request_template.md`: quem escreveu roda
+> `npm ci`, `npm test`, `lint`, `format:check`, `build` e `typecheck` no sha final,
+> mostra o teste novo falhando na base, responde os casos de borda 4.1–4.8 de
+> `docs/AUDITORIA_DE_MERGE.md` (no backend) e diz o que o aluno vê. Sem ela a PR
+> volta sem revisão. O revisor é a segunda checagem e refaz tudo.
+
 > **Atualizado em 06/12/2026 pela ADR 0005 do backend**
 > (`docs/decisoes/0005-autonomia-do-time-com-portoes.md` em `adapt2learn`).
 > O time passa a mergear sozinho o que passa nos portões, e só o grande ou
