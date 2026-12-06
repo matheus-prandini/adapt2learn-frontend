@@ -88,12 +88,15 @@ Matheus. Uma thread na nuvem tem só este repositório.
 | **Frontend** ← esta         | `adapt2learn-frontend`            | testes · software · acessibilidade · segurança · operação · requisitos → **[`docs/TIME_NO_PROJETO.md`](docs/TIME_NO_PROJETO.md)** |
 | **Backend**                 | `adapt2learn`                     | as mesmas seis, na versão de lá (`.claude/agents/`)                                                                               |
 | **QA / revisor**            | os dois                           | revisor técnico · analista de qualidade                                                                                           |
+| **Arquitetura**             | os dois                           | arquiteto de soluções — desenha a forma, não escreve código                                                                       |
 | **Pesquisa** _(antecipada)_ | `adapt2learn`, camada de pesquisa | critério de aceite é resultado de estudo, não CI verde                                                                            |
 
 **Leia [`docs/TIME_NO_PROJETO.md`](docs/TIME_NO_PROJETO.md) antes de entregar
 qualquer coisa** — é lá que estão os dois tipos de mudança (só-teste pode virar
-PR sozinho; código vivo vira relatório), os guarda-corpos e cada checklist. Cinco
-das seis posturas valem também no backend: o risco é dos dois lados.
+PR sozinho; código vivo vira relatório), os guarda-corpos e cada checklist. **As
+seis** valem também no backend: o risco é dos dois lados. Com as três que vivem
+em threads próprias — revisor técnico, analista de qualidade e arquiteto de
+soluções —, o time tem nove posturas, e sete valem nos dois repositórios.
 
 A que mais engana é **acessibilidade**. Metade dela não está nesta base: quem
 decide _o que o aluno lê e calcula_ é o backend, na geração. Achado de geração

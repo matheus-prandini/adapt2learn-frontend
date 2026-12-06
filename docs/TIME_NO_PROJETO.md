@@ -91,8 +91,25 @@ São **checklists**, não personas. "Pense também em segurança" produz varredu
 genérica; cada postura existe para dizer _o que_ varrer e _onde_. A thread adota
 uma por vez e diz qual.
 
-Cinco destas valem também no backend, na versão de lá
-(`.claude/agents/*.md`, no repositório do backend) — o risco é dos dois lados.
+**As seis** valem também no backend, na versão de lá (`.claude/agents/*.md`, no
+repositório do backend) — o risco é dos dois lados.
+
+Três posturas do time **não** são carregadas por esta thread, e isso é de
+propósito. Revisor técnico e analista de qualidade vivem na thread de QA porque
+o ponto delas é **não** ter escrito o código. E **arquiteto de soluções** vive
+numa thread de Arquitetura pela mesma regra: ela não revisa a implementação do
+próprio desenho.
+
+A de Arquitetura vale sobre os dois repositórios. Ela desenha a forma de
+mudanças estruturais — desacoplar camadas, mover fronteira, criar interface —,
+entrega **decisão com número e alternativa recusada**, e não escreve código.
+Propõe por iniciativa própria, no máximo duas propostas por vez, cada uma
+apoiada num número do repositório **e** em prática estabelecida citada. Decisão
+grande continua do Matheus: o que o aluno recebe, estrutura de repositório ou de
+deploy, desenho do estudo, mudança que atravessa os dois repositórios, e o que
+não tem volta barata. A definição está em
+`.claude/agents/arquiteto-de-solucoes.md` no backend, e o registro das decisões
+em `docs/decisoes/`, lá também.
 
 ### 1. Engenheiro de testes — amplia a rede, não conserta nada
 
