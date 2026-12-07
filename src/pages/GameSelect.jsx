@@ -6,6 +6,7 @@ import { toast } from 'react-toastify'
 import { apiJson, jsonBody } from '../api/httpClient'
 import { logPlatformEvent } from '../api/events'
 import { listGamesWithIcons } from '../api/games'
+import { caminhoDoJogoValido, urlDoJogo } from '../utils/urlDoJogo'
 import { useProfile } from '../auth/ProfileContext'
 import { listWordChallengesForSchool } from '../api/wordChallengesApi'
 import {
@@ -143,6 +144,11 @@ export default function GameSelect() {
   }
 
   const onStart = async () => {
+    // Confere o caminho antes de criar a sessão, para não deixar sessão órfã.
+    if (!caminhoDoJogoValido(selectedGame?.path)) {
+      toast.error('Este jogo está com o endereço inválido. Fale com o professor.')
+      return
+    }
     setLoadingSession(true)
     try {
       const sessionNumber = await createSession(selectedGameId)
@@ -167,7 +173,10 @@ export default function GameSelect() {
       if (useWarmup) {
         navigate(`/warmup?${params}`)
       } else {
-        window.location.href = `/${selectedGame.path}/?${params}`
+        window.location.href = urlDoJogo(
+          selectedGame.path,
+          Object.fromEntries(new URLSearchParams(params))
+        )
       }
     } catch (err) {
       console.error(err)
