@@ -169,9 +169,30 @@ const PARES_QUE_CUMPREM_AA = [
   ['alert-warning-fg', 'warning-bg', '.a2l-alert--warning'],
   ['alert-info-fg', 'info-bg', '.a2l-alert--info'],
   ['danger', 'surface', 'mensagem de erro de campo'],
+  // Corrigidos na #22 (estavam abaixo do AA no claro e/ou no escuro):
+  ['success', 'success-bg', '.a2l-badge--success — "Correta: N" no relatório do aluno'],
+  ['success', 'surface', 'Stat de acertos em card'],
+  ['sun-700', 'sun-50', '.a2l-badge--sun, .a2l-icon-chip--sun'],
+  ['danger', 'danger-bg', '.a2l-badge--danger, .a2l-icon-chip--danger'],
+  ['ink-500', 'surface-2', 'legenda sobre superfície secundária'],
+  ['ink-500', 'bg', 'legenda direto no fundo da página'],
+  ['ink-400', 'surface', '.a2l-label__opt, placeholder de campo, .a2l-stat__foot'],
+  ['ink-400', 'surface-2', 'placeholder sobre superfície secundária'],
+  ['ink-400', 'bg', 'ink-400 direto no fundo da página'],
 ]
 
 describe('contraste: pares que cumprem o AA nos dois modos', () => {
+  test.each([
+    ['claro', () => CSS_CLARO],
+    ['escuro', () => CSS_ESCURO],
+  ])('modo %s: a escala ink continua em ordem (400 < 500 < 600 em contraste)', (_modo, css) => {
+    // Escurecer o ink-400 para o AA não pode deixá-lo mais forte que o ink-500:
+    // os dois são usados como "texto mais fraco" e "texto fraco", nessa ordem.
+    const sobre = cor => contraste(css()[cor], css().surface)
+    expect(sobre('ink-400')).toBeLessThan(sobre('ink-500'))
+    expect(sobre('ink-500')).toBeLessThan(sobre('ink-600'))
+  })
+
   test.each(PARES_QUE_CUMPREM_AA)('%s sobre %s (%s)', (texto, fundo) => {
     for (const css of [CSS_CLARO, CSS_ESCURO]) {
       expect(css[texto]).toBeDefined()
@@ -191,39 +212,13 @@ describe('contraste: pares que cumprem o AA nos dois modos', () => {
 })
 
 /**
- * LACUNA CONHECIDA — contraste abaixo do AA (4,5:1). Valores de hoje, medidos
- * a partir de global.css. Não corrigido: trocar a cor muda o que o aluno vê
- * (gatilho 1 da ADR 0005), então é decisão do Matheus. Ver a issue `lacuna`
- * #22.
- *
- * Receita do conserto: escurecer (claro) ou clarear (escuro) só o token de
- * texto do par até ≥ 4,5, e mover o par para PARES_QUE_CUMPREM_AA.
+ * LACUNA CONHECIDA — o que ainda fica abaixo do AA (4,5:1) depois da #22.
+ * Os sete pares de texto da issue foram corrigidos escurecendo (claro) ou
+ * clareando (escuro) só o token de texto, e estão em PARES_QUE_CUMPREM_AA.
+ * O botão primário não é token de texto (o texto é branco): o conserto mexe
+ * no fundo do botão e é tratado à parte.
  */
-const LACUNAS_DE_CONTRASTE = [
-  // [modo, texto, fundo, contraste de hoje, onde aparece]
-  [
-    'claro',
-    'success',
-    'success-bg',
-    3.09,
-    '.a2l-badge--success — "Correta: N" no relatório do aluno (Report.jsx)',
-  ],
-  ['claro', 'sun-700', 'sun-50', 3.56, '.a2l-badge--sun'],
-  ['claro', 'danger', 'danger-bg', 4.25, '.a2l-badge--danger'],
-  ['claro', 'ink-500', 'surface-2', 4.38, 'legenda sobre superfície secundária'],
-  ['claro', 'ink-500', 'bg', 4.2, 'legenda direto no fundo da página'],
-  ['claro', 'ink-400', 'surface', 2.77, '.a2l-label__opt, placeholder de campo, .a2l-stat__foot'],
-  ['escuro', 'ink-400', 'surface', 3.83, '.a2l-label__opt, placeholder de campo, .a2l-stat__foot'],
-]
-
 describe('LACUNA: contraste abaixo do AA (fixado, não corrigido)', () => {
-  test.each(LACUNAS_DE_CONTRASTE)('modo %s: %s sobre %s ≈ %s (%s)', (modo, texto, fundo, hoje) => {
-    const css = modo === 'claro' ? CSS_CLARO : CSS_ESCURO
-    const razao = contraste(css[texto], css[fundo])
-    expect(razao).toBeCloseTo(hoje, 2)
-    expect(razao).toBeLessThan(AA_TEXTO_NORMAL)
-  })
-
   test('modo escuro: texto branco do botão primário sobre brand-500 ≈ 4,02', () => {
     // .a2l-btn usa --btn-fg: #fff sobre --a2l-brand-500, em 15px/700: não é
     // "texto grande" no WCAG (≥ 18,66px negrito), então vale 4,5. No claro passa.
