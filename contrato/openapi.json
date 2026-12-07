@@ -1,6 +1,58 @@
 {
   "components": {
     "schemas": {
+      "AlocacaoDoEstudo": {
+        "additionalProperties": true,
+        "description": "`POST /study/allocate`: a proposta (dry-run) ou a aplicada, com a semente.",
+        "properties": {
+          "already_allocated": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Already Allocated",
+            "type": "array"
+          },
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/AtribuicaoDaAlocacao"
+            },
+            "title": "Assignments",
+            "type": "array"
+          },
+          "balance": {
+            "additionalProperties": true,
+            "title": "Balance",
+            "type": "object"
+          },
+          "expected_confirmation": {
+            "title": "Expected Confirmation",
+            "type": "string"
+          },
+          "n_candidates": {
+            "title": "N Candidates",
+            "type": "integer"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seed",
+          "n_candidates",
+          "already_allocated",
+          "expected_confirmation",
+          "assignments",
+          "balance",
+          "applied"
+        ],
+        "title": "AlocacaoDoEstudo",
+        "type": "object"
+      },
       "AlunoNaPrevia": {
         "additionalProperties": true,
         "properties": {
@@ -91,6 +143,91 @@
           "top_active_users"
         ],
         "title": "AtividadeDosUsuarios",
+        "type": "object"
+      },
+      "AtribuicaoDaAlocacao": {
+        "additionalProperties": true,
+        "properties": {
+          "assiduity": {
+            "title": "Assiduity",
+            "type": "integer"
+          },
+          "baseline_level": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Level"
+          },
+          "level_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Source"
+          },
+          "onda": {
+            "title": "Onda",
+            "type": "integer"
+          },
+          "participant_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participant Code"
+          },
+          "stratum": {
+            "title": "Stratum",
+            "type": "integer"
+          },
+          "treated_domain": {
+            "title": "Treated Domain",
+            "type": "string"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid",
+          "onda",
+          "treated_domain",
+          "stratum",
+          "assiduity"
+        ],
+        "title": "AtribuicaoDaAlocacao",
+        "type": "object"
+      },
+      "BancoDePalavras": {
+        "additionalProperties": true,
+        "description": "`GET /study/word-bank`.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemDoBancoDePalavras"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "BancoDePalavras",
         "type": "object"
       },
       "Body_upload_file_api_upload_post": {
@@ -340,6 +477,103 @@
         "title": "ConfigDePersonalizacaoGravada",
         "type": "object"
       },
+      "ConfigDoEstudo": {
+        "additionalProperties": true,
+        "description": "`GET`/`PUT /study/config`: o documento do Firestore sobre os defaults de ambiente.",
+        "properties": {
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "probe_varies_by_session": {
+            "title": "Probe Varies By Session",
+            "type": "boolean"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "shrinkage_factor": {
+            "title": "Shrinkage Factor",
+            "type": "number"
+          },
+          "study_id": {
+            "title": "Study Id",
+            "type": "string"
+          },
+          "study_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Study Start"
+          },
+          "wave_dates": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Wave Dates",
+            "type": "object"
+          }
+        },
+        "required": [
+          "study_id",
+          "enabled",
+          "phase",
+          "domains",
+          "shrinkage_factor",
+          "wave_dates",
+          "probe_varies_by_session"
+        ],
+        "title": "ConfigDoEstudo",
+        "type": "object"
+      },
+      "ConflitoDoEstudo": {
+        "description": "Corpo do 409 de `POST /study/activate` e `/study/deactivate` (só documenta).",
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/DetalheDoConflitoDoEstudo"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ConflitoDoEstudo",
+        "type": "object"
+      },
       "CustomAnalyticsRequest": {
         "properties": {
           "date_from": {
@@ -459,6 +693,56 @@
           "download_url"
         ],
         "title": "DeployRegisterRequest",
+        "type": "object"
+      },
+      "DetalheDoConflitoDoEstudo": {
+        "description": "O `detail` estruturado dos 409 de ativar/desativar.\n\nFora do calendário vem com as duas datas; domínio de controle vem com os uids\nofensores. O frontend lê isso em `studyApi.js` (parser próprio, que preserva\no objeto em `err.detail`).",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "effective_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Date"
+          },
+          "offending_uids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offending Uids"
+          },
+          "planned_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Date"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "DetalheDoConflitoDoEstudo",
         "type": "object"
       },
       "DiaDeEventos": {
@@ -1484,6 +1768,97 @@
         "title": "IconUploadUrlResponse",
         "type": "object"
       },
+      "ItemDoBancoDePalavras": {
+        "additionalProperties": true,
+        "description": "Uma palavra com banda e sondagem. Não classificada vem com `classified: false`.",
+        "properties": {
+          "classified": {
+            "title": "Classified",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "letters": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Letters"
+          },
+          "probe": {
+            "title": "Probe",
+            "type": "boolean"
+          },
+          "probe_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probe Index"
+          },
+          "skill": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill"
+          },
+          "syllables": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Syllables"
+          },
+          "word": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Word"
+          }
+        },
+        "required": [
+          "id",
+          "probe",
+          "classified"
+        ],
+        "title": "ItemDoBancoDePalavras",
+        "type": "object"
+      },
       "ItemDoPlanoPersonalizado": {
         "additionalProperties": true,
         "properties": {
@@ -1886,6 +2261,120 @@
         "title": "LetterPuzzleResponse",
         "type": "object"
       },
+      "LinhaDoPreCalculo": {
+        "additionalProperties": true,
+        "description": "Um participante no pré-cálculo. `status`: `dry_run`, `ok` ou `error`.\n\nOs campos do cálculo (`source`, `weights`, `confidence`...) só vêm em `ok`;\n`error` vem em `ok` (erro interno do LLM, se houve) e em `error`.",
+        "properties": {
+          "arm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arm"
+          },
+          "attempts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempts"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "llm_violations": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Violations"
+          },
+          "participant_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participant Code"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          },
+          "weights": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weights"
+          }
+        },
+        "required": [
+          "uid",
+          "domain",
+          "status"
+        ],
+        "title": "LinhaDoPreCalculo",
+        "type": "object"
+      },
       "LoginsDasMetricas": {
         "additionalProperties": true,
         "properties": {
@@ -1965,6 +2454,93 @@
         "title": "MetricasGerais",
         "type": "object"
       },
+      "MudancaDeBraco": {
+        "additionalProperties": true,
+        "description": "`POST /study/activate` e `/study/deactivate`: a prévia (dry-run) e o aplicado.\n\nA mesma forma nos dois casos; só `applied` muda. `planned_date` é `None`\nquando a onda não tem data planejada na config.",
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "effective_date": {
+            "title": "Effective Date",
+            "type": "string"
+          },
+          "expected_confirmation": {
+            "title": "Expected Confirmation",
+            "type": "string"
+          },
+          "n_already": {
+            "title": "N Already",
+            "type": "integer"
+          },
+          "n_in_scope": {
+            "title": "N In Scope",
+            "type": "integer"
+          },
+          "n_to_change": {
+            "title": "N To Change",
+            "type": "integer"
+          },
+          "off_calendar": {
+            "title": "Off Calendar",
+            "type": "boolean"
+          },
+          "onda": {
+            "title": "Onda",
+            "type": "integer"
+          },
+          "planned_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Date"
+          },
+          "uids_already": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Uids Already",
+            "type": "array"
+          },
+          "uids_to_change": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Uids To Change",
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "onda",
+          "domain",
+          "effective_date",
+          "off_calendar",
+          "expected_confirmation",
+          "n_in_scope",
+          "n_to_change",
+          "n_already",
+          "uids_to_change",
+          "uids_already",
+          "applied"
+        ],
+        "title": "MudancaDeBraco",
+        "type": "object"
+      },
       "Operation": {
         "properties": {
           "condition": {
@@ -1993,6 +2569,101 @@
           "operation"
         ],
         "title": "Operation",
+        "type": "object"
+      },
+      "ParticipanteDoEstudo": {
+        "additionalProperties": true,
+        "description": "Um participante, com um braço por domínio SEMPRE presente (`control` por padrão).",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "adaptive_since": {
+            "additionalProperties": true,
+            "title": "Adaptive Since",
+            "type": "object"
+          },
+          "adaptive_until": {
+            "additionalProperties": true,
+            "title": "Adaptive Until",
+            "type": "object"
+          },
+          "arms": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Arms",
+            "type": "object"
+          },
+          "monitor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monitor"
+          },
+          "onda": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onda"
+          },
+          "participant_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participant Code"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot"
+          },
+          "treated_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Treated Domain"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid",
+          "arms",
+          "adaptive_since",
+          "adaptive_until",
+          "active"
+        ],
+        "title": "ParticipanteDoEstudo",
         "type": "object"
       },
       "PedidoDeConcessao": {
@@ -2245,6 +2916,64 @@
         "title": "PlanoDaSessao",
         "type": "object"
       },
+      "PreCalculoDoEstudo": {
+        "additionalProperties": true,
+        "description": "`POST /study/precompute`.",
+        "properties": {
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "onda": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onda"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/LinhaDoPreCalculo"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dry_run",
+          "n",
+          "by_status",
+          "results"
+        ],
+        "title": "PreCalculoDoEstudo",
+        "type": "object"
+      },
       "PreviaDaPersonalizacao": {
         "additionalProperties": true,
         "description": "`GET /personalization/preview`: quem receberia personalização (dry-run).",
@@ -2418,6 +3147,95 @@
           "feedback"
         ],
         "title": "QuestionnairePayload",
+        "type": "object"
+      },
+      "RegistroDeAuditoria": {
+        "additionalProperties": true,
+        "description": "Uma linha da trilha. `before`/`after` têm a forma do que mudou.",
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_uid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Uid"
+          },
+          "after": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "before": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Study Id"
+          },
+          "target": {
+            "additionalProperties": true,
+            "title": "Target",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "target"
+        ],
+        "title": "RegistroDeAuditoria",
         "type": "object"
       },
       "RespostaDeAluno": {
@@ -2614,6 +3432,28 @@
         "title": "RespostasDeAquecimentoSalvas",
         "type": "object"
       },
+      "RosterDoEstudo": {
+        "additionalProperties": true,
+        "description": "`GET /study/participants`.",
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/ConfigDoEstudo"
+          },
+          "participants": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipanteDoEstudo"
+            },
+            "title": "Participants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "config",
+          "participants"
+        ],
+        "title": "RosterDoEstudo",
+        "type": "object"
+      },
       "SaudeDaPersonalizacao": {
         "additionalProperties": true,
         "description": "`GET /personalization/health`.\n\nDuas formas: a de sucesso (com `plan`, `n_candidates`, `n_answered`) e a de\nerro (com `error`). Por isso só o que as duas têm é obrigatório.",
@@ -2703,6 +3543,63 @@
         "title": "SaudeDaPersonalizacao",
         "type": "object"
       },
+      "SaudeDoBanco": {
+        "additionalProperties": true,
+        "description": "`GET /study/bank-health`: itens por banda e o que foi rejeitado (até 50, com motivo).",
+        "properties": {
+          "by_skill": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Skill",
+            "type": "object"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "empty_skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Empty Skills",
+            "type": "array"
+          },
+          "n_items": {
+            "title": "N Items",
+            "type": "integer"
+          },
+          "n_probe": {
+            "title": "N Probe",
+            "type": "integer"
+          },
+          "n_rejected": {
+            "title": "N Rejected",
+            "type": "integer"
+          },
+          "rejected": {
+            "additionalProperties": true,
+            "title": "Rejected",
+            "type": "object"
+          },
+          "supported": {
+            "title": "Supported",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "domain",
+          "n_items",
+          "n_probe",
+          "by_skill",
+          "empty_skills",
+          "rejected",
+          "n_rejected",
+          "supported"
+        ],
+        "title": "SaudeDoBanco",
+        "type": "object"
+      },
       "SessionCreate": {
         "properties": {
           "discipline": {
@@ -2781,6 +3678,31 @@
           "game_session_number"
         ],
         "title": "SessionResponse",
+        "type": "object"
+      },
+      "SondagemAlterada": {
+        "additionalProperties": true,
+        "description": "`PUT /study/word-bank/{challenge_id}/probe`.",
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "boolean"
+          },
+          "before": {
+            "title": "Before",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "before",
+          "after"
+        ],
+        "title": "SondagemAlterada",
         "type": "object"
       },
       "StudentPublic": {
@@ -3216,6 +4138,24 @@
           "event_types"
         ],
         "title": "TiposDeEventoDoJogo",
+        "type": "object"
+      },
+      "TrilhaDoEstudo": {
+        "additionalProperties": true,
+        "description": "`GET /study/audit`, mais recente primeiro.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RegistroDeAuditoria"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "TrilhaDoEstudo",
         "type": "object"
       },
       "UploadResponse": {
@@ -6059,10 +6999,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MudancaDeBraco"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflitoDoEstudo"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -6101,7 +7053,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AlocacaoDoEstudo"
+                }
               }
             },
             "description": "Successful Response"
@@ -6146,7 +7100,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TrilhaDoEstudo"
+                }
               }
             },
             "description": "Successful Response"
@@ -6218,7 +7174,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SaudeDoBanco"
+                }
               }
             },
             "description": "Successful Response"
@@ -6249,7 +7207,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigDoEstudo"
+                }
               }
             },
             "description": "Successful Response"
@@ -6278,7 +7238,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigDoEstudo"
+                }
               }
             },
             "description": "Successful Response"
@@ -6319,10 +7281,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MudancaDeBraco"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflitoDoEstudo"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -6350,7 +7324,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RosterDoEstudo"
+                }
               }
             },
             "description": "Successful Response"
@@ -6392,7 +7368,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipanteDoEstudo"
+                }
               }
             },
             "description": "Successful Response"
@@ -6434,7 +7412,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PreCalculoDoEstudo"
+                }
               }
             },
             "description": "Successful Response"
@@ -6674,7 +7654,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/BancoDePalavras"
+                }
               }
             },
             "description": "Successful Response"
@@ -6727,7 +7709,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SondagemAlterada"
+                }
               }
             },
             "description": "Successful Response"

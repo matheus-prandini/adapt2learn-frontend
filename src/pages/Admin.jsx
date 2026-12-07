@@ -10,7 +10,7 @@ import {
   LuUserCheck,
 } from 'react-icons/lu'
 import { listGamesWithIcons } from '../api/games'
-import { SCHOOLS } from '../constants/schools'
+import { useProfile } from '../auth/ProfileContext'
 import { AppShell, PageHead, Tabs } from '../components/ui'
 import PersonalizationPanel from '../components/PersonalizationPanel'
 import MetricsTab from './admin/MetricsTab'
@@ -19,6 +19,7 @@ import SessionsTab from './admin/SessionsTab'
 import GamesTab from './admin/GamesTab'
 import AdaptacaoTab from './admin/AdaptacaoTab'
 import ProfessoresTab from './admin/ProfessoresTab'
+import { escolaInicial } from './admin/escolaInicial'
 
 const ADMIN_TABS = [
   { id: 'metrics', label: 'Métricas', icon: <LuChartColumn size={16} /> },
@@ -47,7 +48,8 @@ export default function Admin() {
     setVisited(prev => (prev.has(id) ? prev : new Set(prev).add(id)))
   }
 
-  const [selectedSchool, setSelectedSchool] = useState(SCHOOLS[1])
+  const { profile } = useProfile()
+  const [selectedSchool, setSelectedSchool] = useState(() => escolaInicial(profile))
   const [sessionGameNames, setSessionGameNames] = useState([])
 
   const [games, setGames] = useState([])
