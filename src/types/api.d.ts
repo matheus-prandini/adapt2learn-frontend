@@ -431,6 +431,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/papeis/pendentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista quem se cadastrou como professor e espera aprovação */
+        get: operations["listar_professores_pendentes_api_papeis_pendentes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/papeis/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Concede um papel a uma conta, com registro em role_grants */
+        post: operations["conceder_papel_api_papeis__uid__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/personalization/config": {
         parameters: {
             query?: never;
@@ -1131,6 +1165,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AlocacaoDoEstudo
+         * @description `POST /study/allocate`: a proposta (dry-run) ou a aplicada, com a semente.
+         */
+        AlocacaoDoEstudo: {
+            /** Already Allocated */
+            already_allocated: string[];
+            /** Applied */
+            applied: boolean;
+            /** Assignments */
+            assignments: components["schemas"]["AtribuicaoDaAlocacao"][];
+            /** Balance */
+            balance: {
+                [key: string]: unknown;
+            };
+            /** Expected Confirmation */
+            expected_confirmation: string;
+            /** N Candidates */
+            n_candidates: number;
+            /** Seed */
+            seed: number;
+        } & {
+            [key: string]: unknown;
+        };
         /** AlunoNaPrevia */
         AlunoNaPrevia: {
             /** Active */
@@ -1170,6 +1228,37 @@ export interface components {
         AtividadeDosUsuarios: {
             /** Top Active Users */
             top_active_users: components["schemas"]["UsuarioAtivo"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** AtribuicaoDaAlocacao */
+        AtribuicaoDaAlocacao: {
+            /** Assiduity */
+            assiduity: number;
+            /** Baseline Level */
+            baseline_level?: number | null;
+            /** Level Source */
+            level_source?: string | null;
+            /** Onda */
+            onda: number;
+            /** Participant Code */
+            participant_code?: string | null;
+            /** Stratum */
+            stratum: number;
+            /** Treated Domain */
+            treated_domain: string;
+            /** Uid */
+            uid: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * BancoDePalavras
+         * @description `GET /study/word-bank`.
+         */
+        BancoDePalavras: {
+            /** Items */
+            items: components["schemas"]["ItemDoBancoDePalavras"][];
         } & {
             [key: string]: unknown;
         };
@@ -1232,6 +1321,17 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ConcessaoFeita */
+        ConcessaoFeita: {
+            /** Alterado */
+            alterado: boolean;
+            /** Papel Anterior */
+            papel_anterior?: string | null;
+            /** Papel Novo */
+            papel_novo: string;
+            /** Uid */
+            uid: string;
+        };
         /**
          * ConfigDePersonalizacao
          * @description `GET /personalization/config` e o bloco `config` de `preview`.
@@ -1275,6 +1375,43 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * ConfigDoEstudo
+         * @description `GET`/`PUT /study/config`: o documento do Firestore sobre os defaults de ambiente.
+         */
+        ConfigDoEstudo: {
+            /** Domains */
+            domains: string[];
+            /** Enabled */
+            enabled: boolean;
+            /** Model */
+            model?: string | null;
+            /** Phase */
+            phase: string;
+            /** Probe Varies By Session */
+            probe_varies_by_session: boolean;
+            /** Prompt Version */
+            prompt_version?: string | null;
+            /** Shrinkage Factor */
+            shrinkage_factor: number;
+            /** Study Id */
+            study_id: string;
+            /** Study Start */
+            study_start?: string | null;
+            /** Wave Dates */
+            wave_dates: {
+                [key: string]: string;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * ConflitoDoEstudo
+         * @description Corpo do 409 de `POST /study/activate` e `/study/deactivate` (só documenta).
+         */
+        ConflitoDoEstudo: {
+            detail: components["schemas"]["DetalheDoConflitoDoEstudo"];
+        };
         /** CustomAnalyticsRequest */
         CustomAnalyticsRequest: {
             /** Date From */
@@ -1312,6 +1449,24 @@ export interface components {
             notes?: string | null;
             /** Version */
             version: string;
+        };
+        /**
+         * DetalheDoConflitoDoEstudo
+         * @description O `detail` estruturado dos 409 de ativar/desativar.
+         *
+         *     Fora do calendário vem com as duas datas; domínio de controle vem com os uids
+         *     ofensores. O frontend lê isso em `studyApi.js` (parser próprio, que preserva
+         *     o objeto em `err.detail`).
+         */
+        DetalheDoConflitoDoEstudo: {
+            /** Detail */
+            detail: string;
+            /** Effective Date */
+            effective_date?: string | null;
+            /** Offending Uids */
+            offending_uids?: string[] | null;
+            /** Planned Date */
+            planned_date?: string | null;
         };
         /** DiaDeEventos */
         DiaDeEventos: {
@@ -1706,6 +1861,32 @@ export interface components {
             /** Upload Url */
             upload_url: string;
         };
+        /**
+         * ItemDoBancoDePalavras
+         * @description Uma palavra com banda e sondagem. Não classificada vem com `classified: false`.
+         */
+        ItemDoBancoDePalavras: {
+            /** Classified */
+            classified: boolean;
+            /** Id */
+            id: string;
+            /** Image Url */
+            image_url?: string | null;
+            /** Letters */
+            letters?: number | null;
+            /** Probe */
+            probe: boolean;
+            /** Probe Index */
+            probe_index?: number | null;
+            /** Skill */
+            skill?: string | null;
+            /** Syllables */
+            syllables?: number | null;
+            /** Word */
+            word?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** ItemDoPlanoPersonalizado */
         ItemDoPlanoPersonalizado: {
             /** Concept */
@@ -1830,6 +2011,41 @@ export interface components {
             /** Word */
             word: string;
         };
+        /**
+         * LinhaDoPreCalculo
+         * @description Um participante no pré-cálculo. `status`: `dry_run`, `ok` ou `error`.
+         *
+         *     Os campos do cálculo (`source`, `weights`, `confidence`...) só vêm em `ok`;
+         *     `error` vem em `ok` (erro interno do LLM, se houve) e em `error`.
+         */
+        LinhaDoPreCalculo: {
+            /** Arm */
+            arm?: string | null;
+            /** Attempts */
+            attempts?: number | null;
+            /** Confidence */
+            confidence?: number | null;
+            /** Domain */
+            domain: string;
+            /** Error */
+            error?: string | null;
+            /** Llm Violations */
+            llm_violations?: unknown | null;
+            /** Participant Code */
+            participant_code?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Status */
+            status: string;
+            /** Uid */
+            uid: string;
+            /** Weights */
+            weights?: {
+                [key: string]: number;
+            } | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** LoginsDasMetricas */
         LoginsDasMetricas: {
             /** Failed Logins */
@@ -1868,6 +2084,43 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * MudancaDeBraco
+         * @description `POST /study/activate` e `/study/deactivate`: a prévia (dry-run) e o aplicado.
+         *
+         *     A mesma forma nos dois casos; só `applied` muda. `planned_date` é `None`
+         *     quando a onda não tem data planejada na config.
+         */
+        MudancaDeBraco: {
+            /** Action */
+            action: string;
+            /** Applied */
+            applied: boolean;
+            /** Domain */
+            domain: string;
+            /** Effective Date */
+            effective_date: string;
+            /** Expected Confirmation */
+            expected_confirmation: string;
+            /** N Already */
+            n_already: number;
+            /** N In Scope */
+            n_in_scope: number;
+            /** N To Change */
+            n_to_change: number;
+            /** Off Calendar */
+            off_calendar: boolean;
+            /** Onda */
+            onda: number;
+            /** Planned Date */
+            planned_date?: string | null;
+            /** Uids Already */
+            uids_already: string[];
+            /** Uids To Change */
+            uids_to_change: string[];
+        } & {
+            [key: string]: unknown;
+        };
         /** Operation */
         Operation: {
             /** Condition */
@@ -1878,6 +2131,50 @@ export interface components {
             field: string;
             /** Operation */
             operation: string;
+        };
+        /**
+         * ParticipanteDoEstudo
+         * @description Um participante, com um braço por domínio SEMPRE presente (`control` por padrão).
+         */
+        ParticipanteDoEstudo: {
+            /** Active */
+            active: boolean;
+            /** Adaptive Since */
+            adaptive_since: {
+                [key: string]: unknown;
+            };
+            /** Adaptive Until */
+            adaptive_until: {
+                [key: string]: unknown;
+            };
+            /** Arms */
+            arms: {
+                [key: string]: string;
+            };
+            /** Monitor */
+            monitor?: string | null;
+            /** Onda */
+            onda?: number | null;
+            /** Participant Code */
+            participant_code?: string | null;
+            /** Slot */
+            slot?: string | null;
+            /** Treated Domain */
+            treated_domain?: string | null;
+            /** Uid */
+            uid: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PedidoDeConcessao */
+        PedidoDeConcessao: {
+            /** Motivo */
+            motivo: string;
+            /**
+             * Papel
+             * @enum {string}
+             */
+            papel: "student" | "teacher" | "admin";
         };
         /**
          * PerfilCriado
@@ -1993,6 +2290,28 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * PreCalculoDoEstudo
+         * @description `POST /study/precompute`.
+         */
+        PreCalculoDoEstudo: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Domain */
+            domain?: string | null;
+            /** Dry Run */
+            dry_run: boolean;
+            /** N */
+            n: number;
+            /** Onda */
+            onda?: number | null;
+            /** Results */
+            results: components["schemas"]["LinhaDoPreCalculo"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * PreviaDaPersonalizacao
          * @description `GET /personalization/preview`: quem receberia personalização (dry-run).
          */
@@ -2029,6 +2348,17 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ProfessorPendente */
+        ProfessorPendente: {
+            /** Mail */
+            mail?: string | null;
+            /** Name */
+            name?: string | null;
+            /** School Id */
+            school_id?: string | null;
+            /** Uid */
+            uid: string;
+        };
         /**
          * QuestionarioSalvo
          * @description `POST /questionnaire`. `saved_at` é o `isoformat()` da hora do servidor.
@@ -2056,6 +2386,34 @@ export interface components {
              * @default
              */
             suggestion?: string;
+        };
+        /**
+         * RegistroDeAuditoria
+         * @description Uma linha da trilha. `before`/`after` têm a forma do que mudou.
+         */
+        RegistroDeAuditoria: {
+            /** Action */
+            action: string;
+            /** Actor Uid */
+            actor_uid?: string | null;
+            /** After */
+            after?: unknown | null;
+            /** At */
+            at?: string | null;
+            /** Before */
+            before?: unknown | null;
+            /** Id */
+            id: string;
+            /** Note */
+            note?: string | null;
+            /** Study Id */
+            study_id?: string | null;
+            /** Target */
+            target: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
         };
         /**
          * RespostaDeAluno
@@ -2141,6 +2499,17 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * RosterDoEstudo
+         * @description `GET /study/participants`.
+         */
+        RosterDoEstudo: {
+            config: components["schemas"]["ConfigDoEstudo"];
+            /** Participants */
+            participants: components["schemas"]["ParticipanteDoEstudo"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * SaudeDaPersonalizacao
          * @description `GET /personalization/health`.
          *
@@ -2168,6 +2537,34 @@ export interface components {
             uid: string;
             /** Would Apply */
             would_apply: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * SaudeDoBanco
+         * @description `GET /study/bank-health`: itens por banda e o que foi rejeitado (até 50, com motivo).
+         */
+        SaudeDoBanco: {
+            /** By Skill */
+            by_skill: {
+                [key: string]: number;
+            };
+            /** Domain */
+            domain: string;
+            /** Empty Skills */
+            empty_skills: string[];
+            /** N Items */
+            n_items: number;
+            /** N Probe */
+            n_probe: number;
+            /** N Rejected */
+            n_rejected: number;
+            /** Rejected */
+            rejected: {
+                [key: string]: unknown;
+            };
+            /** Supported */
+            supported: boolean;
         } & {
             [key: string]: unknown;
         };
@@ -2204,6 +2601,20 @@ export interface components {
             session_id: string;
             /** Session Number */
             session_number: number;
+        };
+        /**
+         * SondagemAlterada
+         * @description `PUT /study/word-bank/{challenge_id}/probe`.
+         */
+        SondagemAlterada: {
+            /** After */
+            after: boolean;
+            /** Before */
+            before: boolean;
+            /** Id */
+            id: string;
+        } & {
+            [key: string]: unknown;
         };
         /** StudentPublic */
         StudentPublic: {
@@ -2418,6 +2829,16 @@ export interface components {
         TiposDeEventoDoJogo: {
             /** Event Types */
             event_types: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * TrilhaDoEstudo
+         * @description `GET /study/audit`, mais recente primeiro.
+         */
+        TrilhaDoEstudo: {
+            /** Items */
+            items: components["schemas"]["RegistroDeAuditoria"][];
         } & {
             [key: string]: unknown;
         };
@@ -3592,6 +4013,61 @@ export interface operations {
             };
         };
     };
+    listar_professores_pendentes_api_papeis_pendentes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfessorPendente"][];
+                };
+            };
+        };
+    };
+    conceder_papel_api_papeis__uid__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeConcessao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConcessaoFeita"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_personalization_config_api_personalization_config_get: {
         parameters: {
             query?: never;
@@ -3984,7 +4460,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MudancaDeBraco"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflitoDoEstudo"];
                 };
             };
             /** @description Validation Error */
@@ -4017,7 +4502,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AlocacaoDoEstudo"];
                 };
             };
             /** @description Validation Error */
@@ -4048,7 +4533,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TrilhaDoEstudo"];
                 };
             };
             /** @description Validation Error */
@@ -4083,7 +4568,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SaudeDoBanco"];
                 };
             };
             /** @description Validation Error */
@@ -4112,7 +4597,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ConfigDoEstudo"];
                 };
             };
         };
@@ -4136,7 +4621,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ConfigDoEstudo"];
                 };
             };
             /** @description Validation Error */
@@ -4169,7 +4654,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MudancaDeBraco"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflitoDoEstudo"];
                 };
             };
             /** @description Validation Error */
@@ -4198,7 +4692,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RosterDoEstudo"];
                 };
             };
         };
@@ -4224,7 +4718,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ParticipanteDoEstudo"];
                 };
             };
             /** @description Validation Error */
@@ -4257,7 +4751,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PreCalculoDoEstudo"];
                 };
             };
             /** @description Validation Error */
@@ -4363,7 +4857,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["BancoDePalavras"];
                 };
             };
             /** @description Validation Error */
@@ -4398,7 +4892,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SondagemAlterada"];
                 };
             };
             /** @description Validation Error */

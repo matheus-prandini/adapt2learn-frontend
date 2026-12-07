@@ -7,6 +7,7 @@ import {
   LuTarget,
   LuSettings,
   LuActivity,
+  LuUserCheck,
 } from 'react-icons/lu'
 import { listGamesWithIcons } from '../api/games'
 import { useProfile } from '../auth/ProfileContext'
@@ -17,6 +18,7 @@ import StudentsTab from './admin/StudentsTab'
 import SessionsTab from './admin/SessionsTab'
 import GamesTab from './admin/GamesTab'
 import AdaptacaoTab from './admin/AdaptacaoTab'
+import ProfessoresTab from './admin/ProfessoresTab'
 import { escolaInicial } from './admin/escolaInicial'
 
 const ADMIN_TABS = [
@@ -26,6 +28,7 @@ const ADMIN_TABS = [
   { id: 'games', label: 'Jogos', icon: <LuGamepad2 size={16} /> },
   { id: 'personalization', label: 'Personalização', icon: <LuSettings size={16} /> },
   { id: 'adaptacao', label: 'Adaptação', icon: <LuActivity size={16} /> },
+  { id: 'professores', label: 'Professores', icon: <LuUserCheck size={16} /> },
 ]
 
 /**
@@ -122,6 +125,7 @@ export default function Admin() {
         )}
         {panel('personalization', <PersonalizationPanel />)}
         {panel('adaptacao', <AdaptacaoTab />)}
+        {panel('professores', <ProfessoresTab />)}
       </div>
     </AppShell>
   )

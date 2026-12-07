@@ -1,6 +1,7 @@
-matheus-prandini/adapt2learn@462d3b08bbe70e5387b12161a486be74f640ad68
-contrato/openapi.json da main do backend, depois de matheus-prandini/adapt2learn#82
-(issue #77): `role` do cadastro vira enum ["student", "teacher"].
+matheus-prandini/adapt2learn@cacd3cbbeb2c9510105fbf105eb91f938c8a72b3
+contrato/openapi.json da main do backend, depois de matheus-prandini/adapt2learn#104
+(issue #36): as 69 operações com modelo de resposta, inclusive as 12 de /study,
+e de #85 (rotas /papeis, issue #77). Só acrescenta; nenhuma quebra.
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e
