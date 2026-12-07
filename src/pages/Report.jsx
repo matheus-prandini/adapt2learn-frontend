@@ -92,6 +92,7 @@ function QuestionCard({ q, tone, expanded, onToggle }) {
     <Card
       quiet
       onClick={onToggle}
+      aria-expanded={expanded}
       style={{
         padding: 16,
         cursor: 'pointer',
