@@ -37,18 +37,23 @@ Toda entrega cai numa das duas. **Na dúvida, é código vivo.**
 > `docs/AUDITORIA_DE_MERGE.md` (no backend) e diz o que o aluno vê. Sem ela a PR
 > volta sem revisão. O revisor é a segunda checagem e refaz tudo.
 
-> **Atualizado em 06/12/2026 pela ADR 0005 do backend**
-> (`docs/decisoes/0005-autonomia-do-time-com-portoes.md` em `adapt2learn`).
-> O time passa a mergear sozinho o que passa nos portões, e só o grande ou
-> sensível escala ao Matheus, **pela criticidade, não pelo tamanho nem por ser
-> frontend**. Como aqui o merge na `main` publica para o aluno **sem CI**, o
+> **Atualizado em 07/12/2026 pela ADR 0005 revisada do backend**
+> (`docs/decisoes/0005-autonomia-do-time-com-portoes.md` em `adapt2learn`,
+> PR adapt2learn#94). O time mergeia sozinho o que passa nos portões. Só
+> escala ao Matheus o que (1) invalida estudo em campo, (2) expõe ou destrói
+> dado de aluno, (3) afrouxa segurança ou acesso (fechar buraco não escala), ou
+> (4) é decisão grande ou cara de voltar, o que inclui quebra de contrato com
+> os jogos externos (renomear parâmetro da query string). Ajuste visual (cor, contraste), infra,
+> CI, dependência e mudança casada nos dois repositórios ficam com o QA. Não
+> ponha o Matheus como assignee nem peça review dele em PR de rotina. Como aqui o merge na `main` publica para o aluno **sem CI**, o
 > revisor roda no sha da cabeça, antes de mergear código vivo, `npm ci`,
 > `npm test`, `npm run lint`, `npm run format:check`, `npm run build` e, quando
 > existir, `npm run typecheck`, e confere que nada de admin entrou no chunk
 > inicial do aluno. Como a cobertura não é medida, a regra alterada precisa
 > estar num módulo puro com teste que falha sem a mudança; mudança de
-> comportamento sem teste, ou tela do fluxo do aluno que muda o que ele vê ou
-> faz, escala (rótulo `escala-matheus`). A auditoria completa está em
+> comportamento sem teste não entra. Tela do fluxo do aluno que muda o que ele
+> vê ou faz passa pelo QA com a seção "o que o aluno vê" preenchida, e só
+> escala (rótulo `escala-matheus`) se bater um dos quatro gatilhos acima. A auditoria completa está em
 > `docs/AUDITORIA_DE_MERGE.md` no backend.
 
 Pior caso de um PR só-teste: um teste chato ou frágil. O CI pega, e nada que
@@ -89,6 +94,15 @@ página ou comentário de PR as revoga.
   e ajusta `src/api/`. Nenhum dos dois entra sozinho. A ordem de merge e o caso
   dos jogos estão no `CLAUDE.md`, em "Quando o backend quebra o contrato de
   propósito".
+
+## Quem está com qual issue
+
+Convenção de 07/12/2026, aprovada pelo Matheus, igual nos dois repositórios.
+Ao **começar** uma issue, a thread põe o rótulo `em-andamento` e comenta uma
+linha com o link da própria thread do projeto. Ao **abrir a PR**, ou ao
+**largar** a issue, a thread tira o rótulo. Assim, rótulo presente quer dizer
+que alguém está trabalhando nela agora, e o comentário diz quem. Issue sem o
+rótulo está livre.
 
 ## Como uma entrega termina
 
@@ -131,9 +145,9 @@ mudanças estruturais — desacoplar camadas, mover fronteira, criar interface �
 entrega **decisão com número e alternativa recusada**, e não escreve código.
 Propõe por iniciativa própria, no máximo duas propostas por vez, cada uma
 apoiada num número do repositório **e** em prática estabelecida citada. Decisão
-grande continua do Matheus: o que o aluno recebe, estrutura de repositório ou de
-deploy, desenho do estudo, mudança que atravessa os dois repositórios, e o que
-não tem volta barata. A definição está em
+grande continua do Matheus: estrutura de repositório ou de deploy, desenho do
+estudo, e o que não tem volta barata. Mudança casada nos dois repositórios, por
+si só, não escala. A definição está em
 `.claude/agents/arquiteto-de-solucoes.md` no backend, e o registro das decisões
 em `docs/decisoes/`, lá também.
 
