@@ -16,8 +16,24 @@ jobs:
     permissions:
       contents: 'read'
       id-token: 'write'
+    # Os inputs entram só por variável de ambiente; nos comandos, sempre entre aspas.
+    env:
+      GAME_ID: ${{ github.event.inputs.game_id }}
+      VERSION: ${{ github.event.inputs.version }}
 
     steps:
+      # 0) Confere o formato dos inputs antes de qualquer outro passo
+      - name: Validate inputs
+        run: |
+          if ! [[ "$GAME_ID" =~ ^[A-Za-z0-9]{1,64}$ ]]; then
+            echo "::error::game_id inválido: só letras e dígitos (até 64)."
+            exit 1
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]{14}$ ]]; then
+            echo "::error::version inválida: são 14 dígitos (AAAAMMDDhhmmss)."
+            exit 1
+          fi
+
       # 1) Checkout do código
       - name: Checkout repo
         uses: actions/checkout@v7
@@ -37,15 +53,15 @@ jobs:
       # 4) Baixa apenas o ZIP de deploy (sem backslashes para evitar erros de citação)
       - name: Download deploy ZIP
         run: |
-          mkdir -p public/games/${{ github.event.inputs.game_id }}
+          mkdir -p "public/games/$GAME_ID"
           gsutil cp \
-            gs://adapt2learn-api.firebasestorage.app/games/${{ github.event.inputs.game_id }}/deploys/${{ github.event.inputs.version }}.zip \
-            public/games/${{ github.event.inputs.game_id }}/deploy.zip
+            "gs://adapt2learn-api.firebasestorage.app/games/$GAME_ID/deploys/$VERSION.zip" \
+            "public/games/$GAME_ID/deploy.zip"
 
       # 5) Descompacta até chegar no nível que contém index.html
       - name: Unzip and flatten deploy into public/games/
         run: |
-          cd public/games/${{ github.event.inputs.game_id }}
+          cd "public/games/$GAME_ID"
           mkdir tmp
           unzip -o deploy.zip -d tmp
 
@@ -65,8 +81,8 @@ jobs:
       - name: Sync extracted game to GCS
         run: |
           gsutil -m rsync -d -r \
-            public/games/${{ github.event.inputs.game_id }} \
-            gs://adapt2learn-api.firebasestorage.app/public/games/${{ github.event.inputs.game_id }}
+            "public/games/$GAME_ID" \
+            "gs://adapt2learn-api.firebasestorage.app/public/games/$GAME_ID"
 
       # 7) Setup Node.js para build
       - name: Setup Node.js 22
