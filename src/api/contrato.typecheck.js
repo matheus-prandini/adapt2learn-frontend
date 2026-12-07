@@ -73,3 +73,21 @@ function camposDoContrato(corpo, query) {
   const q = query.escola
   return [certo, errado, q]
 }
+
+/**
+ * Papel concedido é enum no contrato (backend #85): nem `teacher_pending` nem
+ * uma marca como `platform_admin` passam pela tipagem do corpo.
+ * @param {import('../types/contrato').CorpoDe<'/api/papeis/{uid}', 'POST'>} corpo
+ */
+// eslint-disable-next-line no-unused-vars
+function papelDoContrato(corpo) {
+  /** @type {typeof corpo} */
+  const certo = { papel: 'teacher', motivo: 'confirmado' }
+  /** @type {typeof corpo} */
+  // @ts-expect-error papel fora do enum
+  const pendente = { papel: 'teacher_pending', motivo: 'x' }
+  /** @type {typeof corpo} */
+  // @ts-expect-error papel fora do enum
+  const marca = { papel: 'platform_admin', motivo: 'x' }
+  return [certo, pendente, marca]
+}

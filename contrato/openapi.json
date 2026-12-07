@@ -220,6 +220,40 @@
         "title": "CapacidadeDoDominio",
         "type": "object"
       },
+      "ConcessaoFeita": {
+        "properties": {
+          "alterado": {
+            "title": "Alterado",
+            "type": "boolean"
+          },
+          "papel_anterior": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Papel Anterior"
+          },
+          "papel_novo": {
+            "title": "Papel Novo",
+            "type": "string"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid",
+          "papel_novo",
+          "alterado"
+        ],
+        "title": "ConcessaoFeita",
+        "type": "object"
+      },
       "ConfigDePersonalizacao": {
         "additionalProperties": true,
         "description": "`GET /personalization/config` e o bloco `config` de `preview`.\n\nLida de `app_config/personalization`, com as variáveis de ambiente como\ndefault; ver `_get_personalization_config`.",
@@ -1961,6 +1995,31 @@
         "title": "Operation",
         "type": "object"
       },
+      "PedidoDeConcessao": {
+        "properties": {
+          "motivo": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motivo",
+            "type": "string"
+          },
+          "papel": {
+            "enum": [
+              "student",
+              "teacher",
+              "admin"
+            ],
+            "title": "Papel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "papel",
+          "motivo"
+        ],
+        "title": "PedidoDeConcessao",
+        "type": "object"
+      },
       "PerfilCriado": {
         "additionalProperties": true,
         "description": "`POST /signup-google`: o perfil gravado, com o `uid` do token.\n\n`mail` é `str`, e não `EmailStr`, de propósito: vem do token do Google e\npode chegar vazio (`decoded.get(\"email\", \"\")`). `EmailStr` aqui transformaria\num cadastro que hoje funciona em aviso de resposta fora do modelo.",
@@ -2265,6 +2324,52 @@
           "students"
         ],
         "title": "PreviaDaPersonalizacao",
+        "type": "object"
+      },
+      "ProfessorPendente": {
+        "properties": {
+          "mail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mail"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "school_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School Id"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid"
+        ],
+        "title": "ProfessorPendente",
         "type": "object"
       },
       "QuestionarioSalvo": {
@@ -5296,6 +5401,88 @@
           }
         ],
         "summary": "Resumo de métricas da plataforma"
+      }
+    },
+    "/api/papeis/pendentes": {
+      "get": {
+        "operationId": "listar_professores_pendentes_api_papeis_pendentes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfessorPendente"
+                  },
+                  "title": "Response Listar Professores Pendentes Api Papeis Pendentes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lista quem se cadastrou como professor e espera aprovação"
+      }
+    },
+    "/api/papeis/{uid}": {
+      "post": {
+        "operationId": "conceder_papel_api_papeis__uid__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uid",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Uid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeConcessao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConcessaoFeita"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Concede um papel a uma conta, com registro em role_grants"
       }
     },
     "/api/personalization/config": {

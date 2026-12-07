@@ -431,6 +431,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/papeis/pendentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista quem se cadastrou como professor e espera aprovação */
+        get: operations["listar_professores_pendentes_api_papeis_pendentes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/papeis/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Concede um papel a uma conta, com registro em role_grants */
+        post: operations["conceder_papel_api_papeis__uid__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/personalization/config": {
         parameters: {
             query?: never;
@@ -1232,6 +1266,17 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ConcessaoFeita */
+        ConcessaoFeita: {
+            /** Alterado */
+            alterado: boolean;
+            /** Papel Anterior */
+            papel_anterior?: string | null;
+            /** Papel Novo */
+            papel_novo: string;
+            /** Uid */
+            uid: string;
+        };
         /**
          * ConfigDePersonalizacao
          * @description `GET /personalization/config` e o bloco `config` de `preview`.
@@ -1879,6 +1924,16 @@ export interface components {
             /** Operation */
             operation: string;
         };
+        /** PedidoDeConcessao */
+        PedidoDeConcessao: {
+            /** Motivo */
+            motivo: string;
+            /**
+             * Papel
+             * @enum {string}
+             */
+            papel: "student" | "teacher" | "admin";
+        };
         /**
          * PerfilCriado
          * @description `POST /signup-google`: o perfil gravado, com o `uid` do token.
@@ -2028,6 +2083,17 @@ export interface components {
             subarea: string;
         } & {
             [key: string]: unknown;
+        };
+        /** ProfessorPendente */
+        ProfessorPendente: {
+            /** Mail */
+            mail?: string | null;
+            /** Name */
+            name?: string | null;
+            /** School Id */
+            school_id?: string | null;
+            /** Uid */
+            uid: string;
         };
         /**
          * QuestionarioSalvo
@@ -3579,6 +3645,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MetricasGerais"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_professores_pendentes_api_papeis_pendentes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfessorPendente"][];
+                };
+            };
+        };
+    };
+    conceder_papel_api_papeis__uid__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeConcessao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConcessaoFeita"];
                 };
             };
             /** @description Validation Error */
