@@ -1,0 +1,109 @@
+# Publica a `main` na HOMOLOGAÇÃO (issue #80 do backend): Hosting + serveGame.
+#
+# Produção NÃO muda: continua no sync_deploy.yml, a cada push na main, como
+# antes. Este workflow roda ao lado dele, no projeto de homologação, que só
+# tem dado sintético.
+#
+# Sem credencial guardada: entra por Workload Identity, na SA
+# hosting-deployer@ do projeto de homologação, que só este repositório pode
+# assumir (scripts/setup-homologacao.sh, no backend).
+#
+# Enquanto vars.STAGING_WIF_PROVIDER não existir, o job é PULADO, não vermelho.
+name: Deploy homologação
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-homologacao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: vars.STAGING_WIF_PROVIDER != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PROJECT_ID: ${{ vars.STAGING_GCP_PROJECT }}
+      BUCKET: ${{ vars.STAGING_STORAGE_BUCKET }}
+      # A build lê estas variáveis (src/firebaseConfig.js, src/api/config.js).
+      # São públicas por construção: config web do Firebase e URL da API.
+      VITE_FIREBASE_API_KEY: ${{ vars.STAGING_FIREBASE_API_KEY }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.STAGING_FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_PROJECT_ID: ${{ vars.STAGING_FIREBASE_PROJECT_ID }}
+      VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.STAGING_FIREBASE_STORAGE_BUCKET }}
+      VITE_API_BASE_URL: ${{ vars.STAGING_API_BASE_URL }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Falha cedo e com mensagem clara. A pior falha aqui seria silenciosa: um
+      # build de homologação apontando para o Firebase ou para a API de produção.
+      - name: Conferir as variáveis da homologação
+        shell: bash
+        run: |
+          faltando=()
+          for v in PROJECT_ID BUCKET VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN \
+                   VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_STORAGE_BUCKET VITE_API_BASE_URL; do
+            [ -n "${!v}" ] || faltando+=("$v")
+          done
+          if [ ${#faltando[@]} -gt 0 ]; then
+            echo "::error::Variables de homologação faltando: ${faltando[*]} (docs/HOMOLOGACAO.md no backend)"
+            exit 1
+          fi
+          for v in PROJECT_ID VITE_FIREBASE_PROJECT_ID; do
+            if [ "${!v}" = "adapt2learn-api" ]; then
+              echo "::error::$v aponta para PRODUÇÃO."
+              exit 1
+            fi
+          done
+          case "$BUCKET $VITE_FIREBASE_STORAGE_BUCKET $VITE_API_BASE_URL" in
+            *adapt2learn-api.firebasestorage.app*|*adapt2learn-895112363610*|*adapt2learn-api.web.app*)
+              echo "::error::Alguma variable de homologação aponta para recurso de PRODUÇÃO."
+              exit 1 ;;
+          esac
+
+      - name: Authenticate to GCP (WIF)
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.STAGING_WIF_PROVIDER }}
+          service_account: ${{ vars.STAGING_DEPLOY_SA }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: ${{ vars.STAGING_GCP_PROJECT }}
+
+      - name: Jogos do bucket da homologação
+        run: |
+          mkdir -p public/games
+          gcloud storage rsync -r "gs://${BUCKET}/public/games" public/games || \
+            echo "::warning::Sem jogos em gs://${BUCKET}/public/games (copie de produção: docs/HOMOLOGACAO.md)."
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.x'
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci
+          npm ci --prefix functions
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      # A serveGame é cópia fiel da de produção (functions/README.md) e roda
+      # com a SA padrão do projeto. Trocar isso pede mudar o index.js: #99.
+      - name: Deploy Hosting + serveGame (homologação)
+        run: npx firebase-tools@15.34.1 deploy --only hosting,functions --project "$PROJECT_ID" --non-interactive --force

@@ -28,5 +28,13 @@
       { "source": "/games/**", "function": "serveGame" },
       { "source": "**", "destination": "/index.html" }
     ]
-  }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "runtime": "nodejs22",
+      "ignore": ["node_modules", ".git", "*.local"]
+    }
+  ]
 }
