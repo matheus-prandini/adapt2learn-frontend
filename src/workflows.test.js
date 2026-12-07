@@ -92,3 +92,30 @@ describe('deploy_game.yml', () => {
     expect(validar(gameId, version)).toBe(1)
   })
 })
+
+describe('deploys de produção: autenticação no GCP', () => {
+  const DEPLOYS = ['sync_deploy.yml', 'deploy_game.yml'].map(nome => [
+    nome,
+    fs.readFileSync(path.join(PASTA, nome), 'utf8'),
+  ])
+
+  /** Os passos `google-github-actions/auth`, com o `if` de cada um. */
+  const passosDeAuth = yaml =>
+    yaml
+      .split(/\n(?=\s+- (?:name|uses):)/)
+      .filter(p => p.includes('google-github-actions/auth@'))
+      .map(p => (p.match(/^\s+if: (.+)$/m) || [])[1])
+
+  test.each(DEPLOYS)('%s: WIF e chave são excludentes pela mesma variable', (_nome, yaml) => {
+    expect(passosDeAuth(yaml)).toEqual([
+      "vars.GCP_WIF_PROVIDER != ''",
+      "vars.GCP_WIF_PROVIDER == ''",
+    ])
+  })
+
+  test.each(DEPLOYS)('%s: o passo WIF usa as duas variables', (_nome, yaml) => {
+    expect(yaml).toContain('workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}')
+    expect(yaml).toContain('service_account: ${{ vars.GCP_DEPLOY_SA }}')
+    expect(yaml).toMatch(/id-token: '?write'?/)
+  })
+})

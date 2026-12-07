@@ -38,8 +38,20 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v7
 
-      # 2) Autentica no GCP
-      - name: Authenticate to GCP
+      # 2) Autentica no GCP por Workload Identity (token de vida curta, sem
+      # chave), como a homologação e o backend. Enquanto as variables
+      # GCP_WIF_PROVIDER e GCP_DEPLOY_SA não existirem, segue pela chave de
+      # antes; o passo da chave sai num PR seguinte, depois do primeiro
+      # deploy verde por WIF.
+      - name: Authenticate to GCP (WIF)
+        if: vars.GCP_WIF_PROVIDER != ''
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - name: Authenticate to GCP (chave, até as variables existirem)
+        if: vars.GCP_WIF_PROVIDER == ''
         uses: google-github-actions/auth@v3
         with:
           credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
