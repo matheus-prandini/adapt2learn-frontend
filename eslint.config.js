@@ -6,7 +6,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 // O CRA trazia um ESLint embutido que não carregava o plugin react-hooks;
 // este config restaura as regras de hooks e o básico do JS.
 export default [
-  { ignores: ['build/**', 'node_modules/**', 'public/games/**'] },
+  { ignores: ['build/**', 'node_modules/**', 'public/games/**', 'functions/**'] },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {

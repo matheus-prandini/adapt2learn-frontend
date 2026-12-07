@@ -1,13 +1,9 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth, GoogleAuthProvider } from 'firebase/auth'
 import { getStorage } from 'firebase/storage'
+import { resolverFirebaseConfig } from './firebaseConfig'
 
-const firebaseConfig = {
-  apiKey: 'AIzaSyACz1s5zACQi0zIiTUoK9JMrLyUvL3EJTg',
-  authDomain: 'adapt2learn-api.firebaseapp.com',
-  projectId: 'adapt2learn-api',
-  storageBucket: 'adapt2learn-api.firebasestorage.app',
-}
+const firebaseConfig = resolverFirebaseConfig(import.meta.env)
 
 const app = initializeApp(firebaseConfig)
 export const auth = getAuth(app)

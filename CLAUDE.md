@@ -138,8 +138,9 @@ npm run build        # saída em build/ — NÃO dist/; firebase.json aponta par
 
 `.env.local` (não commitar): `VITE_API_BASE_URL` aponta o app para outro
 backend; `DEV_PROXY_API_TARGET` / `DEV_PROXY_GAMES_TARGET` trocam o alvo do
-proxy do dev server. A chave web do Firebase em `src/firebase.js` está no fonte
-de propósito — chave web de Firebase é pública por construção, e o que protege
+proxy do dev server. A chave web do Firebase de produção (`src/firebaseConfig.js`) está no fonte
+de propósito, e é o padrão quando nenhuma `VITE_FIREBASE_*` é definida (a
+homologação define as quatro) — chave web de Firebase é pública por construção, e o que protege
 os dados são as rules (que negam tudo) mais a verificação de token no backend.
 
 ## Arquitetura
@@ -296,6 +297,11 @@ passe.
   (qualquer base)** e manualmente.
 - `.github/workflows/sync_deploy.yml` — sincroniza os jogos do GCS, builda e
   publica no Firebase Hosting, em **push na `main`**.
+- `.github/workflows/deploy_homologacao.yml` — publica a `main` na
+  **homologação** (projeto GCP separado, só dado sintético): Hosting e a
+  `serveGame` de `functions/`. Entra por Workload Identity e é pulado
+  enquanto `vars.STAGING_WIF_PROVIDER` não existir. Produção não muda.
+  Preparação e variables: `docs/HOMOLOGACAO.md` do backend.
 - `.github/workflows/deploy_game.yml` — publica a versão de **um** jogo
   (`workflow_dispatch`, recebe `game_id` e `version`).
 
