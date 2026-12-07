@@ -42,7 +42,8 @@ Toda entrega cai numa das duas. **Na dúvida, é código vivo.**
 > PR adapt2learn#94). O time mergeia sozinho o que passa nos portões. Só
 > escala ao Matheus o que (1) invalida estudo em campo, (2) expõe ou destrói
 > dado de aluno, (3) afrouxa segurança ou acesso (fechar buraco não escala), ou
-> (4) é decisão grande ou cara de voltar. Ajuste visual (cor, contraste), infra,
+> (4) é decisão grande ou cara de voltar, o que inclui quebra de contrato com
+> os jogos externos (renomear parâmetro da query string). Ajuste visual (cor, contraste), infra,
 > CI, dependência e mudança casada nos dois repositórios ficam com o QA. Não
 > ponha o Matheus como assignee nem peça review dele em PR de rotina. Como aqui o merge na `main` publica para o aluno **sem CI**, o
 > revisor roda no sha da cabeça, antes de mergear código vivo, `npm ci`,
