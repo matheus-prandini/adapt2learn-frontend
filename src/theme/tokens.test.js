@@ -284,3 +284,31 @@ describe('contraste: texto branco dos botões com gradiente (#24)', () => {
     }
   })
 })
+
+/**
+ * Indicador de foco. Quem navega por teclado (ou por acionador, comum em
+ * tecnologia assistiva) só sabe onde está pelo anel. WCAG 1.4.11 pede 3:1
+ * contra o que está em volta, e o anel aparece sobre surface, surface-2 e bg.
+ */
+const AA_NAO_TEXTO = 3
+
+describe('contraste: indicador de foco (--a2l-focus-ring)', () => {
+  test.each([
+    ['claro', () => CSS_CLARO],
+    ['escuro', () => CSS_ESCURO],
+  ])('modo %s: ≥ 3:1 sobre surface, surface-2 e bg', (_modo, css) => {
+    const anel = css()['focus-ring']
+    expect(anel).toBeDefined()
+    for (const fundo of ['surface', 'surface-2', 'bg']) {
+      expect(contraste(anel, css()[fundo])).toBeGreaterThanOrEqual(AA_NAO_TEXTO)
+    }
+  })
+
+  test.each([
+    [':focus-visible', /outline:\s*3px solid var\(--a2l-focus-ring\)/],
+    ['.a2l-input:focus', /border-color:\s*var\(--a2l-focus-ring\)/],
+    ['.a2l-select__control--is-focused', /border-color:\s*var\(--a2l-focus-ring\)/],
+  ])('%s usa o token de foco', (seletor, regra) => {
+    expect(corpoDaRegra(seletor)).toMatch(regra)
+  })
+})

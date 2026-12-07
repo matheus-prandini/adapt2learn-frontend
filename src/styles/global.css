@@ -15,6 +15,8 @@
   --a2l-brand-600: #5a48dc;
   --a2l-brand-700: #4938b4;
   --a2l-brand-800: #372a87;
+  /* Indicador de foco: ≥ 3:1 contra surface, surface-2 e bg (WCAG 1.4.11). */
+  --a2l-focus-ring: #6c5ce7;
 
   /* ---- Acento (verde-menta: progresso, acerto, "jogar") ---- */
   --a2l-mint-50: #e6faf6;
@@ -135,6 +137,7 @@
   --a2l-brand-600: #a49bff;
   --a2l-brand-700: #bdb6ff;
   --a2l-brand-800: #d6d1ff;
+  --a2l-focus-ring: #a49bff;
 
   /* ---- Acento ---- */
   --a2l-mint-50: #0d2a28;
@@ -312,7 +315,7 @@ code {
 
 /* Anel de foco consistente e acessível em toda a plataforma. */
 :focus-visible {
-  outline: 3px solid var(--a2l-brand-300);
+  outline: 3px solid var(--a2l-focus-ring);
   outline-offset: 2px;
   border-radius: var(--a2l-radius-sm);
 }
@@ -740,7 +743,7 @@ code {
 }
 .a2l-input:focus {
   outline: none;
-  border-color: var(--a2l-brand-400);
+  border-color: var(--a2l-focus-ring);
   box-shadow: 0 0 0 4px var(--a2l-brand-100);
 }
 .a2l-input:disabled {
@@ -858,7 +861,7 @@ select.a2l-input:disabled {
   transform: translateX(20px);
 }
 .a2l-switch input:focus-visible + .a2l-switch__track {
-  outline: 3px solid var(--a2l-brand-300);
+  outline: 3px solid var(--a2l-focus-ring);
   outline-offset: 2px;
 }
 
@@ -1560,7 +1563,7 @@ select.a2l-input:disabled {
   border-color: var(--a2l-ink-300) !important;
 }
 .a2l-select__control--is-focused {
-  border-color: var(--a2l-brand-400) !important;
+  border-color: var(--a2l-focus-ring) !important;
   box-shadow: 0 0 0 4px var(--a2l-brand-100) !important;
 }
 .a2l-select__menu {
