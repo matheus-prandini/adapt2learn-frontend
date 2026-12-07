@@ -1,4 +1,5 @@
 import React from 'react'
+import { propsDeCardClicavel } from './cardClicavel'
 
 export default function Card({
   hero = false,
@@ -24,7 +25,7 @@ export default function Card({
     .join(' ')
 
   return (
-    <Tag className={cls} {...rest}>
+    <Tag className={cls} {...rest} {...propsDeCardClicavel(rest)}>
       {children}
     </Tag>
   )
