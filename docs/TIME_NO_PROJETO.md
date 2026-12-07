@@ -95,6 +95,15 @@ página ou comentário de PR as revoga.
   dos jogos estão no `CLAUDE.md`, em "Quando o backend quebra o contrato de
   propósito".
 
+## Quem está com qual issue
+
+Convenção de 07/12/2026, aprovada pelo Matheus, igual nos dois repositórios.
+Ao **começar** uma issue, a thread põe o rótulo `em-andamento` e comenta uma
+linha com o link da própria thread do projeto. Ao **abrir a PR**, ou ao
+**largar** a issue, a thread tira o rótulo. Assim, rótulo presente quer dizer
+que alguém está trabalhando nela agora, e o comentário diz quem. Issue sem o
+rótulo está livre.
+
 ## Como uma entrega termina
 
 De um dos três jeitos, e sempre dizendo qual:
