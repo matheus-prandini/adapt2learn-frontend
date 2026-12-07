@@ -1,15 +1,8 @@
 /**
  * URL de abertura de um jogo, a partir do caminho dele e dos parâmetros da
- * query string.
- *
- * O jogo é aberto por navegação completa (`window.location.href`), e o caminho
- * chega por dois lados: do catálogo da API (`game.path`, em GameSelect) e da
- * query string da própria SPA (`game_path`, em Warmup), que qualquer link pode
- * preencher. Um caminho que comece com `/` ou `\` vira URL relativa ao
- * protocolo (`//outro-dominio`) e tiraria o aluno da plataforma levando
- * `user_id` e `school_id` na URL. Por isso só passa caminho dentro de
- * `games/`, que é onde o Hosting serve os bundles (rewrite `/games/**`) e o
- * formato que o backend grava (`games/<id>`).
+ * query string. Só aceita caminho dentro de `games/`, que é onde o Hosting
+ * serve os bundles (rewrite `/games/**`) e o formato que o backend grava
+ * (`games/<id>`). Fora disso devolve `null`, e quem chama não navega.
  *
  * Os nomes dos parâmetros não mudam aqui: eles são o contrato com os bundles
  * externos.

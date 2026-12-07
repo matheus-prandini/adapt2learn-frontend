@@ -24,9 +24,9 @@ describe('caminhoDoJogoValido', () => {
   })
 
   test.each([
-    ['/outro.exemplo', 'barra inicial vira URL relativa ao protocolo'],
-    ['//outro.exemplo', 'idem, com duas barras'],
-    ['\\outro.exemplo', 'o navegador trata barra invertida como barra'],
+    ['/outro.exemplo', 'barra inicial'],
+    ['//outro.exemplo', 'duas barras'],
+    ['\\outro.exemplo', 'barra invertida'],
     ['https://outro.exemplo', 'URL absoluta'],
     ['games', 'só o prefixo, sem jogo'],
     ['games/', 'prefixo com barra, sem jogo'],
