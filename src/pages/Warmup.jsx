@@ -6,6 +6,7 @@ import { toast } from 'react-toastify'
 import { AppShell, Card, Button, Alert, Loader, PageHead, Badge } from '../components/ui'
 import { useProfile } from '../auth/ProfileContext'
 import { apiJson, jsonBody } from '../api/httpClient'
+import { urlDoJogo } from '../utils/urlDoJogo'
 
 export default function Warmup() {
   const { profile } = useProfile()
@@ -26,15 +27,19 @@ export default function Warmup() {
   // Redireciona para o jogo (bundle externo — navegação completa, não SPA)
   const redirectToGame = () => {
     if (!profile) return
-    const qs = new URLSearchParams({
+    const url = urlDoJogo(gamePath, {
       user_id: profile.uid,
       school_id: profile.school_id,
       game_id: gameId,
       discipline,
       subarea,
       session_number: sessionNumber,
-    }).toString()
-    window.location.href = `/${gamePath}/?${qs}`
+    })
+    if (!url) {
+      toast.error('Não foi possível abrir o jogo. Volte e escolha o jogo de novo.')
+      return
+    }
+    window.location.href = url
   }
 
   useEffect(() => {
