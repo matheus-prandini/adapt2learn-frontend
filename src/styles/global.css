@@ -131,7 +131,7 @@
   --a2l-brand-200: #343a72;
   --a2l-brand-300: #4c55a4;
   --a2l-brand-400: #7a82f0;
-  --a2l-brand-500: #7b6bf2;
+  --a2l-brand-500: #705ef1;
   --a2l-brand-600: #a49bff;
   --a2l-brand-700: #bdb6ff;
   --a2l-brand-800: #d6d1ff;
@@ -482,9 +482,13 @@ code {
   transform: none;
 }
 
-/* Primário: gradiente de marca com brilho superior sutil. */
+/* Primário: gradiente de marca com brilho superior sutil.
+   Os gradientes dos botões de texto branco usam hex fixo, iguais nos dois
+   modos: cada ponto dá ≥ 4,5:1 com o branco (issue #24, fixado em
+   src/theme/tokens.test.js). Um token de tema aqui clareia no escuro e
+   derruba o contraste. */
 .a2l-btn--primary {
-  background: linear-gradient(180deg, var(--a2l-brand-400), var(--a2l-brand-600));
+  background: linear-gradient(180deg, #5a63f4, #5a48dc);
   box-shadow:
     var(--a2l-shadow-brand),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
@@ -496,7 +500,7 @@ code {
 }
 
 .a2l-btn--accent {
-  background: linear-gradient(180deg, #1ed0b7, var(--a2l-mint-600));
+  background: linear-gradient(180deg, #138373, #097466);
   box-shadow:
     0 8px 20px -8px rgba(16, 185, 163, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.3);
@@ -516,7 +520,7 @@ code {
 }
 
 .a2l-btn--danger {
-  background: linear-gradient(180deg, #f43f5e, #d01238);
+  background: linear-gradient(180deg, #e80d33, #cc1237);
   box-shadow:
     0 8px 20px -8px rgba(225, 29, 72, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.24);
