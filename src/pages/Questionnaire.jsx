@@ -127,7 +127,7 @@ export default function Questionnaire() {
                   padding: 0,
                 }}
               >
-                <span style={{ color: 'var(--a2l-brand-500)' }}>{qi + 1}.</span> {q.text}
+                <span style={{ color: 'var(--a2l-brand-600)' }}>{qi + 1}.</span> {q.text}
               </legend>
               <div className="a2l-stack" style={{ gap: 9 }}>
                 {q.options.map(opt => (

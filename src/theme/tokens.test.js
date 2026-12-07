@@ -12,12 +12,11 @@
  * chega à tela. O público inclui participantes com Síndrome de Down, em que
  * baixa acuidade visual é comum: contraste não é detalhe aqui.
  *
- * Os pares que hoje ficam abaixo do AA (4,5:1 para texto normal) estão
- * fixados como LACUNA CONHECIDA, com o valor de hoje. Não foram corrigidos
- * porque trocar cor muda o que o aluno vê (gatilho 1 da ADR 0005): é decisão
- * do Matheus, registrada na issue com o rótulo `lacuna`. Quando a cor for
- * corrigida, o teste da lacuna falha de propósito e deve passar para a lista
- * dos pares que cumprem o AA.
+ * Os pares que ficavam abaixo do AA (4,5:1 para texto normal) foram fixados
+ * como lacuna nas issues #22 (tokens de texto) e #24 (texto branco dos
+ * botões com gradiente), e corrigidos por decisão do Matheus. Trocar cor muda
+ * o que o aluno vê (gatilho 1 da ADR 0005). Par novo abaixo do AA volta a ser
+ * lacuna fixada com o valor de hoje, com issue `lacuna`, até a decisão.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -211,20 +210,77 @@ describe('contraste: pares que cumprem o AA nos dois modos', () => {
   })
 })
 
+/** Corpo do primeiro bloco `seletor {` de global.css (seletor exato). */
+function corpoDaRegra(seletor) {
+  const inicio = CSS.indexOf(`\n${seletor} {`)
+  if (inicio === -1) throw new Error(`regra ${seletor} não encontrada em global.css`)
+  return CSS.slice(inicio, CSS.indexOf('}', inicio))
+}
+
+/** Hex de um ponto do gradiente: literal, ou var(--a2l-*) resolvida no modo. */
+function resolverCor(valor, css) {
+  const v = valor.trim().toLowerCase()
+  const m = v.match(/^var\(--a2l-([a-z0-9-]+)\)$/)
+  const hex = m ? css[m[1]] : v
+  if (!/^#[0-9a-f]{6}$/.test(hex ?? '')) throw new Error(`cor não resolvida: ${valor}`)
+  return hex
+}
+
+/** Mistura 50% de dois hex: o meio do gradiente, onde o texto fica. */
+function meio(a, b) {
+  const canal = (h, i) => parseInt(h.slice(i, i + 2), 16)
+  return (
+    '#' +
+    [1, 3, 5]
+      .map(i => Math.round((canal(a, i) + canal(b, i)) / 2))
+      .map(n => n.toString(16).padStart(2, '0'))
+      .join('')
+  )
+}
+
 /**
- * LACUNA CONHECIDA — o que ainda fica abaixo do AA (4,5:1) depois da #22.
- * Os sete pares de texto da issue foram corrigidos escurecendo (claro) ou
- * clareando (escuro) só o token de texto, e estão em PARES_QUE_CUMPREM_AA.
- * O botão primário não é token de texto (o texto é branco): o conserto mexe
- * no fundo do botão e é tratado à parte.
+ * Botões de texto branco (#24). O texto fica sobre um gradiente vertical, e o
+ * pior ponto é o mais claro, então os três pontos (topo, meio, base) têm de
+ * passar do AA, nos dois modos. 15px/700 (16px no `lg`) não é "texto grande"
+ * no WCAG (≥ 18,66px negrito): vale 4,5, não 3. Antes da #24 o "Iniciar jogo"
+ * (accent) ficava entre 1,7 e 3,5.
  */
-describe('LACUNA: contraste abaixo do AA (fixado, não corrigido)', () => {
-  test('modo escuro: texto branco do botão primário sobre brand-500 ≈ 4,02', () => {
-    // .a2l-btn usa --btn-fg: #fff sobre --a2l-brand-500, em 15px/700: não é
-    // "texto grande" no WCAG (≥ 18,66px negrito), então vale 4,5. No claro passa.
-    expect(contraste('#ffffff', CSS_CLARO['brand-500'])).toBeGreaterThanOrEqual(AA_TEXTO_NORMAL)
-    const escuro = contraste('#ffffff', CSS_ESCURO['brand-500'])
-    expect(escuro).toBeCloseTo(4.02, 2)
-    expect(escuro).toBeLessThan(AA_TEXTO_NORMAL)
+describe('contraste: texto branco dos botões com gradiente (#24)', () => {
+  test.each([
+    ['.a2l-btn--primary', 'botão padrão (Login, Cadastro…)'],
+    ['.a2l-btn--accent', '"Iniciar jogo" e "Concluir e jogar"'],
+    ['.a2l-btn--danger', 'confirmações destrutivas'],
+  ])('%s (%s): branco ≥ 4,5 em todo o gradiente, nos dois modos', seletor => {
+    const corpo = corpoDaRegra(seletor)
+    // texto branco vem do --btn-fg da base; a variante não pode trocar a cor
+    expect(corpo).not.toMatch(/\bcolor:/)
+    expect(corpoDaRegra('.a2l-btn')).toMatch(/--btn-fg:\s*#fff;/)
+    const grad = corpo.match(/background:\s*linear-gradient\(180deg,\s*([^,]+),\s*([^)]+\)?)\)/)
+    expect(grad).not.toBeNull()
+    // nenhuma regra do modo escuro sobrescreve o fundo desta variante
+    const escuras = [...CSS.matchAll(/:root\[data-theme='dark'\][^{]*\{[^}]*\}/g)].map(m => m[0])
+    for (const regra of escuras) {
+      if (regra.includes(seletor)) expect(regra).not.toMatch(/background/)
+    }
+    for (const css of [CSS_CLARO, CSS_ESCURO]) {
+      const topo = resolverCor(grad[1], css)
+      const base = resolverCor(grad[2], css)
+      for (const ponto of [topo, meio(topo, base), base]) {
+        expect(contraste('#ffffff', ponto)).toBeGreaterThanOrEqual(AA_TEXTO_NORMAL)
+      }
+    }
+  })
+
+  test('branco sobre brand-500 (.a2l-btn sem variante, opção selecionada do select) nos dois modos', () => {
+    for (const css of [CSS_CLARO, CSS_ESCURO]) {
+      expect(contraste('#ffffff', css['brand-500'])).toBeGreaterThanOrEqual(AA_TEXTO_NORMAL)
+    }
+  })
+
+  test('número da pergunta do questionário (brand-600 sobre surface) nos dois modos', () => {
+    // Questionnaire.jsx usava brand-500 (4,30 no escuro); brand-600 passa nos dois.
+    for (const css of [CSS_CLARO, CSS_ESCURO]) {
+      expect(contraste(css['brand-600'], css.surface)).toBeGreaterThanOrEqual(AA_TEXTO_NORMAL)
+    }
   })
 })
