@@ -1,0 +1,211 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { brotliCompressSync, gzipSync } from 'node:zlib'
+import { spawnSync } from 'node:child_process'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import {
+  classificarTexto,
+  compressaoDe,
+  ehTexto,
+  medirJogo,
+  medirTodos,
+  relatorio,
+  veredito,
+} from './medir-caminhos-dos-jogos.mjs'
+
+// Bundles sintéticos, no formato do template padrão do Unity WebGL.
+const INDEX_RELATIVO = `<!DOCTYPE html><html><head>
+<link rel="stylesheet" href="TemplateData/style.css"></head><body>
+<canvas id="unity-canvas"></canvas>
+<script>
+  var buildUrl = "Build";
+  var loaderUrl = buildUrl + "/jogo.loader.js";
+  var config = { dataUrl: buildUrl + "/jogo.data.gz", streamingAssetsUrl: "StreamingAssets" };
+  fetch("/api/word-challenges/next?game_id=x");
+</script></body></html>`
+
+const INDEX_ABSOLUTO = `<html><body><script>
+  var buildUrl = "/games/jogoB/Build";
+  var loaderUrl = buildUrl + "/jogo.loader.js";
+</script></body></html>`
+
+const pastas = []
+function pastaTemp() {
+  const p = mkdtempSync(join(tmpdir(), 'medir-jogos-'))
+  pastas.push(p)
+  return p
+}
+afterEach(() => {
+  while (pastas.length) rmSync(pastas.pop(), { recursive: true, force: true })
+})
+
+function jogo(raiz, id, arquivos) {
+  for (const [nome, conteudo] of Object.entries(arquivos)) {
+    const caminho = join(raiz, id, nome)
+    mkdirSync(join(caminho, '..'), { recursive: true })
+    writeFileSync(caminho, conteudo)
+  }
+  return join(raiz, id)
+}
+
+describe('classificarTexto', () => {
+  it('template padrão do Unity (relativo) não tem quebra nem conferir', () => {
+    const achados = classificarTexto(INDEX_RELATIVO, { html: true })
+    expect(achados.filter(a => a.tipo !== 'neutro')).toEqual([])
+  })
+
+  it('/api/ por caminho absoluto é neutro: a API não muda de lugar', () => {
+    expect(classificarTexto('fetch("/api/igplato/answer")')).toEqual([
+      { tipo: 'neutro', trecho: '/api/igplato/answer' },
+    ])
+  })
+
+  it.each([
+    ['"/games/jogoB/Build/x.loader.js"', '/games/jogoB/Build/x.loader.js'],
+    ["'/Build/x.wasm'", '/Build/x.wasm'],
+    ['`/StreamingAssets/a.json`', '/StreamingAssets/a.json'],
+    ['url(/TemplateData/logo.png)', '/TemplateData/logo.png'],
+    ['"/Build"', '/Build'],
+  ])('%s é quebra', (texto, trecho) => {
+    expect(classificarTexto(texto)).toEqual([{ tipo: 'quebra', trecho }])
+  })
+
+  it('/api/games/... não é confundido com /games/', () => {
+    expect(classificarTexto('"/api/games/abc"').map(a => a.tipo)).toEqual(['neutro'])
+  })
+
+  it('nome parecido com as pastas do bundle não é quebra', () => {
+    expect(classificarTexto('"/Builder/x"')).toEqual([])
+  })
+
+  it('<base href="/..."> no HTML é quebra; fora do HTML não é lido como tag', () => {
+    const html = '<head><base href="/jogo/"></head>'
+    expect(classificarTexto(html, { html: true })).toContainEqual({
+      tipo: 'quebra',
+      trecho: '/jogo/',
+    })
+    expect(classificarTexto(html)).toEqual([])
+  })
+
+  it('src/href absoluto que não é do bundle fica para conferir, só no HTML', () => {
+    const html = '<link rel="icon" href="/favicon.ico"><script src="//cdn.exemplo/x.js"></script>'
+    expect(classificarTexto(html, { html: true })).toEqual([
+      { tipo: 'conferir', trecho: '/favicon.ico' },
+    ])
+  })
+
+  it('mesmo trecho repetido conta uma vez, e trecho longo é cortado', () => {
+    const longo = `/games/${'a'.repeat(300)}`
+    const achados = classificarTexto(`"${longo}" "${longo}"`)
+    expect(achados).toHaveLength(1)
+    expect(achados[0].trecho.length).toBe(121)
+    expect(achados[0].trecho.endsWith('…')).toBe(true)
+  })
+})
+
+describe('compressaoDe e ehTexto', () => {
+  it('tira .gz e .br e reconhece texto pela extensão de baixo', () => {
+    expect(compressaoDe('Build/x.loader.js.gz').base).toBe('Build/x.loader.js')
+    expect(compressaoDe('Build/x.framework.js.br').base).toBe('Build/x.framework.js')
+    expect(compressaoDe('index.html').descomprime).toBeNull()
+    expect(ehTexto('Build/x.framework.js.br')).toBe(true)
+    expect(ehTexto('Build/x.wasm.gz')).toBe(false)
+    expect(ehTexto('Build/x.data')).toBe(false)
+    expect(ehTexto('README')).toBe(false)
+  })
+})
+
+describe('medirJogo e veredito', () => {
+  it('lê .gz e .br e acha o caminho absoluto dentro deles', () => {
+    const raiz = pastaTemp()
+    const p = jogo(raiz, 'jogoC', {
+      'index.html': INDEX_RELATIVO,
+      'Build/jogo.loader.js.gz': gzipSync('var u="/games/jogoC/Build/jogo.wasm";'),
+      'Build/jogo.framework.js.br': brotliCompressSync('var s="/StreamingAssets/cfg.json";'),
+      'Build/jogo.wasm.gz': gzipSync(Buffer.from([0, 1, 2, 3])),
+    })
+    const medida = medirJogo(p)
+    expect(medida.lidos).toBe(3)
+    expect(medida.ilegiveis).toEqual([])
+    const quebras = medida.achados.filter(a => a.tipo === 'quebra')
+    expect(quebras).toHaveLength(2)
+    expect(quebras).toEqual(
+      expect.arrayContaining([
+        {
+          arquivo: join('Build', 'jogo.framework.js.br'),
+          tipo: 'quebra',
+          trecho: '/StreamingAssets/cfg.json',
+        },
+        {
+          arquivo: join('Build', 'jogo.loader.js.gz'),
+          tipo: 'quebra',
+          trecho: '/games/jogoC/Build/jogo.wasm',
+        },
+      ])
+    )
+    expect(veredito(medida)).toBe('quebra')
+  })
+
+  it('arquivo comprimido que não descomprime vira ilegível, não "relativo"', () => {
+    const raiz = pastaTemp()
+    const p = jogo(raiz, 'jogoD', { 'Build/x.loader.js.gz': 'isto não é gzip' })
+    const medida = medirJogo(p)
+    expect(medida).toMatchObject({ lidos: 0, ilegiveis: [join('Build', 'x.loader.js.gz')] })
+    expect(veredito(medida)).toBe('sem-texto')
+  })
+
+  it('quebra vence conferir, que vence relativo', () => {
+    expect(veredito({ lidos: 1, achados: [{ tipo: 'conferir' }, { tipo: 'quebra' }] })).toBe(
+      'quebra'
+    )
+    expect(veredito({ lidos: 1, achados: [{ tipo: 'neutro' }, { tipo: 'conferir' }] })).toBe(
+      'conferir'
+    )
+    expect(veredito({ lidos: 1, achados: [{ tipo: 'neutro' }] })).toBe('relativo')
+    expect(veredito({ lidos: 0, achados: [] })).toBe('sem-texto')
+  })
+})
+
+describe('medirTodos e relatorio', () => {
+  it('um veredito por jogo, em ordem, e o resumo conta cada um', () => {
+    const raiz = pastaTemp()
+    jogo(raiz, 'jogoB', { 'index.html': INDEX_ABSOLUTO })
+    jogo(raiz, 'jogoA', { 'index.html': INDEX_RELATIVO, 'Build/jogo.data': 'binário' })
+    writeFileSync(join(raiz, 'solto.txt'), '"/games/x"')
+    const resultados = medirTodos(raiz)
+    expect(resultados.map(r => [r.id, r.veredito])).toEqual([
+      ['jogoA', 'relativo'],
+      ['jogoB', 'quebra'],
+    ])
+    const texto = relatorio(resultados)
+    expect(texto).toContain('| jogoA | relativo | 1 | 0 | 0 | 1 |')
+    expect(texto).toContain('| jogoB | quebra | 1 | 1 | 0 | 0 |')
+    expect(texto).toContain('- quebra: `/games/jogoB/Build` em `index.html`')
+    expect(texto).toContain('Jogos: 2. quebra: 1. conferir: 0. relativo: 1. sem-texto: 0.')
+    expect(texto).not.toContain('### jogoA')
+  })
+})
+
+describe('linha de comando', () => {
+  const script = join(import.meta.dirname, 'medir-caminhos-dos-jogos.mjs')
+  const roda = (...args) =>
+    spawnSync(process.execPath, [script, ...args], {
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_STEP_SUMMARY: '' },
+    })
+
+  it('sai 2 sem pasta e com pasta sem jogo', () => {
+    expect(roda().status).toBe(2)
+    expect(roda(pastaTemp()).status).toBe(2)
+  })
+
+  it('sai 0 depois de medir, mesmo com quebra: o veredito está na saída', () => {
+    const raiz = pastaTemp()
+    jogo(raiz, 'jogoB', { 'index.html': INDEX_ABSOLUTO })
+    const r = roda(raiz)
+    expect(r.status).toBe(0)
+    expect(r.stdout).toContain('| jogoB | quebra |')
+  })
+})
