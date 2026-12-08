@@ -8,6 +8,7 @@ import { useProfile } from '../auth/ProfileContext'
 import { apiJson, jsonBody } from '../api/httpClient'
 import { urlDoJogo } from '../utils/urlDoJogo'
 import { numeroDaSessao } from '../utils/numeroDaSessao'
+import { acoesDoAquecimento } from '../utils/acoesDoAquecimento'
 
 export default function Warmup() {
   const { profile } = useProfile()
@@ -15,6 +16,7 @@ export default function Warmup() {
   const [saving, setSaving] = useState(false)
   const [example, setExample] = useState(null)
   const [error, setError] = useState('')
+  const [falhouAoGravar, setFalhouAoGravar] = useState(false)
   const { search } = useLocation()
 
   // parâmetros da URL
@@ -76,6 +78,8 @@ export default function Warmup() {
 
   if (loading) return <Loader label="Preparando seu aquecimento…" />
 
+  const acoes = acoesDoAquecimento({ erroAoCarregar: error, falhouAoGravar })
+
   const onFinish = async () => {
     if (!example || !profile || sessao === null) return
     setSaving(true)
@@ -101,7 +105,7 @@ export default function Warmup() {
       redirectToGame()
     } catch (err) {
       console.error(err)
-      toast.error('Erro ao salvar aquecimento: ' + err.message)
+      setFalhouAoGravar(true)
     } finally {
       setSaving(false)
     }
@@ -120,9 +124,9 @@ export default function Warmup() {
         subtitle="Leia com calma. Pensar no exemplo antes de começar ajuda a fixar o raciocínio."
       />
 
-      {error ? (
+      {!acoes.podeConcluir ? (
         <div className="a2l-stack a2l-anim-in" style={{ gap: 16 }}>
-          <Alert tone="error">{error}</Alert>
+          <Alert tone="error">{acoes.aviso}</Alert>
           <Button variant="secondary" icon={<LuSkipForward size={17} />} onClick={redirectToGame}>
             Pular aquecimento e jogar
           </Button>
@@ -162,8 +166,22 @@ export default function Warmup() {
             loading={saving}
             disabled={saving}
           >
-            {saving ? 'Salvando…' : 'Concluir e jogar'}
+            {saving ? 'Salvando…' : falhouAoGravar ? 'Tentar salvar de novo' : 'Concluir e jogar'}
           </Button>
+
+          {acoes.podePular && (
+            <>
+              <Alert tone="warning">{acoes.aviso}</Alert>
+              <Button
+                variant="secondary"
+                icon={<LuSkipForward size={17} />}
+                onClick={redirectToGame}
+                disabled={saving}
+              >
+                Pular aquecimento e jogar
+              </Button>
+            </>
+          )}
         </div>
       )}
     </AppShell>
