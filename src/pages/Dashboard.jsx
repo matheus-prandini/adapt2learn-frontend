@@ -10,6 +10,7 @@ import {
   LuSparkles,
   LuUsers,
   LuTarget,
+  LuKeyRound,
 } from 'react-icons/lu'
 import {
   AppShell,
@@ -159,22 +160,38 @@ export default function Dashboard() {
       )}
 
       {podeVerPainelDaTurma(profile?.role) && (
-        <Card
-          interactive
-          className="a2l-anim-in a2l-delay-2"
-          style={{ marginBottom: 20 }}
-          onClick={() => navigate('/turma')}
-        >
-          <span className="a2l-icon-chip a2l-icon-chip--brand">
-            <LuUsers size={20} />
-          </span>
-          <h3 style={{ fontSize: 'var(--a2l-text-lg)', marginTop: 14 }}>Minha turma</h3>
-          <p
-            style={{ color: 'var(--a2l-ink-500)', marginTop: 6, fontSize: 'var(--a2l-text-base)' }}
-          >
-            Quem jogou na semana, quanto acertou e quem precisa de ajuda.
-          </p>
-        </Card>
+        <div className="a2l-grid a2l-grid--2 a2l-anim-in a2l-delay-2" style={{ marginBottom: 20 }}>
+          <Card interactive onClick={() => navigate('/turma')}>
+            <span className="a2l-icon-chip a2l-icon-chip--brand">
+              <LuUsers size={20} />
+            </span>
+            <h3 style={{ fontSize: 'var(--a2l-text-lg)', marginTop: 14 }}>Minha turma</h3>
+            <p
+              style={{
+                color: 'var(--a2l-ink-500)',
+                marginTop: 6,
+                fontSize: 'var(--a2l-text-base)',
+              }}
+            >
+              Quem jogou na semana, quanto acertou e quem precisa de ajuda.
+            </p>
+          </Card>
+          <Card interactive onClick={() => navigate('/turmas')}>
+            <span className="a2l-icon-chip a2l-icon-chip--mint">
+              <LuKeyRound size={20} />
+            </span>
+            <h3 style={{ fontSize: 'var(--a2l-text-lg)', marginTop: 14 }}>Turmas e códigos</h3>
+            <p
+              style={{
+                color: 'var(--a2l-ink-500)',
+                marginTop: 6,
+                fontSize: 'var(--a2l-text-base)',
+              }}
+            >
+              Crie turmas e mostre o código para os alunos entrarem.
+            </p>
+          </Card>
+        </div>
       )}
 
       {isTeacher && (
