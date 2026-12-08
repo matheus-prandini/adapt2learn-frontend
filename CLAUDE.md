@@ -326,6 +326,15 @@ passe.
   `functions/index.js`). Backend #185.
 - `.github/workflows/deploy_game.yml` — publica a versão de **um** jogo
   (`workflow_dispatch`, recebe `game_id` e `version`).
+- `.github/workflows/copiar_versoes_ativas.yml` — copia a versão ativa de
+  **todos** os jogos para `public/games/<id>/<versao>/`, numa execução (#84,
+  pré-requisito do passo 4 da adapt2learn#184). Só manual. Os inputs são
+  `ambiente` (homologação, que é o padrão, ou produção) e `aplicar`
+  (desmarcado = **ensaio**, só lista). A versão ativa é a que tem o mesmo
+  conteúdo do apelido `public/games/<id>/`, comparada com as versões já
+  publicadas e com os ZIPs, sem ler o Firestore. É idempotente (pula o que
+  tem `.publicada`) e nunca apaga nem sobrescreve. Resumo por jogo no run.
+  Lógica em `scripts/copiar-versoes-ativas.mjs`.
 
 **Cuidado real:** merge na `main` não publica na hora, mas entra no próximo
 lote (homologação no mesmo dia; produção no próximo disparo manual), que só

@@ -201,3 +201,33 @@ describe('deploy_servegame.yml: o código que vai ao ar é o revisado', () => {
     expect(m?.[1]).toMatch(/^[A-Za-z0-9]{1,64}$/)
   })
 })
+
+// front #84: cópia das versões ativas, de uma vez. Ensaio por padrão, produção
+// só por escolha explícita, nunca apaga.
+describe('copiar_versoes_ativas.yml', () => {
+  const yaml = fs.readFileSync(path.join(PASTA, 'copiar_versoes_ativas.yml'), 'utf8')
+
+  test('só manual', () => {
+    expect(yaml).toMatch(/^on:\n {2}workflow_dispatch:/m)
+    expect(yaml).not.toMatch(/schedule:|push:|pull_request:/)
+  })
+
+  test('o padrão é ensaio na homologação', () => {
+    expect(yaml).toMatch(/aplicar:[\s\S]*?type: boolean\s+default: false/)
+    expect(yaml).toMatch(/ambiente:[\s\S]*?default: homologacao/)
+  })
+
+  test('--aplicar só quando o input é exatamente true', () => {
+    expect(yaml).toContain('true) modo="--aplicar"')
+    expect(yaml).toContain('false) modo="" ;;')
+  })
+
+  test('a homologação recusa bucket de produção', () => {
+    expect(yaml).toContain('*adapt2learn-api*) echo "::error::O bucket da homologação aponta')
+  })
+
+  test('não escreve no bucket por conta própria: só o script, que não usa -d', () => {
+    expect(yaml).not.toMatch(/gsutil|gcloud storage (cp|rsync|rm)/)
+    expect(yaml).toContain('node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" $MODO')
+  })
+})
