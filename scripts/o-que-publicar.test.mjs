@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { haNovidade, publica, soDocumentacao } from './o-que-publicar.mjs'
+import { readFileSync } from 'node:fs'
+import {
+  JOB_DE_DEPLOY,
+  haNovidade,
+  publica,
+  soDocumentacao,
+  ultimoDeployBomDas,
+} from './o-que-publicar.mjs'
 
 const mapa = m => (antes, depois) => m[`${antes}..${depois}`] ?? null
 const CODIGO = mapa({ 'a..b': ['src/App.jsx', 'docs/x.md'], 'h..b': ['src/App.jsx'] })
@@ -102,5 +109,52 @@ describe('os workflows de deploy (adapt2learn#222)', async () => {
   it('o deploy só roda quando o passo de decisão manda', () => {
     expect(producao).toContain("needs.mudou.outputs.publicar == 'true'")
     expect(homologacao).toContain("needs.mudou.outputs.publicar == 'true'")
+  })
+})
+
+describe('ultimoDeployBomDas (conta o job de deploy, não a execução)', () => {
+  const job = (name, conclusion) => ({ name, conclusion })
+
+  it('controle negativo: execução com sucesso e deploy pulado não conta', () => {
+    // O caso da revisão: às 07:17 a homologação ainda não está em Z, o `mudou`
+    // decide não publicar e a execução termina com sucesso em Z. Se ela contasse,
+    // a repescagem veria "nada novo" e Z nunca subiria.
+    const execucoes = [
+      { sha: 'Z', jobs: [job('mudou', 'success'), job('build-deploy', 'skipped')] },
+      { sha: 'Y', jobs: [job('mudou', 'success'), job('build-deploy', 'success')] },
+    ]
+    expect(ultimoDeployBomDas(execucoes, 'build-deploy')).toBe('Y')
+    const decisao = publica({
+      evento: 'schedule',
+      ponta: 'Z',
+      ultimoBom: ultimoDeployBomDas(execucoes, 'build-deploy'),
+      arquivosEntre: mapa({ 'Y..Z': ['src/App.jsx'] }),
+    })
+    expect(decisao.publicar).toBe(true)
+  })
+
+  it('deploy que falhou não conta', () => {
+    const execucoes = [
+      { sha: 'Z', jobs: [job('deploy', 'failure')] },
+      { sha: 'Y', jobs: [job('deploy', 'success')] },
+    ]
+    expect(ultimoDeployBomDas(execucoes, 'deploy')).toBe('Y')
+  })
+
+  it('o job de outro nome não conta', () => {
+    expect(ultimoDeployBomDas([{ sha: 'Z', jobs: [job('mudou', 'success')] }], 'deploy')).toBe(null)
+  })
+
+  it('sem deploy bom devolve null (e aí publica)', () => {
+    expect(ultimoDeployBomDas([], 'deploy')).toBe(null)
+    expect(ultimoDeployBomDas([{ sha: 'Z' }], 'deploy')).toBe(null)
+  })
+
+  it('o nome do job bate com o dos workflows', () => {
+    for (const [workflow, nome] of Object.entries(JOB_DE_DEPLOY)) {
+      const yml = readFileSync(`.github/workflows/${workflow}`, 'utf8')
+      expect(yml).toMatch(new RegExp(`^  ${nome}:$`, 'm'))
+      expect(yml).toMatch(new RegExp(`WORKFLOW: ${workflow.replace('.', '\\.')}`))
+    }
   })
 })

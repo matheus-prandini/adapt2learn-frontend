@@ -8,12 +8,14 @@
 // - Disparo manual (workflow_dispatch): publica sempre. É o botão da correção
 //   urgente; o alvo é o workflow que se escolhe no Actions.
 // - Agendado: publica se a ponta da `main` mudou, além de docs/** e *.md,
-//   desde o último deploy BOM deste workflow (execução com sucesso). Na
+//   desde o último deploy BOM deste workflow. Deploy bom é o JOB de deploy
+//   com sucesso, não a execução: uma execução em que o `mudou` decide não
+//   publicar também termina com sucesso, e contá-la perderia a versão. Na
 //   produção, além disso, a homologação precisa já estar nesta versão (último
 //   deploy bom da homologação sem novidade em relação à ponta), quando a
 //   homologação está configurada.
 //
-// A decisão (`publica`, `haNovidade`, `soDocumentacao`) é pura e tem teste em
+// A decisão (`publica`, `haNovidade`, `soDocumentacao`, `ultimoDeployBomDas`) é pura e tem teste em
 // scripts/o-que-publicar.test.mjs. Só o `main` fala com `gh` e `git`.
 
 import { execFileSync } from 'node:child_process'
@@ -59,18 +61,44 @@ export function publica({
   return { publicar: true, motivo: 'há novidade' }
 }
 
+// Nome do job que publica, em cada workflow.
+export const JOB_DE_DEPLOY = {
+  'sync_deploy.yml': 'build-deploy',
+  'deploy_homologacao.yml': 'deploy',
+}
+
+// `execucoes`: [{ sha, jobs: [{ name, conclusion }] }], da mais nova para a
+// mais velha. Devolve o sha da primeira em que o job de deploy terminou com
+// sucesso. Execução com o deploy pulado (skipped) ou falho não conta.
+export function ultimoDeployBomDas(execucoes, nomeDoJob) {
+  const boa = execucoes.find(e =>
+    (e.jobs ?? []).some(j => j.name === nomeDoJob && j.conclusion === 'success')
+  )
+  return boa ? boa.sha : null
+}
+
 // --- a parte que fala com o mundo ------------------------------------------
 
 function gh(caminho) {
   return JSON.parse(execFileSync('gh', ['api', caminho], { encoding: 'utf8' }))
 }
 
-function ultimoDeployBom(repositorio, workflow) {
+function ultimoDeployBom(repositorio, workflow, execucaoAtual) {
+  const nomeDoJob = JOB_DE_DEPLOY[workflow]
+  if (!nomeDoJob) throw new Error(`workflow sem job de deploy conhecido: ${workflow}`)
   const { workflow_runs: execucoes = [] } = gh(
-    `repos/${repositorio}/actions/workflows/${workflow}/runs?branch=main&status=success&per_page=30`
+    `repos/${repositorio}/actions/workflows/${workflow}/runs?branch=main&status=completed&per_page=30`
   )
-  const boa = execucoes.find(e => e.event !== 'pull_request')
-  return boa ? boa.head_sha : null
+  const candidatas = execucoes.filter(
+    e => e.event !== 'pull_request' && String(e.id) !== String(execucaoAtual)
+  )
+  // Busca os jobs só até achar a primeira boa: em geral uma ou duas chamadas.
+  for (const e of candidatas) {
+    const { jobs = [] } = gh(`repos/${repositorio}/actions/runs/${e.id}/jobs?per_page=100`)
+    const sha = ultimoDeployBomDas([{ sha: e.head_sha, jobs }], nomeDoJob)
+    if (sha) return sha
+  }
+  return null
 }
 
 function arquivosEntre(antes, depois) {
@@ -84,14 +112,15 @@ function arquivosEntre(antes, depois) {
 }
 
 function main() {
-  const { EVENTO, GITHUB_SHA, GITHUB_REPOSITORY, GITHUB_OUTPUT, WORKFLOW } = process.env
+  const { EVENTO, GITHUB_SHA, GITHUB_REPOSITORY, GITHUB_OUTPUT, GITHUB_RUN_ID, WORKFLOW } =
+    process.env
   const exigeHomologacao = process.argv.includes('--exige-homologacao')
   const homologacaoConfigurada = Boolean(process.env.HOMOLOGACAO_CONFIGURADA)
   const agendado = EVENTO === 'schedule'
-  const ultimoBom = agendado ? ultimoDeployBom(GITHUB_REPOSITORY, WORKFLOW) : null
+  const ultimoBom = agendado ? ultimoDeployBom(GITHUB_REPOSITORY, WORKFLOW, GITHUB_RUN_ID) : null
   const ultimoBomHomologacao =
     agendado && exigeHomologacao && homologacaoConfigurada
-      ? ultimoDeployBom(GITHUB_REPOSITORY, 'deploy_homologacao.yml')
+      ? ultimoDeployBom(GITHUB_REPOSITORY, 'deploy_homologacao.yml', GITHUB_RUN_ID)
       : null
   const decisao = publica({
     evento: EVENTO,
