@@ -26,7 +26,7 @@ pasta só versiona o que está no ar.
 | ambiente | como |
 | --- | --- |
 | produção | **não muda**: o `sync_deploy.yml` continua publicando só o Hosting (`--only hosting`). A function em produção segue a que já está no ar |
-| homologação | `deploy_homologacao.yml` publica Hosting **e** function. Ela roda com a SA padrão do projeto de homologação, que só tem dado sintético. Trocar a SA pede mexer no `index.js`, o que fica para a #99 do backend |
+| homologação | `deploy_homologacao.yml` publica a function pelo `gcloud functions deploy --gen2`, na mesma forma da de produção, e depois o Hosting pelo `firebase deploy --only hosting`. O `firebase deploy` não serve para a function: ele lê a API v1 do `index.js` e publicaria uma de 1ª geração. Ela roda como `servegame@`, que só lê o bucket (#99), sem mexer no `index.js` |
 
 Publicar esta pasta em produção, por exemplo trocando o `sync_deploy.yml` para
 `--only hosting,functions`, é decisão do Matheus. Antes, confira que o hash do
