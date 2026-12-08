@@ -167,7 +167,7 @@ src/
     admin/             plano de controle do estudo
     teacher/           área de criação
   theme/               tokens + muiTheme + ThemeContext (claro/escuro)
-  utils/contentOptions catálogo disciplina→subárea e allowlist por escola
+  utils/contentOptions catálogo disciplina→subárea e oferta da escola
   constants/schools    fonte única das escolas e séries
 ```
 
@@ -383,7 +383,7 @@ Coberto hoje:
 - `api/wordChallengesGameBridge.test.js` — coerção dos parâmetros de jogo
   (`session_number` `'0'` e texto → `undefined`, nunca `0`).
 - `utils/contentOptions.test.js` — catálogo disciplina→subárea das duas fontes,
-  deduplicação, ordenação pt-BR, allowlist por escola, e a **lacuna do acento**
+  deduplicação, ordenação pt-BR, oferta da escola, e a **lacuna do acento**
   fixada de propósito (ver abaixo).
 - `pages/admin/confirmationPhrase.test.js` — a frase de confirmação da ativação.
 
@@ -433,10 +433,13 @@ proteção: `pages/admin/AdaptacaoTab.jsx` (618 linhas),
   O backend compara as grafias do mesmo jeito (adapt2learn#163): **mudar a chave de um lado sem
   o outro esconde questões do aluno**, porque o valor escolhido aqui é o que
   o backend filtra.
-- **A allowlist de subáreas por escola está vazia hoje**
-  (`SCHOOL_SUBAREA_ALLOWLIST` em `utils/contentOptions.js`): nenhuma escola
-  está restrita. Era restrição temporária de estudo. Se um estudo precisar
-  travar de novo, é lá.
+- **O que o aluno pode escolher vem da oferta da escola** (adapt2learn#291):
+  `GET /escola/oferta` (`api/ofertaDaEscolaApi.js`), com `null` = tudo em
+  cada tipo. A lista fixa por escola que havia aqui saiu. Jogos e documentos
+  já chegam filtrados do backend; o banco de palavras não, e por isso o
+  `GameSelect` corta o catálogo inteiro com `opcoesDaOferta`. Sem a rota
+  (backend antigo, 404 ou 5xx), a tela segue **sem restrição**, nunca com
+  lista vazia.
 - **`PersonalizationPanel.jsx` tem valores do piloto fixos no estado inicial**
   (`subarea: 'Geometria Plana'`, `activeSince: '2026-01-01'`). São defaults de
   formulário, não configuração do sistema — a config real vem de
