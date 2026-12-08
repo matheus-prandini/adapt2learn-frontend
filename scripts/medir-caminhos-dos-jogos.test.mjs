@@ -6,8 +6,10 @@ import { spawnSync } from 'node:child_process'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
+  classificarBinario,
   classificarTexto,
   compressaoDe,
+  ehBinario,
   ehTexto,
   medirJogo,
   medirTodos,
@@ -168,6 +170,58 @@ describe('medirJogo e veredito', () => {
   })
 })
 
+describe('binários (.data/.wasm): onde moram as strings do código do jogo', () => {
+  // Strings como o IL2CPP as deixa: ASCII cercado de bytes não imprimíveis, sem aspas.
+  const bin = (...partes) =>
+    Buffer.concat(partes.flatMap(p => [Buffer.from([0, 7]), Buffer.from(p, 'latin1')]))
+
+  it('caminho absoluto do bundle dentro do binário é quebra; /api/ é neutro', () => {
+    const texto = bin('/games/jogoE/StreamingAssets/fase1.json', '/api/igplato/answer').toString(
+      'latin1'
+    )
+    expect(classificarBinario(texto)).toEqual([
+      { tipo: 'quebra', trecho: '/games/jogoE/StreamingAssets/fase1.json' },
+      { tipo: 'neutro', trecho: '/api/igplato/answer' },
+    ])
+  })
+
+  it('URL com domínio apontando para /games/ é quebra, no binário e no texto', () => {
+    const url = 'https://exemplo.web.app/games/jogoE/Build/x.data'
+    expect(classificarBinario(bin(url).toString('latin1'))).toContainEqual({
+      tipo: 'quebra',
+      trecho: url,
+    })
+    expect(classificarTexto(`"${url}"`)).toContainEqual({ tipo: 'quebra', trecho: url })
+  })
+
+  it('caminho de máquina de build e /api/games não contam como quebra', () => {
+    const texto = bin('/home/ci/Build/Library/x.cs', 'C:/proj/Build/y', '/api/games/abc').toString(
+      'latin1'
+    )
+    expect(classificarBinario(texto)).toEqual([{ tipo: 'neutro', trecho: '/api/games/abc' }])
+  })
+
+  it('medirJogo lê .data e .wasm (inclusive .br/.gz) e conta à parte', () => {
+    const raiz = pastaTemp()
+    const p = jogo(raiz, 'jogoE', {
+      'index.html': INDEX_RELATIVO,
+      'Build/jogo.data.br': brotliCompressSync(bin('/api/word-challenges/next')),
+      'Build/jogo.wasm.gz': gzipSync(bin('/StreamingAssets/cfg.json')),
+    })
+    const medida = medirJogo(p)
+    expect(medida.lidos).toBe(1)
+    expect(medida.binarios).toBe(2)
+    expect(medida.achados).toContainEqual({
+      arquivo: join('Build', 'jogo.wasm.gz'),
+      tipo: 'quebra',
+      trecho: '/StreamingAssets/cfg.json',
+    })
+    expect(veredito(medida)).toBe('quebra')
+    expect(ehBinario('Build/jogo.data')).toBe(true)
+    expect(ehBinario('index.html')).toBe(false)
+  })
+})
+
 describe('medirTodos e relatorio', () => {
   it('um veredito por jogo, em ordem, e o resumo conta cada um', () => {
     const raiz = pastaTemp()
@@ -180,8 +234,8 @@ describe('medirTodos e relatorio', () => {
       ['jogoB', 'quebra'],
     ])
     const texto = relatorio(resultados)
-    expect(texto).toContain('| jogoA | relativo | 1 | 0 | 0 | 1 |')
-    expect(texto).toContain('| jogoB | quebra | 1 | 1 | 0 | 0 |')
+    expect(texto).toContain('| jogoA | relativo | 1 | 1 | 0 | 0 | 1 |')
+    expect(texto).toContain('| jogoB | quebra | 1 | 0 | 1 | 0 | 0 |')
     expect(texto).toContain('- quebra: `/games/jogoB/Build` em `index.html`')
     expect(texto).toContain('Jogos: 2. quebra: 1. conferir: 0. relativo: 1. sem-texto: 0.')
     expect(texto).not.toContain('### jogoA')
