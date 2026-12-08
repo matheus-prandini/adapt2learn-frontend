@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+    "/api/aluno/meta-semanal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * O progresso do próprio aluno na meta semanal da escola
+         * @description Só a conta de aluno, só o próprio uid (do token), sem parâmetro nenhum.
+         *
+         *     Meta desligada não lê evento nenhum.
+         */
+        get: operations["meu_progresso_api_aluno_meta_semanal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/classes": {
         parameters: {
             query?: never;
@@ -184,6 +206,41 @@ export interface paths {
          *     baseado no doc_id e no payload.data.id.
          */
         delete: operations["delete_document_example_api_documents__doc_id__examples__question_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/escola/jogos/{game_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** A escola do token escolhe a versão publicada e se o jogo fica ativo */
+        put: operations["escolher_versao_do_jogo_api_escola_jogos__game_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/escola/meta-semanal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A meta semanal de prática da escola do token */
+        get: operations["ler_meta_semanal_api_escola_meta_semanal_get"];
+        /** O school_admin liga, muda ou desliga a meta semanal da própria escola */
+        put: operations["gravar_meta_semanal_api_escola_meta_semanal_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1384,6 +1441,7 @@ export interface components {
             habilidades: components["schemas"]["AcertoNaHabilidade"][];
             /** Jogou Na Janela */
             jogou_na_janela: boolean;
+            meta_semanal?: components["schemas"]["ProgressoDaMeta"] | null;
             /** Nome */
             nome?: string | null;
             /** Tempo Respondendo Ms */
@@ -1737,6 +1795,8 @@ export interface components {
             estudo_id?: string | null;
             /** Id */
             id: string;
+            /** Meta Semanal Minutos */
+            meta_semanal_minutos?: number | null;
             /** Nome */
             nome: string;
             /** Oferta */
@@ -1755,6 +1815,19 @@ export interface components {
             id: string;
             /** Nome */
             nome: string;
+        };
+        /**
+         * EscolhaDeJogoDaEscola
+         * @description O que a escola escolhe para um jogo.
+         *
+         *     ``versao`` ``null`` devolve o jogo à versão padrão da plataforma. As duas
+         *     chaves são obrigatórias: é um ``PUT``, que substitui a escolha inteira.
+         */
+        EscolhaDeJogoDaEscola: {
+            /** Ativo */
+            ativo: boolean;
+            /** Versao */
+            versao: string | null;
         };
         /** EvaluateReportResponse */
         EvaluateReportResponse: {
@@ -2207,6 +2280,20 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * JogoDaEscola
+         * @description A escolha gravada e o caminho que a escola passa a abrir.
+         */
+        JogoDaEscola: {
+            /** Ativo */
+            ativo: boolean;
+            /** Caminho */
+            caminho?: string | null;
+            /** Game Id */
+            game_id: string;
+            /** Versao */
+            versao?: string | null;
+        };
         /** JogoMaisJogado */
         JogoMaisJogado: {
             /** Events */
@@ -2326,6 +2413,18 @@ export interface components {
             role: string;
         };
         /**
+         * MetaSemanal
+         * @description A meta da escola do token. ``minutos`` nulo é desligada.
+         */
+        MetaSemanal: {
+            /**
+             * Minutos
+             * @description Minutos de prática por aluno por semana; null desliga.
+             * @example 60
+             */
+            minutos?: number | null;
+        };
+        /**
          * MetricasGerais
          * @description `GET /metrics/overview`. Já declarava `Dict[str, Any]`: serializa pelo pydantic.
          *
@@ -2344,6 +2443,27 @@ export interface components {
             users_activity: components["schemas"]["AtividadeDosUsuarios"];
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * MeuProgresso
+         * @description O progresso do próprio aluno na semana. Com a meta desligada, só ``meta_minutos: null``.
+         */
+        MeuProgresso: {
+            /** Atingiu */
+            atingiu?: boolean | null;
+            /**
+             * Leitura Cortada
+             * @default false
+             */
+            leitura_cortada?: boolean;
+            /** Meta Minutos */
+            meta_minutos?: number | null;
+            /** Minutos Praticados */
+            minutos_praticados?: number | null;
+            /** Semana Desde */
+            semana_desde?: string | null;
+            /** Tentativas Sem Tempo */
+            tentativas_sem_tempo?: number | null;
         };
         /**
          * MudancaDeBraco
@@ -2449,10 +2569,14 @@ export interface components {
             jogaram: number;
             /** Leitura Cortada */
             leitura_cortada: boolean;
+            /** Meta Semanal Minutos */
+            meta_semanal_minutos?: number | null;
             /** Nao Jogaram */
             nao_jogaram: number;
             /** Nome */
             nome: string;
+            /** Semana Desde */
+            semana_desde?: string | null;
         };
         /**
          * ParticipanteDoEstudo
@@ -2518,6 +2642,20 @@ export interface components {
              * @example 048213
              */
             codigo: string;
+        };
+        /**
+         * PedidoDeMeta
+         * @description O pedido de ``PUT``: ``minutos`` é obrigatório (``null`` para desligar).
+         *
+         *     Estrito: ``"60"`` e ``true`` não viram número.
+         */
+        PedidoDeMeta: {
+            /**
+             * Minutos
+             * @description Minutos de prática por aluno por semana; null desliga.
+             * @example 60
+             */
+            minutos: number | null;
         };
         /**
          * PerfilCriado
@@ -2692,6 +2830,23 @@ export interface components {
             school_id?: string | null;
             /** Uid */
             uid: string;
+        };
+        /**
+         * ProgressoDaMeta
+         * @description Progresso de um aluno na meta semanal da escola (#151).
+         *
+         *     Mesma régua do painel: tempo respondendo, em minutos inteiros para baixo,
+         *     desde segunda-feira 00h de Brasília. Tentativa sem tempo medido não soma.
+         */
+        ProgressoDaMeta: {
+            /** Atingiu */
+            atingiu: boolean;
+            /** Meta Minutos */
+            meta_minutos: number;
+            /** Minutos Praticados */
+            minutos_praticados: number;
+            /** Tentativas Sem Tempo */
+            tentativas_sem_tempo: number;
         };
         /**
          * QuestionarioSalvo
@@ -3557,6 +3712,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    meu_progresso_api_aluno_meta_semanal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeuProgresso"];
+                };
+            };
+        };
+    };
     listar_turmas_api_classes_get: {
         parameters: {
             query?: {
@@ -3857,6 +4032,94 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    escolher_versao_do_jogo_api_escola_jogos__game_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EscolhaDeJogoDaEscola"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JogoDaEscola"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ler_meta_semanal_api_escola_meta_semanal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaSemanal"];
+                };
+            };
+        };
+    };
+    gravar_meta_semanal_api_escola_meta_semanal_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeMeta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaSemanal"];
+                };
             };
             /** @description Validation Error */
             422: {
