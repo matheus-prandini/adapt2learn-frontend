@@ -1,6 +1,6 @@
 // src/pages/Warmup.js
 import React, { useState, useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router'
 import { LuBookOpen, LuCheck, LuSkipForward, LuLightbulb } from 'react-icons/lu'
 import { toast } from 'react-toastify'
 import { AppShell, Card, Button, Alert, Loader, PageHead, Badge } from '../components/ui'

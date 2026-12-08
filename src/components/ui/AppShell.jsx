@@ -1,5 +1,5 @@
 import React from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { LuArrowLeft } from 'react-icons/lu'
 import Logo from './Logo'
 import ThemeToggle from './ThemeToggle'

@@ -3153,6 +3153,60 @@
         "title": "NovaTurma",
         "type": "object"
       },
+      "OfertaDaEscola": {
+        "additionalProperties": false,
+        "properties": {
+          "disciplinas": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disciplinas"
+          },
+          "jogos": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jogos"
+          },
+          "restrita": {
+            "default": false,
+            "title": "Restrita",
+            "type": "boolean"
+          },
+          "subareas": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subareas"
+          }
+        },
+        "title": "OfertaDaEscola",
+        "type": "object"
+      },
       "Operation": {
         "properties": {
           "condition": {
@@ -6502,6 +6556,29 @@
           }
         ],
         "summary": "O school_admin liga, muda ou desliga a meta semanal da própria escola"
+      }
+    },
+    "/api/escola/oferta": {
+      "get": {
+        "operationId": "oferta_da_escola_do_token_api_escola_oferta_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfertaDaEscola"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O que a escola do token oferece aos alunos: jogos, disciplinas e subáreas"
       }
     },
     "/api/evaluate_responses": {

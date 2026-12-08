@@ -93,13 +93,14 @@ Matheus. Uma thread na nuvem tem só este repositório.
 | **Pesquisa** _(antecipada)_ | `adapt2learn`, camada de pesquisa | critério de aceite é resultado de estudo, não CI verde                                                                            |
 
 **Issue nova entra com `triagem`, e bug não espera o Matheus.** A cada rodada
-de revisão de PRs (30 min), o QA revê as issues com `triagem` dos dois
-repositórios: plausível vira `pronto-para-implementar`; bug ou lacuna sem
-gatilho da faixa 3 da ADR 0005 do backend vai direto para a fila; o que bate
-gatilho vira `escala-matheus`; vaga fica em `triagem` com comentário. Ninguém
-libera a issue que abriu: a do QA é liberada pelo coordenador ou pelo Matheus.
-Achado de segurança deste repositório, que é público, continua indo como issue
-no backend. (#154 do backend e Matheus, 08/12/2026)
+de revisão de PRs (30 min), o QA varre **toda issue aberta sem
+`pronto-para-implementar`** dos dois repositórios, e não só as com `triagem`:
+plausível e sem gatilho da faixa 3 da ADR 0005 do backend vai para
+`pronto-para-implementar`; o que bate gatilho vira `escala-matheus` e o QA
+avisa o coordenador na hora, que leva ao Matheus; vaga fica com comentário.
+Ninguém libera a issue que abriu: a do QA é liberada pelo coordenador ou pelo
+Matheus. Achado de segurança deste repositório, que é público, continua indo
+como issue no backend. (#154 do backend; Matheus, 08/12/2026, 13h44 BRT)
 
 **Leia [`docs/TIME_NO_PROJETO.md`](docs/TIME_NO_PROJETO.md) antes de entregar
 qualquer coisa** — é lá que estão os dois tipos de mudança (só-teste vira PR e o
@@ -166,7 +167,7 @@ src/
     admin/             plano de controle do estudo
     teacher/           área de criação
   theme/               tokens + muiTheme + ThemeContext (claro/escuro)
-  utils/contentOptions catálogo disciplina→subárea e allowlist por escola
+  utils/contentOptions catálogo disciplina→subárea e oferta da escola
   constants/schools    fonte única das escolas e séries
 ```
 
@@ -382,7 +383,7 @@ Coberto hoje:
 - `api/wordChallengesGameBridge.test.js` — coerção dos parâmetros de jogo
   (`session_number` `'0'` e texto → `undefined`, nunca `0`).
 - `utils/contentOptions.test.js` — catálogo disciplina→subárea das duas fontes,
-  deduplicação, ordenação pt-BR, allowlist por escola, e a **lacuna do acento**
+  deduplicação, ordenação pt-BR, oferta da escola, e a **lacuna do acento**
   fixada de propósito (ver abaixo).
 - `pages/admin/confirmationPhrase.test.js` — a frase de confirmação da ativação.
 
@@ -432,10 +433,13 @@ proteção: `pages/admin/AdaptacaoTab.jsx` (618 linhas),
   O backend compara as grafias do mesmo jeito (adapt2learn#163): **mudar a chave de um lado sem
   o outro esconde questões do aluno**, porque o valor escolhido aqui é o que
   o backend filtra.
-- **A allowlist de subáreas por escola está vazia hoje**
-  (`SCHOOL_SUBAREA_ALLOWLIST` em `utils/contentOptions.js`): nenhuma escola
-  está restrita. Era restrição temporária de estudo. Se um estudo precisar
-  travar de novo, é lá.
+- **O que o aluno pode escolher vem da oferta da escola** (adapt2learn#291):
+  `GET /escola/oferta` (`api/ofertaDaEscolaApi.js`), com `null` = tudo em
+  cada tipo. A lista fixa por escola que havia aqui saiu. Jogos e documentos
+  já chegam filtrados do backend; o banco de palavras não, e por isso o
+  `GameSelect` corta o catálogo inteiro com `opcoesDaOferta`. Sem a rota
+  (backend antigo, 404 ou 5xx), a tela segue **sem restrição**, nunca com
+  lista vazia.
 - **`PersonalizationPanel.jsx` tem valores do piloto fixos no estado inicial**
   (`subarea: 'Geometria Plana'`, `activeSince: '2026-01-01'`). São defaults de
   formulário, não configuração do sistema — a config real vem de
