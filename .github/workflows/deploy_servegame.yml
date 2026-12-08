@@ -1,0 +1,117 @@
+# Publica a function serveGame em PRODUÇÃO, já com a conta servegame@
+# (backend #185, continuação da #99).
+#
+# Só manual (Run workflow): a serveGame não muda a cada merge. Ela atende
+# /games/** quando o arquivo não é estático do build, então os jogos em
+# public/games/ seguem servidos pelo Hosting mesmo se este deploy falhar.
+#
+# Mesma forma da que está no ar (2ª geração, nodejs22, us-central1, 256 MiB),
+# pelo mesmo caminho da homologação (deploy_homologacao.yml), mas:
+# - roda como servegame@, que só lê o bucket, e não como a SA do Compute
+#   (roles/editor no projeto);
+# - não passa --allow-unauthenticated nem --set-env-vars: a function já existe,
+#   e o invoker público e as variáveis dela ficam como estão;
+# - confere o hash do index.js antes, porque o README de functions/ é a prova
+#   de que o código versionado é o que está no ar.
+#
+# Permissões da SA de deploy: scripts/servegame-deploy-pelo-ci.sh, no backend.
+name: Deploy serveGame (produção)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-servegame-producao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: vars.GCP_WIF_PROVIDER != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROJECT_ID: adapt2learn-api
+      REGIAO: us-central1
+      HASH_DO_AR: 6e8b9a12edfb21cdbffd75e5dcf7dfc7b8bcedba77010c6779e78af8076b0a73
+      SITE: https://adapt2learn-api.web.app
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: O index.js é o mesmo que está no ar
+        run: |
+          echo "${HASH_DO_AR}  functions/index.js" | sha256sum -c -
+
+      - name: Authenticate to GCP (WIF)
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: adapt2learn-api
+
+      # A revisão de antes vai para o resumo, com o comando que volta o tráfego
+      # para ela.
+      - name: Revisão no ar antes do deploy
+        id: antes
+        run: |
+          rev="$(gcloud run services describe servegame --project "$PROJECT_ID" --region "$REGIAO" \
+            --format='value(status.latestReadyRevisionName)')"
+          conta="$(gcloud functions describe serveGame --gen2 --project "$PROJECT_ID" --region "$REGIAO" \
+            --format='value(serviceConfig.serviceAccountEmail)')"
+          echo "revisao=${rev}" >> "$GITHUB_OUTPUT"
+          echo "Antes: revisão ${rev}, conta ${conta:-padrão do Compute}"
+
+      - name: Deploy serveGame (produção, como servegame@)
+        run: |
+          gcloud functions deploy serveGame \
+            --project "$PROJECT_ID" --region "$REGIAO" --gen2 \
+            --runtime nodejs22 --memory 256Mi \
+            --source functions --entry-point serveGame --trigger-http \
+            --service-account "servegame@${PROJECT_ID}.iam.gserviceaccount.com" \
+            --quiet
+
+      - name: Conferir a conta
+        run: |
+          conta="$(gcloud functions describe serveGame --gen2 --project "$PROJECT_ID" --region "$REGIAO" \
+            --format='value(serviceConfig.serviceAccountEmail)')"
+          echo "Conta agora: ${conta}"
+          [ "$conta" = "servegame@${PROJECT_ID}.iam.gserviceaccount.com" ]
+
+      # Um caminho que não existe no build nem no bucket passa pelo Hosting, cai
+      # na function, que consulta o bucket e responde 404 "Not found". Se a
+      # conta nova não lesse o bucket, a resposta seria 500.
+      - name: Smoke pelo site
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code="$(curl -s -o corpo.txt -w '%{http_code}' "${SITE}/games/__smoke-servegame__/nao-existe.txt")"
+            if [ "$code" = "404" ] && grep -qx 'Not found' corpo.txt; then
+              echo "serveGame respondeu 404 Not found pela conta nova"
+              exit 0
+            fi
+            echo "tentativa ${i}: HTTP ${code}"
+            sleep 10
+          done
+          echo "::error::serveGame não respondeu como esperado."
+          exit 1
+
+      - name: Como voltar
+        if: always()
+        run: |
+          {
+            echo "### serveGame (produção)"
+            echo "Revisão antes do deploy: \`${{ steps.antes.outputs.revisao }}\`"
+            echo
+            echo "Para voltar o tráfego para ela:"
+            echo
+            echo "\`\`\`"
+            echo "gcloud run services update-traffic servegame --project ${PROJECT_ID} --region ${REGIAO} --to-revisions ${{ steps.antes.outputs.revisao }}=100"
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"

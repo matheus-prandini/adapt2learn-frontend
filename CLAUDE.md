@@ -318,6 +318,9 @@ passe.
   `serveGame` de `functions/`. Entra por Workload Identity e é pulado
   enquanto `vars.STAGING_WIF_PROVIDER` não existir.
   Preparação e variables: `docs/HOMOLOGACAO.md` do backend.
+- `.github/workflows/deploy_servegame.yml` — publica a function `serveGame`
+  de **produção** como `servegame@` (só manual; confere o hash do
+  `functions/index.js`). Backend #185.
 - `.github/workflows/deploy_game.yml` — publica a versão de **um** jogo
   (`workflow_dispatch`, recebe `game_id` e `version`).
 
