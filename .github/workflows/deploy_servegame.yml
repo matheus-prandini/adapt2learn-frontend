@@ -9,6 +9,8 @@
 # pelo mesmo caminho da homologação (deploy_homologacao.yml), mas:
 # - roda como servegame@, que só lê o bucket, e não como a SA do Compute
 #   (roles/editor no projeto);
+# - o build roda como servegame-build@ (log, código-fonte e imagem), e não
+#   como a conta padrão do Cloud Build, que neste projeto é a SA do Compute;
 # - não passa --allow-unauthenticated nem --set-env-vars: a function já existe,
 #   e o invoker público e as variáveis dela ficam como estão;
 # - confere o hash do index.js antes, porque o README de functions/ é a prova
@@ -76,6 +78,7 @@ jobs:
             --runtime nodejs22 --memory 256Mi \
             --source functions --entry-point serveGame --trigger-http \
             --service-account "servegame@${PROJECT_ID}.iam.gserviceaccount.com" \
+            --build-service-account "projects/${PROJECT_ID}/serviceAccounts/servegame-build@${PROJECT_ID}.iam.gserviceaccount.com" \
             --quiet
 
       - name: Conferir a conta
