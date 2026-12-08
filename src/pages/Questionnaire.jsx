@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { LuMessageSquareHeart, LuSend, LuPartyPopper, LuArrowLeft } from 'react-icons/lu'
 import { AppShell, Card, Button, Alert, PageHead } from '../components/ui'
 import { apiJson, jsonBody } from '../api/httpClient'
+import { numeroDaSessao } from '../utils/numeroDaSessao'
 
 const QUESTIONS = [
   {
@@ -28,12 +29,20 @@ export default function Questionnaire() {
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
-  const sessionNumber = new URLSearchParams(search).get('session_number') || ''
+  // null quando a URL não traz uma sessão válida: sem sessão, o feedback não tem
+  // a que se ligar, e antes era gravado na sessão 0 (#88).
+  const sessao = numeroDaSessao(new URLSearchParams(search).get('session_number'))
+  const SEM_SESSAO =
+    'Não identificamos a sua sessão. Abra o questionário pelo fim do jogo para poder enviar.'
 
   const handleChange = (qid, value) => setAnswers(prev => ({ ...prev, [qid]: value }))
 
   const handleSubmit = async e => {
     e.preventDefault()
+    if (sessao === null) {
+      setError(SEM_SESSAO)
+      return
+    }
     setError('')
     setSending(true)
     try {
@@ -42,7 +51,7 @@ export default function Questionnaire() {
         {
           method: 'POST',
           ...jsonBody({
-            session_number: Number(sessionNumber),
+            session_number: sessao,
             feedback: QUESTIONS.map(q => ({
               question_id: q.id,
               question_text: q.text,
@@ -103,9 +112,9 @@ export default function Questionnaire() {
         subtitle="São três perguntas rápidas — leva menos de um minuto."
       />
 
-      {error && (
+      {(error || sessao === null) && (
         <Alert tone="error" style={{ marginBottom: 18 }}>
-          {error}
+          {error || SEM_SESSAO}
         </Alert>
       )}
 
@@ -173,7 +182,13 @@ export default function Questionnaire() {
           />
         </Card>
 
-        <Button type="submit" size="lg" icon={<LuSend size={17} />} loading={sending}>
+        <Button
+          type="submit"
+          size="lg"
+          icon={<LuSend size={17} />}
+          loading={sending}
+          disabled={sessao === null}
+        >
           {sending ? 'Enviando…' : 'Enviar feedback'}
         </Button>
       </form>

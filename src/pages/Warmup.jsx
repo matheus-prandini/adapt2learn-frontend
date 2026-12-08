@@ -7,6 +7,7 @@ import { AppShell, Card, Button, Alert, Loader, PageHead, Badge } from '../compo
 import { useProfile } from '../auth/ProfileContext'
 import { apiJson, jsonBody } from '../api/httpClient'
 import { urlDoJogo } from '../utils/urlDoJogo'
+import { numeroDaSessao } from '../utils/numeroDaSessao'
 
 export default function Warmup() {
   const { profile } = useProfile()
@@ -23,6 +24,9 @@ export default function Warmup() {
   const sessionNumber = params.get('session_number') || ''
   const gameId = params.get('game_id') || ''
   const gamePath = params.get('game_path') || ''
+  // null quando a URL não traz uma sessão válida: o aquecimento não é gravado
+  // numa sessão que não existe (#88). Jogar continua possível pelo botão de pular.
+  const sessao = numeroDaSessao(sessionNumber)
 
   // Redireciona para o jogo (bundle externo — navegação completa, não SPA)
   const redirectToGame = () => {
@@ -44,6 +48,11 @@ export default function Warmup() {
 
   useEffect(() => {
     let cancelled = false
+    if (sessao === null) {
+      setError('Não identificamos a sua sessão, então o aquecimento não pode ser salvo.')
+      setLoading(false)
+      return undefined
+    }
     ;(async () => {
       try {
         const qs = new URLSearchParams({ discipline, subarea, session_number: sessionNumber })
@@ -63,12 +72,12 @@ export default function Warmup() {
     return () => {
       cancelled = true
     }
-  }, [discipline, subarea, sessionNumber])
+  }, [discipline, subarea, sessionNumber, sessao])
 
   if (loading) return <Loader label="Preparando seu aquecimento…" />
 
   const onFinish = async () => {
-    if (!example || !profile) return
+    if (!example || !profile || sessao === null) return
     setSaving(true)
     try {
       await apiJson(
@@ -78,7 +87,7 @@ export default function Warmup() {
           ...jsonBody([
             {
               example_id: example.example_id,
-              session_number: Number(sessionNumber),
+              session_number: sessao,
               messages: [
                 { role: 'system', content: '' },
                 { role: 'user', content: example.question },
