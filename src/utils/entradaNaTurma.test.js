@@ -34,6 +34,11 @@ describe('mensagemDaEntrada', () => {
     )
     expect(mensagemDaEntrada({ status: 422 })).toBe(mensagemDaEntrada({ status: 404 }))
   })
+  it('troca de escola recusada (adapt2learn#305): não manda tentar de novo', () => {
+    const frase = mensagemDaEntrada({ status: 409 })
+    expect(frase).toBe('Para trocar de escola, fale com a coordenação.')
+    expect(frase).not.toMatch(/tente de novo/i)
+  })
   it('limite de tentativas', () => {
     expect(mensagemDaEntrada({ status: 429 })).toBe(
       'Muitas tentativas. Espere um pouco e tente de novo.'
@@ -50,7 +55,7 @@ describe('mensagemDaEntrada', () => {
     }
   )
   it('nenhuma mensagem passa de 60 caracteres (leitura curta)', () => {
-    for (const status of [401, 403, 404, 429, 500]) {
+    for (const status of [401, 403, 404, 409, 429, 500]) {
       expect(mensagemDaEntrada({ status }).length).toBeLessThanOrEqual(60)
     }
   })

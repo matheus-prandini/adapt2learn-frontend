@@ -26,6 +26,11 @@ export function mensagemDaEntrada(erro) {
     case 404:
     case 422:
       return 'Código não encontrado. Confira com o professor.'
+    case 409:
+      // adapt2learn#305: quem está em escola com estudo, ou matriculado num
+      // estudo, não troca de escola por código. Tentar de novo não resolve, e
+      // a resposta não diz nada da turma de destino.
+      return 'Para trocar de escola, fale com a coordenação.'
     case 429:
       return 'Muitas tentativas. Espere um pouco e tente de novo.'
     case 403:
