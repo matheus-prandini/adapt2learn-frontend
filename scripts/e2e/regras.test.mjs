@@ -5,6 +5,7 @@ import {
   alternativasNoJson,
   jogoParaOFluxo,
   problemasDaUrlDoJogo,
+  motivoDoLoginQueFalhou,
 } from './regras.mjs'
 
 const BASE = 'https://homologacao.exemplo.org'
@@ -116,5 +117,40 @@ describe('jogoParaOFluxo', () => {
   test('lista torta: null', () => {
     expect(jogoParaOFluxo(null)).toBeNull()
     expect(jogoParaOFluxo([{ id: 'x' }])).toBeNull()
+  })
+})
+
+describe('motivoDoLoginQueFalhou (front #110)', () => {
+  // Valores sintéticos.
+  const CONTA = { email: 'aluno1.sintetico@homologacao.example.com', senha: 'Senha-Sintetica-123' }
+
+  test('papel e texto do alerta', () => {
+    expect(motivoDoLoginQueFalhou('aluno', 'E-mail ou senha incorretos.', CONTA)).toBe(
+      'login de aluno falhou: E-mail ou senha incorretos.'
+    )
+    expect(motivoDoLoginQueFalhou('professor', '  Muitas   tentativas.\n Tente depois. ')).toBe(
+      'login de professor falhou: Muitas tentativas. Tente depois.'
+    )
+  })
+  test('nunca repete o e-mail nem a senha da conta, nem nada com cara de e-mail', () => {
+    const m = motivoDoLoginQueFalhou(
+      'aluno',
+      `Conta ${CONTA.email} com senha ${CONTA.senha}; outra@exemplo.org também`,
+      CONTA
+    )
+    expect(m).not.toContain(CONTA.email)
+    expect(m).not.toContain(CONTA.senha)
+    expect(m).not.toContain('outra@exemplo.org')
+    expect(m).not.toMatch(/@/)
+  })
+  test('papel fora da lista vira "conta"; alerta vazio ou não texto é dito', () => {
+    expect(motivoDoLoginQueFalhou('admin', 'x')).toBe('login de conta falhou: x')
+    expect(motivoDoLoginQueFalhou('aluno', '   ')).toBe('login de aluno falhou: (alerta sem texto)')
+    expect(motivoDoLoginQueFalhou('aluno', null)).toBe('login de aluno falhou: (alerta sem texto)')
+  })
+  test('texto longo é cortado em 200 caracteres', () => {
+    const m = motivoDoLoginQueFalhou('aluno', 'a'.repeat(500))
+    expect(m.length).toBe('login de aluno falhou: '.length + 201)
+    expect(m.endsWith('…')).toBe(true)
   })
 })
