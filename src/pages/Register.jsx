@@ -16,6 +16,7 @@ import {
 import { AuthShell, Card, Button, Field, Alert, SegmentedControl } from '../components/ui'
 import { apiJson, jsonBody } from '../api/httpClient'
 import { logPlatformEvent } from '../api/events'
+import { mensagemDeErroDeAuth } from '../utils/erroDeAuth'
 import { useProfile } from '../auth/ProfileContext'
 import { SCHOOLS, GRADE_OPTIONS } from '../constants/schools'
 import { corpoDoCadastroPorEmail, perfilDoCadastro } from '../utils/corpoDoCadastro'
@@ -62,7 +63,7 @@ export default function Register() {
       refresh()
       navigate('/')
     } catch (err) {
-      setError(err.message)
+      setError(mensagemDeErroDeAuth(err))
     } finally {
       setLoading(false)
     }
@@ -96,7 +97,7 @@ export default function Register() {
       refresh()
       navigate('/')
     } catch (err) {
-      setError(err.message)
+      setError(mensagemDeErroDeAuth(err))
     } finally {
       setLoading(false)
     }
