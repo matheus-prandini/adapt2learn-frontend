@@ -5,9 +5,12 @@ import { apiJson, jsonBody } from '../api/httpClient'
 import { useDropzone } from 'react-dropzone'
 import { toast } from 'react-toastify'
 import { LuUpload, LuImage, LuFileArchive, LuGamepad2, LuPlus } from 'react-icons/lu'
-import { AppShell, Card, Button, Field, PageHead, Switch } from '../components/ui'
+import { Alert, AppShell, Card, Button, Field, Loader, PageHead, Switch } from '../components/ui'
+import { useAcessoAoCatalogo } from '../auth/useAcessoAoCatalogo'
 
 export default function NewGameForm() {
+  // Cadastrar jogo é só do platform_admin (adapt2learn#180).
+  const catalogo = useAcessoAoCatalogo()
   const [name, setName] = useState('')
   const [iconFile, setIconFile] = useState(null)
   const [gameFile, setGameFile] = useState(null)
@@ -129,6 +132,27 @@ export default function NewGameForm() {
       setLoading(false)
       setProgress(0)
     }
+  }
+
+  if (!catalogo.podeAlterar) {
+    return (
+      <AppShell width="md" back={-1}>
+        <PageHead
+          className="a2l-anim-in"
+          eyebrow={
+            <>
+              <LuGamepad2 size={13} /> Administração
+            </>
+          }
+          title="Novo jogo"
+        />
+        {catalogo.carregando ? (
+          <Loader label="Conferindo a permissão…" />
+        ) : (
+          <Alert tone="info">{catalogo.aviso}</Alert>
+        )}
+      </AppShell>
+    )
   }
 
   return (

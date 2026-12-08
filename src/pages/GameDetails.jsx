@@ -8,7 +8,17 @@ import axios from 'axios'
 import { useDropzone } from 'react-dropzone'
 import { toast } from 'react-toastify'
 import { LuPackage, LuUpload, LuPencil, LuCheck, LuX, LuImage } from 'react-icons/lu'
-import { AppShell, Card, Button, Badge, Loader, PageHead, ConfirmDialog } from '../components/ui'
+import {
+  Alert,
+  AppShell,
+  Card,
+  Button,
+  Badge,
+  Loader,
+  PageHead,
+  ConfirmDialog,
+} from '../components/ui'
+import { useAcessoAoCatalogo } from '../auth/useAcessoAoCatalogo'
 
 // Depois de um deploy, a tela espera a versão aparecer na lista e depois
 // ficar ativa. O workflow de deploy pode falhar: cada espera tem prazo.
@@ -19,6 +29,8 @@ const AVISO_PRAZO_DEPLOY =
 
 // Modal de confirmação para ativar versão
 export default function GameDetails() {
+  // Sem a marca platform_admin a tela é só leitura (adapt2learn#180).
+  const catalogo = useAcessoAoCatalogo()
   const { id: gameId } = useParams()
 
   // Estado principal
@@ -275,6 +287,12 @@ export default function GameDetails() {
         subtitle="Informações, histórico de versões e publicação de novos builds."
       />
 
+      {catalogo.aviso && (
+        <Alert tone="info" className="a2l-anim-in" style={{ marginBottom: 20 }}>
+          {catalogo.aviso}
+        </Alert>
+      )}
+
       {/* Informações do Jogo */}
       <Card hero className="a2l-anim-in a2l-delay-1" style={{ marginBottom: 20 }}>
         <h3 style={{ fontSize: 'var(--a2l-text-lg)', marginBottom: 18 }}>Informações do jogo</h3>
@@ -378,19 +396,21 @@ export default function GameDetails() {
                 </div>
               )}
 
-              <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
-                <Button
-                  onClick={isEditing ? handleSaveInfo : handleEditToggle}
-                  icon={isEditing ? <LuCheck size={16} /> : <LuPencil size={15} />}
-                >
-                  {isEditing ? 'Salvar' : 'Editar'}
-                </Button>
-                {isEditing && (
-                  <Button variant="secondary" icon={<LuX size={16} />} onClick={handleEditToggle}>
-                    Cancelar
+              {catalogo.podeAlterar && (
+                <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
+                  <Button
+                    onClick={isEditing ? handleSaveInfo : handleEditToggle}
+                    icon={isEditing ? <LuCheck size={16} /> : <LuPencil size={15} />}
+                  >
+                    {isEditing ? 'Salvar' : 'Editar'}
                   </Button>
-                )}
-              </div>
+                  {isEditing && (
+                    <Button variant="secondary" icon={<LuX size={16} />} onClick={handleEditToggle}>
+                      Cancelar
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -428,10 +448,12 @@ export default function GameDetails() {
                       <Badge tone="success" icon={<LuCheck size={12} />}>
                         Ativa
                       </Badge>
-                    ) : (
+                    ) : catalogo.podeAlterar ? (
                       <Button variant="soft" size="sm" onClick={() => confirmActivate(d.version)}>
                         Ativar
                       </Button>
+                    ) : (
+                      '–'
                     )}
                   </td>
                 </tr>
@@ -452,54 +474,56 @@ export default function GameDetails() {
       </Card>
 
       {/* Novo Deploy */}
-      <Card className="a2l-anim-in a2l-delay-3">
-        <h3 style={{ fontSize: 'var(--a2l-text-lg)', marginBottom: 16 }}>Novo deploy</h3>
+      {catalogo.podeAlterar && (
+        <Card className="a2l-anim-in a2l-delay-3">
+          <h3 style={{ fontSize: 'var(--a2l-text-lg)', marginBottom: 16 }}>Novo deploy</h3>
 
-        <div
-          {...getRootProps()}
-          className="a2l-dropzone"
-          data-active={isDragActive || undefined}
-          data-filled={file ? true : undefined}
-        >
-          <input {...getInputProps()} />
-          <LuUpload size={20} />
-          <span>
-            {file
-              ? `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`
-              : 'Arraste e solte seu .zip aqui, ou clique para selecionar'}
-          </span>
-        </div>
-
-        {uploadProgress > 0 && (
-          <div style={{ marginTop: 14 }}>
-            <div className="a2l-progress">
-              <div className="a2l-progress__bar" style={{ width: `${uploadProgress}%` }} />
-            </div>
-            <span className="a2l-hint" style={{ marginTop: 6, display: 'block' }}>
-              Enviando… {uploadProgress}%
+          <div
+            {...getRootProps()}
+            className="a2l-dropzone"
+            data-active={isDragActive || undefined}
+            data-filled={file ? true : undefined}
+          >
+            <input {...getInputProps()} />
+            <LuUpload size={20} />
+            <span>
+              {file
+                ? `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`
+                : 'Arraste e solte seu .zip aqui, ou clique para selecionar'}
             </span>
           </div>
-        )}
 
-        <textarea
-          className="a2l-input"
-          placeholder="Notas sobre esta versão"
-          disabled={loading}
-          value={notes}
-          onChange={e => setNotes(e.target.value)}
-          style={{ marginTop: 16 }}
-        />
+          {uploadProgress > 0 && (
+            <div style={{ marginTop: 14 }}>
+              <div className="a2l-progress">
+                <div className="a2l-progress__bar" style={{ width: `${uploadProgress}%` }} />
+              </div>
+              <span className="a2l-hint" style={{ marginTop: 6, display: 'block' }}>
+                Enviando… {uploadProgress}%
+              </span>
+            </div>
+          )}
 
-        <Button
-          onClick={handleDeploy}
-          loading={loading}
-          disabled={loading || !file}
-          icon={<LuUpload size={17} />}
-          style={{ marginTop: 16 }}
-        >
-          {loading ? 'Enviando…' : 'Fazer deploy'}
-        </Button>
-      </Card>
+          <textarea
+            className="a2l-input"
+            placeholder="Notas sobre esta versão"
+            disabled={loading}
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
+            style={{ marginTop: 16 }}
+          />
+
+          <Button
+            onClick={handleDeploy}
+            loading={loading}
+            disabled={loading || !file}
+            icon={<LuUpload size={17} />}
+            style={{ marginTop: 16 }}
+          >
+            {loading ? 'Enviando…' : 'Fazer deploy'}
+          </Button>
+        </Card>
+      )}
     </AppShell>
   )
 }

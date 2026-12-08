@@ -53,3 +53,25 @@ export function motivoValido(motivo) {
   const t = (motivo || '').trim()
   return t.length >= 3 && t.length <= 500
 }
+
+/**
+ * Sonda da marca `platform_admin`: `GET /papeis/pendentes` só abre para quem a
+ * tem. Usada pelas telas do catálogo de jogos (adapt2learn#180), porque o
+ * `/me` não devolve a marca. Se a guarda dessa rota mudar, a sonda muda junto.
+ *
+ * @returns {Promise<{ ok: true } | { erro: { status?: number, message?: string } }>}
+ */
+export function sondarMarcaDePlataforma() {
+  return apiJson('/papeis/pendentes', undefined, 'Não foi possível confirmar a permissão.').then(
+    () => ({ ok: true }),
+    e => {
+      const erro = /** @type {{ status?: unknown, message?: unknown }} */ (e ?? {})
+      return {
+        erro: {
+          status: typeof erro.status === 'number' ? erro.status : undefined,
+          message: typeof erro.message === 'string' ? erro.message : undefined,
+        },
+      }
+    }
+  )
+}
