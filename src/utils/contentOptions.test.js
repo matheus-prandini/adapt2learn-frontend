@@ -4,6 +4,8 @@ import {
   buildSubareaOptions,
   filterAllowedSubareas,
   getGameId,
+  grafiaDoCatalogo,
+  disciplinaEmTextoLivre,
   hasSubareaRestriction,
   normalizeContentKey,
   preferirGrafia,
@@ -228,5 +230,50 @@ describe('preferirGrafia', () => {
 
   it('cedilha conta como acento', () => {
     expect(preferirGrafia('Funcao', 'Função')).toBe('Função')
+  })
+})
+
+describe('grafiaDoCatalogo (disciplina digitada, #86)', () => {
+  const opcoes = ['Matemática', 'Língua Portuguesa']
+
+  it('devolve a grafia do catálogo quando a chave já existe', () => {
+    expect(grafiaDoCatalogo('matematica', opcoes)).toBe('Matemática')
+    expect(grafiaDoCatalogo('  LINGUA   portuguesa ', opcoes)).toBe('Língua Portuguesa')
+  })
+
+  it('disciplina nova sai com espaço limpo, sem mudar a grafia', () => {
+    expect(grafiaDoCatalogo('  Ciências   da Natureza ', opcoes)).toBe('Ciências da Natureza')
+  })
+
+  it('catálogo vazio (escola nova) aceita o texto digitado', () => {
+    expect(grafiaDoCatalogo('Matemática', [])).toBe('Matemática')
+    expect(grafiaDoCatalogo('Matemática')).toBe('Matemática')
+  })
+
+  it('vazio, só espaço ou não-texto vira string vazia', () => {
+    expect(grafiaDoCatalogo('', opcoes)).toBe('')
+    expect(grafiaDoCatalogo('   ', opcoes)).toBe('')
+    expect(grafiaDoCatalogo(undefined, opcoes)).toBe('')
+    expect(grafiaDoCatalogo(42, opcoes)).toBe('')
+  })
+
+  it('não junta disciplinas diferentes que só começam igual', () => {
+    expect(grafiaDoCatalogo('Matemática Financeira', opcoes)).toBe('Matemática Financeira')
+  })
+})
+
+describe('disciplinaEmTextoLivre (#86)', () => {
+  it('escola sem conteúdo abre o campo como texto', () => {
+    expect(disciplinaEmTextoLivre({ opcoes: [] })).toBe(true)
+  })
+
+  it('com catálogo, fica no select até o professor pedir nova', () => {
+    expect(disciplinaEmTextoLivre({ opcoes: ['Matemática'] })).toBe(false)
+    expect(disciplinaEmTextoLivre({ opcoes: ['Matemática'], pediuNova: true })).toBe(true)
+  })
+
+  it('carregando, fica no select (desabilitado), sem piscar o campo de texto', () => {
+    expect(disciplinaEmTextoLivre({ opcoes: [], carregando: true })).toBe(false)
+    expect(disciplinaEmTextoLivre({ opcoes: [], carregando: true, pediuNova: true })).toBe(false)
   })
 })

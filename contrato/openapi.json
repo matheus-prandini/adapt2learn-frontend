@@ -217,6 +217,16 @@
             "title": "Jogou Na Janela",
             "type": "boolean"
           },
+          "meta_semanal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgressoDaMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "nome": {
             "anyOf": [
               {
@@ -1100,6 +1110,17 @@
             "title": "Id",
             "type": "string"
           },
+          "meta_semanal_minutos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta Semanal Minutos"
+          },
           "nome": {
             "title": "Nome",
             "type": "string"
@@ -1149,6 +1170,37 @@
           "nome"
         ],
         "title": "EscolaNoCadastro",
+        "type": "object"
+      },
+      "EscolhaDeJogoDaEscola": {
+        "additionalProperties": false,
+        "description": "O que a escola escolhe para um jogo.\n\n``versao`` ``null`` devolve o jogo à versão padrão da plataforma. As duas\nchaves são obrigatórias: é um ``PUT``, que substitui a escolha inteira.",
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          },
+          "versao": {
+            "anyOf": [
+              {
+                "examples": [
+                  "20260301090000"
+                ],
+                "pattern": "^\\d{14}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao"
+          }
+        },
+        "required": [
+          "versao",
+          "ativo"
+        ],
+        "title": "EscolhaDeJogoDaEscola",
         "type": "object"
       },
       "EvaluateReportResponse": {
@@ -2399,6 +2451,48 @@
         "title": "JogoAtualizado",
         "type": "object"
       },
+      "JogoDaEscola": {
+        "additionalProperties": false,
+        "description": "A escolha gravada e o caminho que a escola passa a abrir.",
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          },
+          "caminho": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caminho"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "string"
+          },
+          "versao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao"
+          }
+        },
+        "required": [
+          "game_id",
+          "ativo"
+        ],
+        "title": "JogoDaEscola",
+        "type": "object"
+      },
       "JogoMaisJogado": {
         "additionalProperties": true,
         "properties": {
@@ -2754,6 +2848,31 @@
         "title": "MessageItem",
         "type": "object"
       },
+      "MetaSemanal": {
+        "additionalProperties": false,
+        "description": "A meta da escola do token. ``minutos`` nulo é desligada.",
+        "properties": {
+          "minutos": {
+            "anyOf": [
+              {
+                "maximum": 600.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Minutos de prática por aluno por semana; null desliga.",
+            "examples": [
+              60
+            ],
+            "title": "Minutos"
+          }
+        },
+        "title": "MetaSemanal",
+        "type": "object"
+      },
       "MetricasGerais": {
         "additionalProperties": true,
         "description": "`GET /metrics/overview`. Já declarava `Dict[str, Any]`: serializa pelo pydantic.\n\n`period` é `{\"from\": ..., \"to\": ...}` em ISO; fica como dicionário porque\n`from` é palavra reservada e viraria alias.",
@@ -2790,6 +2909,75 @@
           "events"
         ],
         "title": "MetricasGerais",
+        "type": "object"
+      },
+      "MeuProgresso": {
+        "additionalProperties": false,
+        "description": "O progresso do próprio aluno na semana. Com a meta desligada, só ``meta_minutos: null``.",
+        "properties": {
+          "atingiu": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atingiu"
+          },
+          "leitura_cortada": {
+            "default": false,
+            "title": "Leitura Cortada",
+            "type": "boolean"
+          },
+          "meta_minutos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta Minutos"
+          },
+          "minutos_praticados": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutos Praticados"
+          },
+          "semana_desde": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semana Desde"
+          },
+          "tentativas_sem_tempo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tentativas Sem Tempo"
+          }
+        },
+        "title": "MeuProgresso",
         "type": "object"
       },
       "MudancaDeBraco": {
@@ -3033,6 +3221,17 @@
             "title": "Leitura Cortada",
             "type": "boolean"
           },
+          "meta_semanal_minutos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta Semanal Minutos"
+          },
           "nao_jogaram": {
             "title": "Nao Jogaram",
             "type": "integer"
@@ -3040,6 +3239,18 @@
           "nome": {
             "title": "Nome",
             "type": "string"
+          },
+          "semana_desde": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semana Desde"
           }
         },
         "required": [
@@ -3214,6 +3425,34 @@
           "codigo"
         ],
         "title": "PedidoDeEntrada",
+        "type": "object"
+      },
+      "PedidoDeMeta": {
+        "additionalProperties": false,
+        "description": "O pedido de ``PUT``: ``minutos`` é obrigatório (``null`` para desligar).\n\nEstrito: ``\"60\"`` e ``true`` não viram número.",
+        "properties": {
+          "minutos": {
+            "anyOf": [
+              {
+                "maximum": 600.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Minutos de prática por aluno por semana; null desliga.",
+            "examples": [
+              60
+            ],
+            "title": "Minutos"
+          }
+        },
+        "required": [
+          "minutos"
+        ],
+        "title": "PedidoDeMeta",
         "type": "object"
       },
       "PerfilCriado": {
@@ -3599,6 +3838,36 @@
           "uid"
         ],
         "title": "ProfessorPendente",
+        "type": "object"
+      },
+      "ProgressoDaMeta": {
+        "additionalProperties": false,
+        "description": "Progresso de um aluno na meta semanal da escola (#151).\n\nMesma régua do painel: tempo respondendo, em minutos inteiros para baixo,\ndesde segunda-feira 00h de Brasília. Tentativa sem tempo medido não soma.",
+        "properties": {
+          "atingiu": {
+            "title": "Atingiu",
+            "type": "boolean"
+          },
+          "meta_minutos": {
+            "title": "Meta Minutos",
+            "type": "integer"
+          },
+          "minutos_praticados": {
+            "title": "Minutos Praticados",
+            "type": "integer"
+          },
+          "tentativas_sem_tempo": {
+            "title": "Tentativas Sem Tempo",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "meta_minutos",
+          "minutos_praticados",
+          "tentativas_sem_tempo",
+          "atingiu"
+        ],
+        "title": "ProgressoDaMeta",
         "type": "object"
       },
       "QuestionarioSalvo": {
@@ -5613,6 +5882,30 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/aluno/meta-semanal": {
+      "get": {
+        "description": "Só a conta de aluno, só o próprio uid (do token), sem parâmetro nenhum.\n\nMeta desligada não lê evento nenhum.",
+        "operationId": "meu_progresso_api_aluno_meta_semanal_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeuProgresso"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O progresso do próprio aluno na meta semanal da escola"
+      }
+    },
     "/api/classes": {
       "get": {
         "description": "As turmas da escola, das mais novas para as mais antigas.",
@@ -6090,6 +6383,125 @@
           }
         ],
         "summary": "Delete Document Example"
+      }
+    },
+    "/api/escola/jogos/{game_id}": {
+      "put": {
+        "operationId": "escolher_versao_do_jogo_api_escola_jogos__game_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9]{1,64}$",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscolhaDeJogoDaEscola"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogoDaEscola"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A escola do token escolhe a versão publicada e se o jogo fica ativo"
+      }
+    },
+    "/api/escola/meta-semanal": {
+      "get": {
+        "operationId": "ler_meta_semanal_api_escola_meta_semanal_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetaSemanal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A meta semanal de prática da escola do token"
+      },
+      "put": {
+        "operationId": "gravar_meta_semanal_api_escola_meta_semanal_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeMeta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetaSemanal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O school_admin liga, muda ou desliga a meta semanal da própria escola"
       }
     },
     "/api/evaluate_responses": {

@@ -22,8 +22,16 @@ export default function Stat({ icon, label, value, foot, tone = 'brand', classNa
   )
 }
 
-export function Progress({ value = 0, label }) {
-  const pct = Math.max(0, Math.min(100, value))
+/**
+ * Barra de progresso. Sem `max`, `value` é percentual (0–100). Com `max`, o
+ * leitor de tela ouve o valor de verdade (ex.: minutos), e `valueText` dá a
+ * frase. `solid` troca o degradê por uma cor só, com contraste ≥ 3:1 contra o
+ * trilho nos dois modos (tokens.test.js).
+ */
+export function Progress({ value = 0, label, max, ariaLabel, valueText, solid = false }) {
+  const teto = max > 0 ? max : 100
+  const atual = Math.max(0, Math.min(teto, value))
+  const pct = Math.round((atual / teto) * 100)
   return (
     <div>
       {label && (
@@ -44,11 +52,16 @@ export function Progress({ value = 0, label }) {
       <div
         className="a2l-progress"
         role="progressbar"
-        aria-valuenow={pct}
+        aria-valuenow={atual}
         aria-valuemin={0}
-        aria-valuemax={100}
+        aria-valuemax={teto}
+        aria-label={ariaLabel}
+        aria-valuetext={valueText}
       >
-        <div className="a2l-progress__bar" style={{ width: `${pct}%` }} />
+        <div
+          className={solid ? 'a2l-progress__bar a2l-progress__bar--solid' : 'a2l-progress__bar'}
+          style={{ width: `${pct}%` }}
+        />
       </div>
     </div>
   )
