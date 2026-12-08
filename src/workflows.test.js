@@ -202,6 +202,61 @@ describe('deploy_servegame.yml: o código que vai ao ar é o revisado', () => {
   })
 })
 
+// front #82: E2E da homologação, depois do deploy, desligado por variable, sem
+// trace (repositório público) e nunca contra a produção.
+describe('deploy_homologacao.yml: job e2e (homologação)', () => {
+  const yaml = fs.readFileSync(path.join(PASTA, 'deploy_homologacao.yml'), 'utf8')
+  const job = yaml.slice(yaml.indexOf('\n  e2e:'))
+
+  test('existe, depende do deploy e só roda com STAGING_E2E=on', () => {
+    expect(job).toContain('name: e2e (homologação)')
+    expect(job).toMatch(/needs: \[deploy\]/)
+    expect(job).toContain("vars.STAGING_E2E == 'on'")
+    expect(job).toContain("needs.deploy.result == 'success'")
+    expect(job).toContain('environment: homologacao')
+  })
+
+  test('roda sem trace e, em falha, sobe só as capturas .png', () => {
+    expect(job).toContain('npx playwright test --trace off')
+    expect(job).toMatch(/if: failure\(\)\s+uses: actions\/upload-artifact/)
+    // O error-context.md e o relatório HTML guardam o valor do campo de senha.
+    expect(job).toMatch(/path: test-results\/\*\*\/\*\.png/)
+    expect(job).not.toMatch(/playwright-report|error-context/)
+  })
+
+  test('recusa alvo de produção antes de rodar', () => {
+    expect(job).toContain('*adapt2learn-api*')
+    expect(job.indexOf('Conferir o alvo')).toBeLessThan(job.indexOf('npx playwright test'))
+  })
+
+  test('as senhas só entram por secrets, no env', () => {
+    expect(job).toContain('E2E_ALUNO_SENHA: ${{ secrets.HOMOLOG_SENHA_ALUNO }}')
+    expect(job).toContain('E2E_PROFESSOR_SENHA: ${{ secrets.HOMOLOG_SENHA_PROFESSOR }}')
+    expect(job).not.toMatch(/echo[^\n]*\$\{?E2E_\w*SENHA/)
+  })
+
+  test('o job de PR (ci.yml) não roda o Playwright', () => {
+    const ci = fs.readFileSync(path.join(PASTA, 'ci.yml'), 'utf8')
+    expect(ci).not.toMatch(/playwright/i)
+  })
+})
+
+describe('playwright.config.js', () => {
+  const cfg = fs.readFileSync(path.join(PASTA, '..', '..', 'playwright.config.js'), 'utf8')
+  test('um worker, sem trace nem vídeo, captura só em falha, só e2e/*.spec.js', () => {
+    expect(cfg).toMatch(/workers: 1/)
+    expect(cfg).toMatch(/trace: 'off'/)
+    expect(cfg).toMatch(/video: 'off'/)
+    expect(cfg).toMatch(/screenshot: 'only-on-failure'/)
+    expect(cfg).toMatch(/testDir: 'e2e'/)
+    expect(cfg).toMatch(/testMatch: '\*\*\/\*\.spec\.js'/)
+  })
+  test('sem relatório HTML (copiaria o valor do campo de senha)', () => {
+    expect(cfg).toMatch(/reporter: \[\['list'\]\]/)
+    expect(cfg).not.toMatch(/'html'/)
+  })
+})
+
 // front #84: cópia das versões ativas, de uma vez. Ensaio por padrão, produção
 // só por escolha explícita, nunca apaga.
 describe('copiar_versoes_ativas.yml', () => {

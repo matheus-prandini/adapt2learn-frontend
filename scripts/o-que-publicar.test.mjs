@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
   JOB_DE_DEPLOY,
+  JOB_DO_E2E,
+  avisoDoE2E,
   avisoDoManual,
   producaoAgendadaLigada,
   haNovidade,
@@ -229,5 +231,45 @@ describe('avisoDoManual', () => {
   })
   it('homologação não configurada: sem aviso', () => {
     expect(avisoDoManual({ ...base, homologacaoConfigurada: false })).toBe(null)
+  })
+})
+
+// front #82: o disparo manual da produção avisa quando o E2E da homologação
+// não passou nesta versão. Aviso, não bloqueio.
+describe('avisoDoE2E', () => {
+  const base = { ponta: 'b', arquivosEntre: CODIGO, e2eLigado: true }
+  it('E2E passou nesta versão (ou só doc mudou desde então): sem aviso', () => {
+    expect(avisoDoE2E({ ...base, ultimoE2EBom: 'b' })).toBe(null)
+    expect(avisoDoE2E({ ...base, ultimoE2EBom: 'h', arquivosEntre: HOMOLOGACAO_SO_DOCS })).toBe(
+      null
+    )
+  })
+  it('E2E atrás, falho ou nunca passou: avisa', () => {
+    expect(avisoDoE2E({ ...base, ultimoE2EBom: 'h' })).toMatch(/E2E da homologação/)
+    expect(avisoDoE2E({ ...base, ultimoE2EBom: null })).toMatch(/E2E da homologação/)
+  })
+  it('E2E desligado: sem aviso', () => {
+    expect(avisoDoE2E({ ...base, e2eLigado: false, ultimoE2EBom: null })).toBe(null)
+  })
+  it('o aviso não traz o sha inteiro', () => {
+    const sha = 'f'.repeat(40)
+    expect(avisoDoE2E({ ...base, ponta: sha, ultimoE2EBom: null })).not.toContain(sha)
+  })
+  it('o nome do job bate com o do workflow, e ele é contado pelo ultimoDeployBomDas', () => {
+    const yml = readFileSync('.github/workflows/deploy_homologacao.yml', 'utf8')
+    expect(yml).toContain(`name: ${JOB_DO_E2E}`)
+    expect(
+      ultimoDeployBomDas(
+        [
+          { sha: 'x', jobs: [{ name: JOB_DO_E2E, conclusion: 'failure' }] },
+          { sha: 'y', jobs: [{ name: JOB_DO_E2E, conclusion: 'success' }] },
+        ],
+        JOB_DO_E2E
+      )
+    ).toBe('y')
+  })
+  it('a variable chega ao script da produção', () => {
+    const yml = readFileSync('.github/workflows/sync_deploy.yml', 'utf8')
+    expect(yml).toMatch(/STAGING_E2E: \$\{\{ vars\.STAGING_E2E \}\}/)
   })
 })

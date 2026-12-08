@@ -90,6 +90,19 @@ export function avisoDoManual({
   )
 }
 
+// Disparo manual da produção: o E2E da homologação (front #82) passou nesta
+// versão? Se não, avisa. Só quando o E2E está ligado (vars.STAGING_E2E = on).
+export const JOB_DO_E2E = 'e2e (homologação)'
+
+export function avisoDoE2E({ ponta, ultimoE2EBom, arquivosEntre, e2eLigado }) {
+  if (!e2eLigado) return null
+  if (ultimoE2EBom && !haNovidade(ponta, ultimoE2EBom, arquivosEntre)) return null
+  return (
+    `Produção disparada à mão sem o E2E da homologação ter passado nesta versão (${ponta.slice(0, 12)}). ` +
+    'A publicação segue, mas confira o job e2e (homologação) antes.'
+  )
+}
+
 // Nome do job que publica, em cada workflow.
 export const JOB_DE_DEPLOY = {
   'sync_deploy.yml': 'build-deploy',
@@ -112,8 +125,12 @@ function gh(caminho) {
   return JSON.parse(execFileSync('gh', ['api', caminho], { encoding: 'utf8' }))
 }
 
-function ultimoDeployBom(repositorio, workflow, execucaoAtual) {
-  const nomeDoJob = JOB_DE_DEPLOY[workflow]
+function ultimoDeployBom(
+  repositorio,
+  workflow,
+  execucaoAtual,
+  nomeDoJob = JOB_DE_DEPLOY[workflow]
+) {
   if (!nomeDoJob) throw new Error(`workflow sem job de deploy conhecido: ${workflow}`)
   const { workflow_runs: execucoes = [] } = gh(
     `repos/${repositorio}/actions/workflows/${workflow}/runs?branch=main&status=completed&per_page=30`
@@ -180,6 +197,21 @@ function main() {
       console.log(`::warning title=Homologação::${aviso}`)
       if (process.env.GITHUB_STEP_SUMMARY) {
         appendFileSync(process.env.GITHUB_STEP_SUMMARY, `> ⚠️ ${aviso}\n`)
+      }
+    }
+    const e2eLigado = producaoAgendadaLigada(process.env.STAGING_E2E)
+    const avisoE2E = avisoDoE2E({
+      ponta: GITHUB_SHA,
+      ultimoE2EBom: e2eLigado
+        ? ultimoDeployBom(GITHUB_REPOSITORY, 'deploy_homologacao.yml', GITHUB_RUN_ID, JOB_DO_E2E)
+        : null,
+      arquivosEntre,
+      e2eLigado,
+    })
+    if (avisoE2E) {
+      console.log(`::warning title=E2E da homologação::${avisoE2E}`)
+      if (process.env.GITHUB_STEP_SUMMARY) {
+        appendFileSync(process.env.GITHUB_STEP_SUMMARY, `> ⚠️ ${avisoE2E}\n`)
       }
     }
   }

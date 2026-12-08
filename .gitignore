@@ -142,3 +142,7 @@ dist
 # macOS
 .DS_Store
 **/.DS_Store
+
+# Playwright (e2e/)
+test-results/
+playwright-report/
