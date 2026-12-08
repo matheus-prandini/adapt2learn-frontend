@@ -127,6 +127,35 @@ export function buildContentCatalog(docs = [], wordChallengeItems = []) {
 }
 
 /**
+ * Grafia de uma disciplina ou subárea digitada pelo professor (texto livre,
+ * "+ Nova disciplina…"): tira o espaço das pontas e o repetido e, se a chave
+ * já existe no catálogo ("matematica" com "Matemática" na lista), devolve a
+ * grafia do catálogo, para não nascer uma segunda disciplina igual. Vazio
+ * devolve ''.
+ * @param {string} [digitada]
+ * @param {string[]} [opcoes]
+ */
+export function grafiaDoCatalogo(digitada, opcoes = []) {
+  if (!digitada || typeof digitada !== 'string') return ''
+  const limpa = digitada.trim().replace(/\s+/g, ' ')
+  if (!limpa) return ''
+  const chave = normalizeContentKey(limpa)
+  const existente = opcoes.find(o => normalizeContentKey(o) === chave)
+  return existente ?? limpa
+}
+
+/**
+ * Se o campo de disciplina abre direto como texto: catálogo vazio (escola
+ * nova, sem documento nem desafio) ou o professor pediu "+ Nova disciplina…".
+ * Enquanto as opções carregam, fica no select (desabilitado).
+ * @param {{ opcoes?: string[], carregando?: boolean, pediuNova?: boolean }} estado
+ */
+export function disciplinaEmTextoLivre({ opcoes = [], carregando = false, pediuNova = false }) {
+  if (carregando) return false
+  return pediuNova || opcoes.length === 0
+}
+
+/**
  * @param {Array<{ discipline?: string, subarea?: string }>} docs
  * @param {Array<{ discipline?: string, subarea?: string }>} wordChallengeItems
  */

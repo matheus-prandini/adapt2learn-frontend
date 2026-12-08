@@ -4,7 +4,7 @@ import { LuFolderOpen, LuType, LuPencilRuler } from 'react-icons/lu'
 import { apiJson } from '../api/httpClient'
 import { useProfile } from '../auth/ProfileContext'
 import { listWordChallengesForSchool } from '../api/wordChallengesApi'
-import { buildContentCatalog } from '../utils/contentOptions'
+import { buildContentCatalog, grafiaDoCatalogo } from '../utils/contentOptions'
 import DocumentsSection from './teacher/DocumentsSection'
 import WordChallengesSection from './teacher/WordChallengesSection'
 import ContentContextFields from './teacher/ContentContextFields'
@@ -27,6 +27,7 @@ export default function TeacherCreation() {
   const [discipline, setDiscipline] = useState('')
   const [subarea, setSubarea] = useState('')
   const [subareaIsCustom, setSubareaIsCustom] = useState(false)
+  const [disciplineIsCustom, setDisciplineIsCustom] = useState(false)
   const [activeTab, setActiveTab] = useState('documents')
   const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
@@ -94,13 +95,18 @@ export default function TeacherCreation() {
 
   const contentCatalog = buildContentCatalog(docsList, wordChallengesList)
   const disciplineOptions = contentCatalog.disciplines
-  const subareaOptions = contentCatalog.getSubareas(discipline)
+  // Disciplina e subárea digitadas (escola nova ou "+ Nova…") seguem a grafia
+  // do catálogo quando a chave já existe: "matematica" vira "Matemática" (#86).
+  const disciplinaEfetiva = grafiaDoCatalogo(discipline, disciplineOptions)
+  const subareaOptions = contentCatalog.getSubareas(disciplinaEfetiva)
+  const subareaEfetiva = grafiaDoCatalogo(subarea, subareaOptions)
 
   const handleGameChange = newGameId => {
     setGameId(newGameId)
     setDiscipline('')
     setSubarea('')
     setSubareaIsCustom(false)
+    setDisciplineIsCustom(false)
   }
 
   const handleDisciplineChange = value => {
@@ -143,6 +149,8 @@ export default function TeacherCreation() {
           onGameChange={handleGameChange}
           discipline={discipline}
           onDisciplineChange={handleDisciplineChange}
+          disciplineIsCustom={disciplineIsCustom}
+          onDisciplineCustomModeChange={setDisciplineIsCustom}
           subarea={subarea}
           onSubareaChange={setSubarea}
           subareaIsCustom={subareaIsCustom}
@@ -158,16 +166,16 @@ export default function TeacherCreation() {
         <div style={{ padding: 24 }}>
           {activeTab === 'documents' && (
             <DocumentsSection
-              discipline={discipline}
-              subarea={subarea}
+              discipline={disciplinaEfetiva}
+              subarea={subareaEfetiva}
               onContentChanged={refreshContentCatalog}
             />
           )}
           {activeTab === 'words' && (
             <WordChallengesSection
               schoolId={schoolId}
-              discipline={discipline}
-              subarea={subarea}
+              discipline={disciplinaEfetiva}
+              subarea={subareaEfetiva}
               onContentChanged={refreshContentCatalog}
             />
           )}
