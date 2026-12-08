@@ -167,7 +167,7 @@ src/
     teacher/           área de criação
   theme/               tokens + muiTheme + ThemeContext (claro/escuro)
   utils/contentOptions catálogo disciplina→subárea e allowlist por escola
-  constants/schools    fonte única das escolas e séries
+  constants/schools    séries (as escolas vêm de GET /schools)
 ```
 
 Duas regras que o código já segue e que é fácil quebrar sem perceber:
@@ -408,7 +408,7 @@ proteção: `pages/admin/AdaptacaoTab.jsx` (618 linhas),
   em `PersonalizationPanel.jsx`: `alive` ref + `clearTimeout` no cleanup. Sem
   isso, sair da aba deixa o `setTimeout` recursivo rodando por minutos e
   chamando `setState` no vazio.
-- Escola e série saem de `constants/schools.js` — não redigite a lista.
+- Escola sai de `useEscolas` (`src/hooks/useEscolas.js`, GET /schools, sem lista fixa de reserva); série sai de `constants/schools.js`. Não redigite nenhuma das duas.
 - Rode `npm run lint` e `npm run format:check` antes de fechar mudança.
 - `react-hooks/set-state-in-effect` está **desligada** de propósito
   (`eslint.config.js` explica): ela condena o padrão de fetch-em-effect que

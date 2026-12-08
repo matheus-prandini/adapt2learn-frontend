@@ -37,7 +37,7 @@ export default function PrepararSessaoCard({ domains = [], schools = [], podeCal
   const [calculando, setCalculando] = useState(false)
   const [relatorio, setRelatorio] = useState(null)
 
-  const [school, setSchool] = useState(schools[0] || '')
+  const [school, setSchool] = useState(schools[0]?.id || '')
   const [discipline, setDiscipline] = useState('Português')
   const [subarea, setSubarea] = useState('Alfabetização')
   const [conferindo, setConferindo] = useState(false)
@@ -248,8 +248,8 @@ export default function PrepararSessaoCard({ domains = [], schools = [], podeCal
         <Field label="Escola" style={{ minWidth: 190 }}>
           <select value={school} onChange={e => setSchool(e.target.value)}>
             {schools.map(s => (
-              <option key={s} value={s}>
-                {s}
+              <option key={s.id} value={s.id}>
+                {s.nome}
               </option>
             ))}
           </select>

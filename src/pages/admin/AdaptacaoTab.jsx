@@ -19,7 +19,7 @@ import {
   STUDY_ERROR,
   updateParticipant,
 } from '../../api/studyApi'
-import { SCHOOLS } from '../../constants/schools'
+import { useEscolas } from '../../hooks/useEscolas'
 import { Alert, Badge, Button, Card, EmptyState, Loader, Stat } from '../../components/ui'
 import { estadoDeAcesso } from '../../utils/acessoRestrito'
 import ActivationDialog from './ActivationDialog'
@@ -89,6 +89,14 @@ function ChipBraco({ arm, tratado, desde }) {
 }
 
 export default function AdaptacaoTab() {
+  // Escolas de GET /schools (#33). Os cartões abaixo escolhem a primeira ao
+  // montar, então só aparecem depois que a lista chegou.
+  const { escolas, carregando: carregandoEscolas, erro: erroEscolas } = useEscolas()
+  const avisoEscolas = erroEscolas ? (
+    <Alert tone="error">
+      {erroEscolas} Os cartões por escola ficam vazios até recarregar a página.
+    </Alert>
+  ) : null
   const [carregando, setCarregando] = useState(true)
   const [acesso, setAcesso] = useState({ tipo: 'ok' })
   const [dados, setDados] = useState(null) // { config, participants }
@@ -215,7 +223,7 @@ export default function AdaptacaoTab() {
     }
   }
 
-  if (carregando) return <Loader label="Carregando o plano de controle…" />
+  if (carregando || carregandoEscolas) return <Loader label="Carregando o plano de controle…" />
 
   // Sem a marca platform_admin: explica e deixa só o que segue aberto a
   // professor (o banco de palavras, para conferência, sem mexer na régua).
@@ -230,8 +238,9 @@ export default function AdaptacaoTab() {
             banco de itens e o banco de palavras abaixo.
           </Alert>
         </Card>
-        <PrepararSessaoCard schools={SCHOOLS} podeCalcular={false} />
-        <BancoDePalavrasCard schools={SCHOOLS} podeAlterar={false} />
+        {avisoEscolas}
+        <PrepararSessaoCard schools={escolas} podeCalcular={false} />
+        <BancoDePalavrasCard schools={escolas} podeAlterar={false} />
       </div>
     )
   }
@@ -375,10 +384,11 @@ export default function AdaptacaoTab() {
       <AlocacaoCard onApplied={() => carregar({ silencioso: true })} />
 
       {/* ----------------------------------------------------- preparação */}
-      <PrepararSessaoCard domains={dominios} schools={SCHOOLS} />
+      {avisoEscolas}
+      <PrepararSessaoCard domains={dominios} schools={escolas} />
 
       {/* ------------------------------------------ banco e régua */}
-      <BancoDePalavrasCard schools={SCHOOLS} />
+      <BancoDePalavrasCard schools={escolas} />
 
       {/* --------------------------------------------------- participantes */}
       <Card>
@@ -395,7 +405,7 @@ export default function AdaptacaoTab() {
 
         <AdicionarParticipante
           domains={dominios}
-          schools={SCHOOLS}
+          schools={escolas}
           jaNoRoster={new Set(participantes.map(p => p.uid))}
           onAdded={() => carregar({ silencioso: true })}
         />

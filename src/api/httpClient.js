@@ -96,6 +96,21 @@ export async function apiJson(path, options, fallback) {
   return parseJsonOrThrow(res, fallback)
 }
 
+/**
+ * GET de rota aberta (sem login), como `GET /schools` do cadastro. Não manda
+ * `Authorization` nem espera o Firebase: na tela de cadastro ainda não há
+ * usuário, e logo depois do carregamento o `currentUser` ainda é `null`.
+ * Só GET, de propósito: escrita sempre passa por `apiJson`, com token.
+ *
+ * @param {import('../types/contrato').CaminhoDaApi<'GET'>} path
+ * @param {string} [fallback]
+ * @returns {Promise<any>}
+ */
+export async function apiJsonPublico(path, fallback) {
+  const res = await fetch(`${API_BASE_URL}${path}`, { method: 'GET' })
+  return parseJsonOrThrow(res, fallback)
+}
+
 /** Serializa um objeto para o corpo de uma requisição JSON. */
 export function jsonBody(data) {
   return { body: JSON.stringify(data) }

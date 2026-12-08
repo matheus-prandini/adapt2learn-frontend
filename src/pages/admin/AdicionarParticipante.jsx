@@ -17,7 +17,7 @@ import { Alert, Button, Field } from '../../components/ui'
  * braço só muda pela ativação, com frase digitada e trilha.
  */
 export default function AdicionarParticipante({ domains = [], schools = [], jaNoRoster, onAdded }) {
-  const [school, setSchool] = useState(schools[0] || '')
+  const [school, setSchool] = useState(schools[0]?.id || '')
   const [alunos, setAlunos] = useState([])
   const [carregando, setCarregando] = useState(false)
   const [uid, setUid] = useState('')
@@ -78,8 +78,8 @@ export default function AdicionarParticipante({ domains = [], schools = [], jaNo
         <Field label="Escola" style={{ minWidth: 190 }}>
           <select value={school} onChange={e => setSchool(e.target.value)}>
             {schools.map(s => (
-              <option key={s} value={s}>
-                {s}
+              <option key={s.id} value={s.id}>
+                {s.nome}
               </option>
             ))}
           </select>
