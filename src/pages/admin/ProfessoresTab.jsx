@@ -14,8 +14,10 @@ import SectionTitle from './SectionTitle'
 
 /**
  * Professores que se cadastraram e esperam aprovação (`teacher_pending`).
- * Só o platform_admin vê a lista: para os demais o backend responde 403 e a
- * aba explica, sem tratar como erro. Quem recusa de fato é a API.
+ * Vê a lista quem tem a marca platform_admin (todas as escolas) e o
+ * school_admin (só a escola dele, adapt2learn#121). Para os demais o backend
+ * responde 403 e a aba explica, sem tratar como erro. Quem recusa é a API.
+ * Usada na aba Professores do /admin e na tela "Minha escola" (/escola).
  */
 export default function ProfessoresTab() {
   const [estado, setEstado] = useState(null)
@@ -65,7 +67,7 @@ export default function ProfessoresTab() {
       <Card quiet>
         <EmptyState
           icon={<LuLock size={22} />}
-          title="Só o administrador da plataforma aprova professores"
+          title="Só a coordenação da escola ou o administrador da plataforma aprova professores"
         />
       </Card>
     )
