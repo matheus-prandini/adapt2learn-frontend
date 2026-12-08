@@ -6,7 +6,7 @@ import { toast } from 'react-toastify'
 import { apiJson, jsonBody } from '../api/httpClient'
 import { logPlatformEvent } from '../api/events'
 import { listGamesWithIcons } from '../api/games'
-import { caminhoDoJogoValido, urlDoJogo } from '../utils/urlDoJogo'
+import { aberturaDoJogo, caminhoDoJogoValido } from '../utils/urlDoJogo'
 import { useProfile } from '../auth/ProfileContext'
 import { listWordChallengesForSchool } from '../api/wordChallengesApi'
 import { lerOfertaDaEscola } from '../api/ofertaDaEscolaApi'
@@ -158,24 +158,25 @@ export default function GameSelect() {
         { game_id: selectedGameId }
       )
 
-      const useWarmup = selectedGame.has_warmup && profile.group !== 'grupo3'
-      const params = new URLSearchParams({
-        user_id: profile.uid,
-        school_id: profile.school_id,
-        discipline,
-        subarea,
-        session_number: sessionNumber,
-        game_id: selectedGameId,
-        game_path: selectedGame.path,
-      }).toString()
+      const abertura = aberturaDoJogo({
+        caminho: selectedGame.path,
+        comAquecimento: selectedGame.has_warmup && profile.group !== 'grupo3',
+        parametros: {
+          user_id: profile.uid,
+          school_id: profile.school_id,
+          game_id: selectedGameId,
+          discipline,
+          subarea,
+          session_number: sessionNumber,
+        },
+      })
 
-      if (useWarmup) {
-        navigate(`/warmup?${params}`)
+      if (abertura.para === 'aquecimento') {
+        navigate(abertura.url)
+      } else if (abertura.url) {
+        window.location.href = abertura.url
       } else {
-        window.location.href = urlDoJogo(
-          selectedGame.path,
-          Object.fromEntries(new URLSearchParams(params))
-        )
+        toast.error('Não foi possível abrir o jogo. Escolha o jogo de novo.')
       }
     } catch (err) {
       console.error(err)

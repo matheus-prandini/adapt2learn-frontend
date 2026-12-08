@@ -6,7 +6,7 @@ import { toast } from 'react-toastify'
 import { AppShell, Card, Button, Alert, Loader, PageHead, Badge } from '../components/ui'
 import { useProfile } from '../auth/ProfileContext'
 import { apiJson, jsonBody } from '../api/httpClient'
-import { urlDoJogo } from '../utils/urlDoJogo'
+import { parametrosDoJogo, urlDoJogo } from '../utils/urlDoJogo'
 import { numeroDaSessao } from '../utils/numeroDaSessao'
 import { acoesDoAquecimento } from '../utils/acoesDoAquecimento'
 
@@ -33,14 +33,17 @@ export default function Warmup() {
   // Redireciona para o jogo (bundle externo — navegação completa, não SPA)
   const redirectToGame = () => {
     if (!profile) return
-    const url = urlDoJogo(gamePath, {
-      user_id: profile.uid,
-      school_id: profile.school_id,
-      game_id: gameId,
-      discipline,
-      subarea,
-      session_number: sessionNumber,
-    })
+    const url = urlDoJogo(
+      gamePath,
+      parametrosDoJogo({
+        user_id: profile.uid,
+        school_id: profile.school_id,
+        game_id: gameId,
+        discipline,
+        subarea,
+        session_number: sessionNumber,
+      })
+    )
     if (!url) {
       toast.error('Não foi possível abrir o jogo. Volte e escolha o jogo de novo.')
       return
