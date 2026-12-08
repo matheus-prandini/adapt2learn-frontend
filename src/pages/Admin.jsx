@@ -17,6 +17,7 @@ import MetricsTab from './admin/MetricsTab'
 import StudentsTab from './admin/StudentsTab'
 import SessionsTab from './admin/SessionsTab'
 import GamesTab from './admin/GamesTab'
+import { useAcessoAoCatalogo } from '../auth/useAcessoAoCatalogo'
 import AdaptacaoTab from './admin/AdaptacaoTab'
 import ProfessoresTab from './admin/ProfessoresTab'
 import { escolaInicial } from './admin/escolaInicial'
@@ -50,6 +51,7 @@ export default function Admin() {
 
   const { profile } = useProfile()
   const [selectedSchool, setSelectedSchool] = useState(() => escolaInicial(profile))
+  const catalogo = useAcessoAoCatalogo()
   const [sessionGameNames, setSessionGameNames] = useState([])
 
   const [games, setGames] = useState([])
@@ -121,6 +123,8 @@ export default function Admin() {
             games={games}
             loading={loadingGames}
             onRemoved={id => setGames(prev => prev.filter(g => g.id !== id))}
+            podeAlterar={catalogo.podeAlterar}
+            aviso={catalogo.aviso}
           />
         )}
         {panel('personalization', <PersonalizationPanel />)}

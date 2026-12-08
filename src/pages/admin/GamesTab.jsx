@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { LuPlus, LuEye, LuTrash2, LuInbox } from 'react-icons/lu'
 import { apiJson } from '../../api/httpClient'
-import { Button, Badge, Card, EmptyState, Loader, ConfirmDialog } from '../../components/ui'
+import { Alert, Button, Badge, Card, EmptyState, Loader, ConfirmDialog } from '../../components/ui'
 import SectionTitle from './SectionTitle'
 
 const iconStyle = {
@@ -15,7 +15,11 @@ const iconStyle = {
   display: 'block',
 }
 
-export default function GamesTab({ games, loading, onRemoved }) {
+/**
+ * Catálogo de jogos. Sem a marca platform_admin (`podeAlterar` falso), a aba é
+ * só leitura: some "Novo jogo" e "Excluir", e o `aviso` explica (adapt2learn#180).
+ */
+export default function GamesTab({ games, loading, onRemoved, podeAlterar = false, aviso = null }) {
   const navigate = useNavigate()
 
   const [pending, setPending] = useState(null) // jogo aguardando confirmação de exclusão
@@ -40,13 +44,21 @@ export default function GamesTab({ games, loading, onRemoved }) {
     <>
       <SectionTitle
         action={
-          <Button icon={<LuPlus size={17} />} onClick={() => navigate('/admin/games/new')}>
-            Novo jogo
-          </Button>
+          podeAlterar ? (
+            <Button icon={<LuPlus size={17} />} onClick={() => navigate('/admin/games/new')}>
+              Novo jogo
+            </Button>
+          ) : null
         }
       >
         Jogos
       </SectionTitle>
+
+      {aviso && (
+        <Alert tone="info" style={{ marginBottom: 16 }}>
+          {aviso}
+        </Alert>
+      )}
 
       {loading ? (
         <Loader label="Carregando jogos…" />
@@ -98,16 +110,18 @@ export default function GamesTab({ games, loading, onRemoved }) {
                       >
                         <LuEye size={15} />
                       </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setPending(g)}
-                        title="Excluir jogo"
-                        aria-label="Excluir jogo"
-                        style={{ color: 'var(--a2l-danger)' }}
-                      >
-                        <LuTrash2 size={15} />
-                      </Button>
+                      {podeAlterar && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setPending(g)}
+                          title="Excluir jogo"
+                          aria-label="Excluir jogo"
+                          style={{ color: 'var(--a2l-danger)' }}
+                        >
+                          <LuTrash2 size={15} />
+                        </Button>
+                      )}
                     </div>
                   </td>
                 </tr>

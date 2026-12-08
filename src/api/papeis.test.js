@@ -4,7 +4,9 @@ import {
   estadoDosPendentes,
   listarProfessoresPendentes,
   motivoValido,
+  sondarMarcaDePlataforma,
 } from './papeis'
+import { ApiError } from './httpClient'
 
 vi.mock('../firebase', () => ({ auth: { currentUser: null } }))
 
@@ -14,7 +16,9 @@ vi.mock('./httpClient', async importOriginal => ({
   apiJson: apiJsonFalso,
 }))
 
-beforeEach(() => apiJsonFalso.mockReset())
+beforeEach(() => {
+  apiJsonFalso.mockReset()
+})
 
 describe('listarProfessoresPendentes', () => {
   it('pede /papeis/pendentes e devolve a lista', async () => {
@@ -80,5 +84,29 @@ describe('motivoValido', () => {
     [undefined, false],
   ])('%j → %s', (motivo, esperado) => {
     expect(motivoValido(motivo)).toBe(esperado)
+  })
+})
+
+describe('sondarMarcaDePlataforma', () => {
+  it('200 em /papeis/pendentes devolve ok', async () => {
+    apiJsonFalso.mockResolvedValue([])
+    expect(await sondarMarcaDePlataforma()).toEqual({ ok: true })
+    expect(apiJsonFalso.mock.calls[0][0]).toBe('/papeis/pendentes')
+  })
+
+  it('403 volta como erro com o status, sem lançar', async () => {
+    apiJsonFalso.mockImplementation(async () => {
+      throw new ApiError('Acesso negado', { status: 403 })
+    })
+    const r = await sondarMarcaDePlataforma()
+    expect(r.erro.status).toBe(403)
+  })
+
+  it('falha de rede volta como erro sem status, sem lançar', async () => {
+    apiJsonFalso.mockImplementation(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    const r = await sondarMarcaDePlataforma()
+    expect(r.erro.status).toBeUndefined()
   })
 })
