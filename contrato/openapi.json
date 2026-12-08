@@ -786,6 +786,148 @@
         "title": "ConviteDaEscola",
         "type": "object"
       },
+      "CustoDaEscola": {
+        "additionalProperties": false,
+        "description": "Uso de IA de uma escola num mês. Só agregado, sem dado de aluno.",
+        "properties": {
+          "alunos_ativos": {
+            "description": "Alunos com ao menos uma sessão no mês.",
+            "title": "Alunos Ativos",
+            "type": "integer"
+          },
+          "chamadas": {
+            "title": "Chamadas",
+            "type": "integer"
+          },
+          "chamadas_sem_custo": {
+            "description": "Chamadas cujo modelo não tem preço conhecido: o custo delas não entra.",
+            "title": "Chamadas Sem Custo",
+            "type": "integer"
+          },
+          "custo_por_aluno_ativo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "custo_usd / alunos_ativos; nulo sem aluno ativo.",
+            "title": "Custo Por Aluno Ativo"
+          },
+          "custo_usd": {
+            "description": "Custo estimado em US$ (tabela de preços do LiteLLM).",
+            "title": "Custo Usd",
+            "type": "number"
+          },
+          "mes": {
+            "description": "AAAA-MM, no calendário de America/Sao_Paulo.",
+            "title": "Mes",
+            "type": "string"
+          },
+          "por_categoria": {
+            "$ref": "#/components/schemas/CustoPorCategoria"
+          },
+          "school_id": {
+            "description": "Escola, ou sem_escola para chamada sem escola.",
+            "title": "School Id",
+            "type": "string"
+          },
+          "tarefa_que_mais_gasta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tarefa Que Mais Gasta"
+          },
+          "tokens_entrada": {
+            "title": "Tokens Entrada",
+            "type": "integer"
+          },
+          "tokens_saida": {
+            "title": "Tokens Saida",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "school_id",
+          "mes",
+          "custo_usd",
+          "chamadas",
+          "chamadas_sem_custo",
+          "tokens_entrada",
+          "tokens_saida",
+          "por_categoria",
+          "alunos_ativos"
+        ],
+        "title": "CustoDaEscola",
+        "type": "object"
+      },
+      "CustoDeIA": {
+        "additionalProperties": false,
+        "properties": {
+          "escolas": {
+            "items": {
+              "$ref": "#/components/schemas/CustoDaEscola"
+            },
+            "title": "Escolas",
+            "type": "array"
+          },
+          "meses": {
+            "description": "O mês pedido e o anterior, nesta ordem.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Meses",
+            "type": "array"
+          }
+        },
+        "required": [
+          "meses",
+          "escolas"
+        ],
+        "title": "CustoDeIA",
+        "type": "object"
+      },
+      "CustoPorCategoria": {
+        "additionalProperties": false,
+        "properties": {
+          "diagnostico": {
+            "title": "Diagnostico",
+            "type": "number"
+          },
+          "geracao": {
+            "title": "Geracao",
+            "type": "number"
+          },
+          "imagem": {
+            "title": "Imagem",
+            "type": "number"
+          },
+          "outra": {
+            "title": "Outra",
+            "type": "number"
+          },
+          "relevancia": {
+            "title": "Relevancia",
+            "type": "number"
+          }
+        },
+        "required": [
+          "geracao",
+          "diagnostico",
+          "relevancia",
+          "imagem",
+          "outra"
+        ],
+        "title": "CustoPorCategoria",
+        "type": "object"
+      },
       "CustomAnalyticsRequest": {
         "properties": {
           "date_from": {
@@ -8112,6 +8254,59 @@
         "summary": "Dry-run: quem receberia personalização + split projetado (read-only). Admin/professor."
       }
     },
+    "/api/plataforma/custo-ia": {
+      "get": {
+        "operationId": "custo_de_ia_api_plataforma_custo_ia_get",
+        "parameters": [
+          {
+            "description": "AAAA-MM; padrão, o mês corrente.",
+            "in": "query",
+            "name": "mes",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "AAAA-MM; padrão, o mês corrente.",
+              "title": "Mes"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustoDeIA"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Custo de IA por escola no mês e no anterior (só platform_admin)"
+      }
+    },
     "/api/puzzles": {
       "post": {
         "operationId": "generate_weight_puzzles_api_puzzles_post",
@@ -8459,6 +8654,61 @@
           }
         ],
         "summary": "Convida um e-mail de professor para a escola (entra aprovado se verificado)"
+      }
+    },
+    "/api/schools/{school_id}/invites/{email}": {
+      "delete": {
+        "description": "Marca o convite como revogado: ele deixa de valer no cadastro e sai da lista.\n\nMesmas guardas do ``POST``. Convite já usado não se revoga (409): a conta\njá existe, e o papel dela muda por ``POST /papeis/{uid}``, com registro.\nRevogar de novo é 204 sem escrita, e quem revogou primeiro fica gravado.\nA escrita leva a precondição da leitura: se o cadastro usou o convite no\nmeio, nada é gravado e a resposta é 409.",
+        "operationId": "revogar_convite_api_schools__school_id__invites__email__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "email",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Email",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Convite (ou escola) não encontrado"
+          },
+          "409": {
+            "description": "O convite já foi usado, ou mudou durante a revogação"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoga o convite de um e-mail antes de vencer"
       }
     },
     "/api/sessions": {

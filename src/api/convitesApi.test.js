@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { convidarProfessor, listarConvites, normalizarConvite } from './convitesApi'
+import { convidarProfessor, listarConvites, normalizarConvite, revogarConvite } from './convitesApi'
+import { ApiError } from './httpClient'
 
 vi.mock('../firebase', () => ({ auth: { currentUser: null } }))
 const { apiJsonFalso } = vi.hoisted(() => ({ apiJsonFalso: vi.fn() }))
@@ -74,5 +75,28 @@ describe('convidarProfessor', () => {
     await expect(convidarProfessor('x', { email: 'prof@exemplo.org' })).rejects.toMatchObject({
       status: 409,
     })
+  })
+})
+
+describe('revogarConvite', () => {
+  it('DELETE com escola e e-mail codificados; 204 (null) vira revogado', async () => {
+    apiJsonFalso.mockResolvedValue(null)
+    expect(await revogarConvite('Escola Sintética', 'prof+a@exemplo.org')).toBe('revogado')
+    const [caminho, opcoes] = apiJsonFalso.mock.calls[0]
+    expect(caminho).toBe('/schools/Escola%20Sint%C3%A9tica/invites/prof%2Ba%40exemplo.org')
+    expect(opcoes).toEqual({ method: 'DELETE' })
+  })
+  it('e-mail com barra não escapa do caminho', async () => {
+    apiJsonFalso.mockResolvedValue(null)
+    await revogarConvite('x', 'a/b@exemplo.org')
+    expect(apiJsonFalso.mock.calls[0][0]).toBe('/schools/x/invites/a%2Fb%40exemplo.org')
+  })
+  it('404: o convite já não existe, sai da lista sem erro', async () => {
+    apiJsonFalso.mockRejectedValue(new ApiError('Não encontrado.', { status: 404 }))
+    expect(await revogarConvite('x', 'prof@exemplo.org')).toBe('sumiu')
+  })
+  it.each([409, 403, 500])('%i sobe com o status', async status => {
+    apiJsonFalso.mockRejectedValue(new ApiError('x', { status }))
+    await expect(revogarConvite('x', 'prof@exemplo.org')).rejects.toMatchObject({ status })
   })
 })
