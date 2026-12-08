@@ -31,15 +31,15 @@ Serve só bundle de jogo extraído no bucket, e recusa todo o resto (regras em
 Os `.br` e `.gz` do Unity saem com `Content-Encoding` e o tipo da extensão de
 dentro (`x.wasm.br` é `application/wasm`).
 
-Enquanto o Hosting levar os apelidos `public/games/<id>/` no build, eles saem
-como arquivo estático e não passam por aqui. As pastas de versão nunca vão para
-o build (`-x '^[^/]+/[0-9]{14}/'` nos syncs): são sempre servidas por aqui.
+Nenhum jogo vai no build do Hosting (#184 passo 4): versão e apelido são
+sempre servidos por aqui, do bucket. Por isso a `serveGame` desta pasta tem de
+estar no ar em produção **antes** de um Hosting sem jogos ir ao ar.
 
 ## Onde ela é publicada
 
 | ambiente | como |
 | --- | --- |
-| produção | o `sync_deploy.yml` publica só o Hosting (`--only hosting`). A function sai **só à mão**, pelo `deploy_servegame.yml` (Run workflow), que confere o hash acima e publica como `servegame@` (backend #185). Permissões da SA de deploy: `scripts/servegame-deploy-pelo-ci.sh`, no backend |
+| produção | o `sync_deploy.yml` publica só o Hosting, sem jogo nenhum (`--only hosting`). A function sai **só à mão**, pelo `deploy_servegame.yml` (Run workflow), que confere o hash acima e publica como `servegame@` (backend #185). Permissões da SA de deploy: `scripts/servegame-deploy-pelo-ci.sh`, no backend |
 | homologação | `deploy_homologacao.yml` publica a function pelo `gcloud functions deploy --gen2`, na mesma forma da de produção, e depois o Hosting pelo `firebase deploy --only hosting`. O `firebase deploy` não serve para a function: ele lê a API v1 do `index.js` e publicaria uma de 1ª geração. Ela roda como `servegame@`, que só lê o bucket (#99), sem mexer no `index.js` |
 
 Não publique a function pelo `firebase deploy` nem sem `--service-account`:

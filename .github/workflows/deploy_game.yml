@@ -88,7 +88,7 @@ jobs:
           mv "$target_dir"/* versao/
           rm -rf tmp deploy.zip
 
-      # 6) Setup Node.js (medição e build)
+      # 6) Setup Node.js (medição)
       - name: Setup Node.js 22
         uses: actions/setup-node@v6
         with:
@@ -120,46 +120,5 @@ jobs:
             "$RUNNER_TEMP/jogo/versao" \
             "gs://adapt2learn-api.firebasestorage.app/public/games/$GAME_ID"
 
-      # 10) Traz os apelidos de todos os jogos para o build. As pastas de versão
-      # ficam de fora: elas são servidas pela serveGame, não pelo Hosting.
-      - name: Sync all public/games from GCS
-        run: |
-          mkdir -p public/games
-          gsutil -m rsync -r -x '^[^/]+/[0-9]{14}/' \
-            gs://adapt2learn-api.firebasestorage.app/public/games \
-            public/games
-
-      # 11) Build do frontend (o apelido /games/<id>/ ainda vai no Hosting até a
-      # serveGame nova estar no ar em produção; ver ADR 0009 §4, ordem obrigatória) (CRA copia tudo de public/ para build/)
-      - name: Install & Build frontend
-        env:
-          CI: false
-          NODE_OPTIONS: --openssl-legacy-provider
-        run: |
-          npm ci
-          npm run build
-
-      # 12) Deploy no Firebase Hosting
-      # firebase-tools direto (autentica via ADC exportado pelo
-      # google-github-actions/auth -> GOOGLE_APPLICATION_CREDENTIALS).
-      # Versao fixa de proposito: com o range ^15 o CI pegou a 15.34.1
-      # sozinho, que passou a checar a API do Hosting via serviceusage
-      # antes do deploy, e quebrou sem ninguem ter mexido no workflow.
-      # Ao reenviar/atualizar um jogo que ja existe, o build pode sair identico
-      # ao que ja esta no ar; o Firebase deduplica a versao e recusa a release
-      # com 400 "is the current active version". Isso NAO e falha real (nada
-      # mudou), entao engolimos SO esse erro e propagamos qualquer outro.
-      - name: Deploy to Firebase Hosting
-        shell: bash
-        run: |
-          set -o pipefail
-          set +e
-          npx firebase-tools@15.34.1 deploy --only hosting --project adapt2learn-api --non-interactive 2>&1 | tee deploy.log
-          status=${PIPESTATUS[0]}
-          if [ "$status" -ne 0 ]; then
-            if grep -q "is the current active version" deploy.log; then
-              echo "::notice::Nada mudou desde a ultima publicacao; versao identica ja esta no ar. Tratando como sucesso."
-              exit 0
-            fi
-            exit "$status"
-          fi
+      # Publicar um jogo não builda nem republica a SPA (ADR 0009 §4): a serveGame
+      # serve /games/** do bucket, tanto a versão quanto o apelido.

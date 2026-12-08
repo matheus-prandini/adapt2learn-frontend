@@ -91,15 +91,8 @@ jobs:
         with:
           project_id: adapt2learn-api
 
-      # 4) Sincroniza todos os jogos de public/games do bucket para local
-      - name: Sync all public/games from GCS
-        run: |
-          mkdir -p public/games
-          # As pastas de versão (<id>/<14 dígitos>/) ficam de fora: a serveGame as
-          # serve do bucket (ADR 0009). No build vai só o apelido /games/<id>/.
-          gsutil -m rsync -r -x '^[^/]+/[0-9]{14}/' \
-            gs://adapt2learn-api.firebasestorage.app/public/games \
-            public/games
+      # 4) Os jogos não vão mais no build (ADR 0009 §4, #184 passo 4): /games/**
+      # cai sempre na serveGame, que serve do bucket a versão e o apelido.
 
       # 5) Setup Node.js para build
       - name: Setup Node.js

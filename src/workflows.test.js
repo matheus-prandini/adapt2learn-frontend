@@ -156,18 +156,35 @@ describe('deploy_game.yml: versão imutável e apelido', () => {
     expect(p).toMatch(/rsync -d -r -x '\^\[0-9\]\{14\}\/'/)
   })
 
-  test('o build não leva as pastas de versão', () => {
-    expect(passo('Sync all public/games from GCS')).toContain("-x '^[^/]+/[0-9]{14}/'")
+  // #184 passo 4 (ADR 0009 §4): publicar um jogo não builda nem republica a SPA.
+  test('não builda nem publica o Hosting', () => {
+    expect(DEPLOY_GAME).not.toMatch(/npm run build/)
+    expect(DEPLOY_GAME).not.toMatch(/firebase-tools[^\n]*deploy/)
+    expect(DEPLOY_GAME).not.toMatch(/(^|\s)public\/games(\s|$)/m)
+  })
+
+  test('o último passo é o apelido no bucket', () => {
+    const nomes = [...DEPLOY_GAME.matchAll(/^\s+- name: (.+)$/gm)].map(m => m[1])
+    expect(nomes.at(-1)).toBe('Sync alias (versão padrão) to GCS')
   })
 })
 
-describe('sync e homologação: o Hosting não leva as pastas de versão', () => {
-  test.each([
-    ['sync_deploy.yml', "-x '^[^/]+/[0-9]{14}/'"],
-    ['deploy_homologacao.yml', "--exclude='^[^/]+/[0-9]{14}/'"],
-  ])('%s', (nome, trecho) => {
-    const yaml = fs.readFileSync(path.join(PASTA, nome), 'utf8')
-    expect(yaml).toContain(trecho)
+// #184 passo 4 (ADR 0009 §4): os jogos saem do build; /games/** cai sempre na
+// serveGame, que serve do bucket.
+describe('sync e homologação: o Hosting não leva jogo nenhum', () => {
+  test.each([['sync_deploy.yml'], ['deploy_homologacao.yml']])(
+    '%s não traz public/games do bucket',
+    nome => {
+      const yaml = fs.readFileSync(path.join(PASTA, nome), 'utf8')
+      expect(yaml).not.toMatch(/rsync[^\n]*public\/games/)
+      expect(yaml).not.toMatch(/mkdir -p public\/games/)
+      expect(yaml).toMatch(/npm run build/)
+    }
+  )
+
+  test('o firebase.json manda /games/** para a serveGame', () => {
+    const fb = JSON.parse(fs.readFileSync(path.join(PASTA, '..', '..', 'firebase.json'), 'utf8'))
+    expect(fb.hosting.rewrites).toContainEqual({ source: '/games/**', function: 'serveGame' })
   })
 
   test('o padrão de exclusão casa a pasta de versão e não o apelido', () => {

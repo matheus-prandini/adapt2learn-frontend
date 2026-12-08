@@ -113,11 +113,8 @@ jobs:
         with:
           project_id: ${{ vars.STAGING_GCP_PROJECT }}
 
-      - name: Jogos do bucket da homologação
-        run: |
-          mkdir -p public/games
-          gcloud storage rsync -r --exclude='^[^/]+/[0-9]{14}/' "gs://${BUCKET}/public/games" public/games || \
-            echo "::warning::Sem jogos em gs://${BUCKET}/public/games (copie de produção: docs/HOMOLOGACAO.md)."
+      # Os jogos não vão no build (ADR 0009 §4): a serveGame da homologação os
+      # serve do bucket dela.
 
       - uses: actions/setup-node@v6
         with:

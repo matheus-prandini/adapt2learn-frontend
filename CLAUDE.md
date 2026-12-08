@@ -295,9 +295,14 @@ passe.
   `/games/**` para a function `serveGame` (`firebase.json`). Em
   desenvolvimento esses rewrites não existem: o proxy do `vite.config.js` os
   replica, e como a requisição sai do Node não há preflight nem CORS.
-- Os bundles vivem no bucket do Storage e entram em `public/games/` por
-  `gsutil rsync` **no deploy** (`.github/workflows/sync_deploy.yml`). Logo
-  `public/games/` fica **vazio** em dev e no CI, e o build não depende dele.
+- Os bundles vivem no bucket do Storage e **não entram no build** (ADR 0009 do
+  backend, #184 passo 4): `/games/**` cai sempre na `serveGame`, que serve do
+  bucket a versão imutável (`games/<id>/<versao>/`) e o apelido
+  (`games/<id>/`). `public/games/` fica vazio em todo lugar.
+- **O jogo abre pelo `caminho` versionado** que `GET /games` resolve pela escola
+  do token. `caminhoParaAbrir` (`utils/urlDoJogo.js`) sonda a pasta com um HEAD
+  (`utils/sondaDoJogo.js`, 3 s) e recua para o `path` (o apelido) quando o
+  `caminho` falta, é inválido ou a versão não responde.
 
 ## CI & deploy
 
@@ -306,8 +311,7 @@ passe.
   inicial do aluno: entrada **e** modulepreload do `build/index.html`, ver
   `scripts/carga-inicial.mjs`; medir só o chunk de entrada engana). Dispara em **`pull_request`
   (qualquer base)** e manualmente.
-- `.github/workflows/sync_deploy.yml` — sincroniza os jogos do GCS, testa,
-  builda e publica no Firebase Hosting de **produção**. **Por enquanto, só
+- `.github/workflows/sync_deploy.yml` — testa, builda e publica no Firebase Hosting de **produção**. **Por enquanto, só
   pelo Run workflow do Matheus** (adapt2learn#275, temporário até a
   homologação estabilizar); o disparo avisa no run se a homologação não está
   nesta versão. Com a variable `PRODUCAO_AGENDADA=on` volta o agendamento de
@@ -325,7 +329,8 @@ passe.
   de **produção** como `servegame@` (só manual; confere o hash do
   `functions/index.js`). Backend #185.
 - `.github/workflows/deploy_game.yml` — publica a versão de **um** jogo
-  (`workflow_dispatch`, recebe `game_id` e `version`).
+  (`workflow_dispatch`, recebe `game_id` e `version`) só no bucket: a pasta
+  imutável e o apelido. Não builda nem republica a SPA.
 
 **Cuidado real:** merge na `main` não publica na hora, mas entra no próximo
 lote (homologação no mesmo dia; produção no próximo disparo manual), que só
