@@ -7,6 +7,11 @@
 // A regra:
 // - Disparo manual (workflow_dispatch): publica sempre. É o botão da correção
 //   urgente; o alvo é o workflow que se escolhe no Actions.
+// - Agendado na produção: DESLIGADO por enquanto (adapt2learn#275, Matheus
+//   08/12): até a homologação estabilizar, a produção só sai pelo Run workflow.
+//   Religar é a variable de repositório PRODUCAO_AGENDADA=on, sem PR.
+// - Disparo manual da produção: avisa no run (sem bloquear) se a homologação
+//   não está nesta versão.
 // - Agendado: publica se a ponta da `main` mudou, além de docs/** e *.md,
 //   desde o último deploy BOM deste workflow. Deploy bom é o JOB de deploy
 //   com sucesso, não a execução: uma execução em que o `mudou` decide não
@@ -47,9 +52,13 @@ export function publica({
   exigeHomologacao = false,
   homologacaoConfigurada = false,
   ultimoBomHomologacao = null,
+  agendadoLigado = true,
 }) {
   if (evento === 'workflow_dispatch') return { publicar: true, motivo: 'disparo manual' }
   if (evento !== 'schedule') return { publicar: false, motivo: `evento ${evento}` }
+  if (!agendadoLigado) {
+    return { publicar: false, motivo: 'agendamento desligado (PRODUCAO_AGENDADA ≠ on, #275)' }
+  }
   if (!haNovidade(ponta, ultimoBom, arquivosEntre)) {
     return { publicar: false, motivo: 'nada novo desde o último deploy bom' }
   }
@@ -59,6 +68,26 @@ export function publica({
     }
   }
   return { publicar: true, motivo: 'há novidade' }
+}
+
+// A variable PRODUCAO_AGENDADA liga a produção agendada só com `on`.
+export function producaoAgendadaLigada(valor) {
+  return (valor ?? '').trim().toLowerCase() === 'on'
+}
+
+// Disparo manual da produção: a homologação está nesta versão? Se não, avisa.
+export function avisoDoManual({
+  ponta,
+  ultimoBomHomologacao,
+  arquivosEntre,
+  homologacaoConfigurada,
+}) {
+  if (!homologacaoConfigurada) return null
+  if (ultimoBomHomologacao && !haNovidade(ponta, ultimoBomHomologacao, arquivosEntre)) return null
+  return (
+    `Produção disparada à mão sem deploy bom da homologação nesta versão (${ponta.slice(0, 12)}). ` +
+    'A publicação segue, mas confira a homologação antes.'
+  )
 }
 
 // Nome do job que publica, em cada workflow.
@@ -117,10 +146,18 @@ function main() {
   const exigeHomologacao = process.argv.includes('--exige-homologacao')
   const homologacaoConfigurada = Boolean(process.env.HOMOLOGACAO_CONFIGURADA)
   const agendado = EVENTO === 'schedule'
-  const ultimoBom = agendado ? ultimoDeployBom(GITHUB_REPOSITORY, WORKFLOW, GITHUB_RUN_ID) : null
+  const manual = EVENTO === 'workflow_dispatch'
+  // Só a produção (--exige-homologacao) olha a variable; a homologação segue agendada.
+  const agendadoLigado = exigeHomologacao
+    ? producaoAgendadaLigada(process.env.PRODUCAO_AGENDADA)
+    : true
+  const ultimoBom =
+    agendado && agendadoLigado ? ultimoDeployBom(GITHUB_REPOSITORY, WORKFLOW, GITHUB_RUN_ID) : null
   const ultimoBomHomologacao =
-    agendado && exigeHomologacao && homologacaoConfigurada
-      ? ultimoDeployBom(GITHUB_REPOSITORY, 'deploy_homologacao.yml', GITHUB_RUN_ID)
+    (agendado && agendadoLigado) || manual
+      ? exigeHomologacao && homologacaoConfigurada
+        ? ultimoDeployBom(GITHUB_REPOSITORY, 'deploy_homologacao.yml', GITHUB_RUN_ID)
+        : null
       : null
   const decisao = publica({
     evento: EVENTO,
@@ -130,7 +167,22 @@ function main() {
     exigeHomologacao,
     homologacaoConfigurada,
     ultimoBomHomologacao,
+    agendadoLigado,
   })
+  if (manual && exigeHomologacao) {
+    const aviso = avisoDoManual({
+      ponta: GITHUB_SHA,
+      ultimoBomHomologacao,
+      arquivosEntre,
+      homologacaoConfigurada,
+    })
+    if (aviso) {
+      console.log(`::warning title=Homologação::${aviso}`)
+      if (process.env.GITHUB_STEP_SUMMARY) {
+        appendFileSync(process.env.GITHUB_STEP_SUMMARY, `> ⚠️ ${aviso}\n`)
+      }
+    }
+  }
   console.log(`ponta=${GITHUB_SHA} último deploy bom=${ultimoBom ?? 'nenhum'}`)
   if (exigeHomologacao) console.log(`homologação: ${ultimoBomHomologacao ?? 'nenhum'}`)
   console.log(`${decisao.publicar ? 'publica' : 'não publica'}: ${decisao.motivo}`)

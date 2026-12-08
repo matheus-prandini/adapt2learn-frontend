@@ -1,5 +1,11 @@
 name: Build & Deploy on Main
 
+# TEMPORÁRIO (adapt2learn#275, Matheus 08/12): até a homologação estabilizar,
+# a produção só sai pelo Run workflow, à mão. Os crons abaixo continuam, mas o
+# `mudou` não publica sem a variable de repositório PRODUCAO_AGENDADA=on
+# (Settings → Variables). Religar é pôr `on`, sem PR. O disparo manual avisa
+# no run quando a homologação não está nesta versão.
+#
 # DEPLOY EM LOTE (adapt2learn#222, pedido do Matheus em 08/12): merge na
 # `main` NÃO publica mais. A produção do frontend sobe uma vez por dia, às
 # 07:17 BRT (repescagem 07:47), DEPOIS da produção do backend (06:17, com
@@ -44,6 +50,8 @@ jobs:
           EVENTO: ${{ github.event_name }}
           WORKFLOW: sync_deploy.yml
           HOMOLOGACAO_CONFIGURADA: ${{ vars.STAGING_WIF_PROVIDER }}
+          # Desligada até a homologação estabilizar (adapt2learn#275). `on` religa.
+          PRODUCAO_AGENDADA: ${{ vars.PRODUCAO_AGENDADA }}
         run: node scripts/o-que-publicar.mjs --exige-homologacao
 
   build-deploy:

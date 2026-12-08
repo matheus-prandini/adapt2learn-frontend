@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
   JOB_DE_DEPLOY,
+  avisoDoManual,
+  producaoAgendadaLigada,
   haNovidade,
   publica,
   soDocumentacao,
@@ -156,5 +158,76 @@ describe('ultimoDeployBomDas (conta o job de deploy, não a execução)', () => 
       expect(yml).toMatch(new RegExp(`^  ${nome}:$`, 'm'))
       expect(yml).toMatch(new RegExp(`WORKFLOW: ${workflow.replace('.', '\\.')}`))
     }
+  })
+})
+
+describe('produção agendada desligada até a homologação estabilizar (adapt2learn#275)', () => {
+  it('controle negativo: agendado com código novo e homologação em dia não publica', () => {
+    const decisao = agendado({
+      exigeHomologacao: true,
+      homologacaoConfigurada: true,
+      ultimoBomHomologacao: 'b',
+      agendadoLigado: false,
+    })
+    expect(decisao.publicar).toBe(false)
+    expect(decisao.motivo).toMatch(/desligado/)
+  })
+
+  it('com a variable ligada volta a regra da #222', () => {
+    expect(
+      agendado({
+        exigeHomologacao: true,
+        homologacaoConfigurada: true,
+        ultimoBomHomologacao: 'b',
+        agendadoLigado: true,
+      }).publicar
+    ).toBe(true)
+  })
+
+  it('manual publica mesmo desligado', () => {
+    expect(
+      publica({
+        evento: 'workflow_dispatch',
+        ponta: 'b',
+        ultimoBom: 'b',
+        arquivosEntre: CODIGO,
+        agendadoLigado: false,
+      }).publicar
+    ).toBe(true)
+  })
+
+  it.each([
+    ['on', true],
+    ['ON', true],
+    [' on ', true],
+    ['', false],
+    [undefined, false],
+    ['off', false],
+    ['true', false],
+    ['1', false],
+  ])('PRODUCAO_AGENDADA=%j liga? %s', (valor, ligada) => {
+    expect(producaoAgendadaLigada(valor)).toBe(ligada)
+  })
+
+  it('a variable chega ao script da produção', () => {
+    const yml = readFileSync('.github/workflows/sync_deploy.yml', 'utf8')
+    expect(yml).toMatch(/PRODUCAO_AGENDADA: \$\{\{ vars\.PRODUCAO_AGENDADA \}\}/)
+  })
+})
+
+describe('avisoDoManual', () => {
+  const base = { ponta: 'b', arquivosEntre: CODIGO, homologacaoConfigurada: true }
+  it('homologação nesta versão: sem aviso', () => {
+    expect(avisoDoManual({ ...base, ultimoBomHomologacao: 'b' })).toBe(null)
+    expect(
+      avisoDoManual({ ...base, ultimoBomHomologacao: 'h', arquivosEntre: HOMOLOGACAO_SO_DOCS })
+    ).toBe(null)
+  })
+  it('homologação atrás ou sem deploy bom: avisa', () => {
+    expect(avisoDoManual({ ...base, ultimoBomHomologacao: 'h' })).toMatch(/homologação/)
+    expect(avisoDoManual({ ...base, ultimoBomHomologacao: null })).toMatch(/homologação/)
+  })
+  it('homologação não configurada: sem aviso', () => {
+    expect(avisoDoManual({ ...base, homologacaoConfigurada: false })).toBe(null)
   })
 })
