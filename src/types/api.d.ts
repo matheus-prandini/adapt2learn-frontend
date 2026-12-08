@@ -1447,7 +1447,10 @@ export interface components {
             download_url: string;
             /** Notes */
             notes?: string | null;
-            /** Version */
+            /**
+             * Version
+             * @example 20250713153206
+             */
             version: string;
         };
         /**
@@ -2178,25 +2181,16 @@ export interface components {
         };
         /**
          * PerfilCriado
-         * @description `POST /signup-google`: o perfil gravado, com o `uid` do token.
+         * @description `POST /signup` e `POST /signup-google`: só o `uid` e o papel gravado.
          *
-         *     `mail` é `str`, e não `EmailStr`, de propósito: vem do token do Google e
-         *     pode chegar vazio (`decoded.get("email", "")`). `EmailStr` aqui transformaria
-         *     um cadastro que hoje funciona em aviso de resposta fora do modelo.
+         *     Antes as duas devolviam o perfil inteiro, com nome e data de nascimento de
+         *     quem acabou de se cadastrar, em geral um menor. O cliente não lia o corpo: ele
+         *     chama `/me` logo depois. Minimização (#65): o que ninguém lê não atravessa a
+         *     rede nem fica em log de corpo pelo caminho.
          */
         PerfilCriado: {
-            /** Birth Date */
-            birth_date: string;
-            /** Grade Level */
-            grade_level: string;
-            /** Mail */
-            mail: string;
-            /** Name */
-            name: string;
             /** Role */
             role: string;
-            /** School Id */
-            school_id: string;
             /** Uid */
             uid: string;
         } & {
@@ -4394,7 +4388,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserPublic"];
+                    "application/json": components["schemas"]["PerfilCriado"];
                 };
             };
             /** @description Validation Error */

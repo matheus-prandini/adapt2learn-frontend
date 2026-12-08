@@ -1,7 +1,9 @@
-matheus-prandini/adapt2learn@cacd3cbbeb2c9510105fbf105eb91f938c8a72b3
-contrato/openapi.json da main do backend, depois de matheus-prandini/adapt2learn#104
-(issue #36): as 69 operações com modelo de resposta, inclusive as 12 de /study,
-e de #85 (rotas /papeis, issue #77). Só acrescenta; nenhuma quebra.
+matheus-prandini/adapt2learn@6e16dfb1cd1fe4da845e289c8d3c74484d23ca13
+contrato/openapi.json da branch claude/cadastro-minimo do backend (issue #65):
+POST /signup e POST /signup-google passam a devolver só {uid, role}. Inclui
+também o que a main do backend acrescentou desde a cópia anterior (padrão de
+versão de deploy da #137). O frontend não lê o corpo do cadastro: Register.jsx
+descarta o retorno e chama /me.
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e
