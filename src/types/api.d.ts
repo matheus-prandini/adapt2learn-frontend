@@ -4,6 +4,90 @@
  */
 
 export interface paths {
+    "/api/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Turmas
+         * @description As turmas da escola, das mais novas para as mais antigas.
+         */
+        get: operations["listar_turmas_api_classes_get"];
+        put?: never;
+        /**
+         * Criar Turma
+         * @description Cria uma turma na escola do token, já com código.
+         */
+        post: operations["criar_turma_api_classes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/entrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrar Na Turma
+         * @description O aluno entra na turma do código; escola e turma vêm da turma.
+         */
+        post: operations["entrar_na_turma_api_classes_entrar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/{class_id}/codigo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gerar Codigo
+         * @description Gera um código novo para a turma; o anterior deixa de valer na hora.
+         */
+        post: operations["gerar_codigo_api_classes__class_id__codigo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/{class_id}/painel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Painel Da Turma
+         * @description Quem jogou, tempo respondendo, acerto por habilidade e travas da semana (#150).
+         */
+        get: operations["painel_da_turma_api_classes__class_id__painel_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents": {
         parameters: {
             query?: never;
@@ -133,6 +217,12 @@ export interface paths {
          * Consulta eventos (plataforma ou jogo) com filtros flexíveis
          * @description Retorna eventos filtrados por origem (obrigatório) e opcionalmente
          *     por user_id, game_id, event_type e intervalo de datas.
+         *
+         *     Paginação opcional (#109, item 2): ``limit`` corta, e ``cursor`` (o ``id``
+         *     do último evento recebido) continua dali. A próxima página existe quando a
+         *     leitura voltou com ``limit`` itens. Para professor, o recorte da escola é
+         *     aplicado depois da leitura: a página pode vir menor que ``limit`` e ainda
+         *     haver mais.
          */
         get: operations["get_events_api_events_get"];
         put?: never;
@@ -619,6 +709,24 @@ export interface paths {
         head?: never;
         /** Edita uma escola e sobe a versão, com registro (só platform_admin) */
         patch: operations["alterar_escola_api_schools__school_id__patch"];
+        trace?: never;
+    };
+    "/api/schools/{school_id}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os convites de professor da escola */
+        get: operations["listar_convites_api_schools__school_id__invites_get"];
+        put?: never;
+        /** Convida um e-mail de professor para a escola (entra aprovado se verificado) */
+        post: operations["convidar_professor_api_schools__school_id__invites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/sessions": {
@@ -1201,6 +1309,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcertoNaHabilidade */
+        AcertoNaHabilidade: {
+            /** Acertos */
+            acertos: number;
+            /** Skill */
+            skill: string;
+            /** Tentativas */
+            tentativas: number;
+        };
         /**
          * AlocacaoDoEstudo
          * @description `POST /study/allocate`: a proposta (dry-run) ou a aplicada, com a semente.
@@ -1258,6 +1375,23 @@ export interface components {
             would_get_personalization: boolean;
         } & {
             [key: string]: unknown;
+        };
+        /** AlunoNoPainel */
+        AlunoNoPainel: {
+            /** Aluno Id */
+            aluno_id: string;
+            /** Habilidades */
+            habilidades: components["schemas"]["AcertoNaHabilidade"][];
+            /** Jogou Na Janela */
+            jogou_na_janela: boolean;
+            /** Nome */
+            nome?: string | null;
+            /** Tempo Respondendo Ms */
+            tempo_respondendo_ms: number;
+            /** Tentativas */
+            tentativas: number;
+            /** Travado Em */
+            travado_em: components["schemas"]["Travado"][];
         };
         /**
          * AnaliseCustomizada
@@ -1369,6 +1503,16 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** CodigoDaTurma */
+        CodigoDaTurma: {
+            /** Codigo */
+            codigo: string;
+            /**
+             * Codigo Expira Em
+             * Format: date-time
+             */
+            codigo_expira_em: string;
+        };
         /** ConcessaoFeita */
         ConcessaoFeita: {
             /** Alterado */
@@ -1460,6 +1604,19 @@ export interface components {
         ConflitoDoEstudo: {
             detail: components["schemas"]["DetalheDoConflitoDoEstudo"];
         };
+        /** ConviteDaEscola */
+        ConviteDaEscola: {
+            /** Email */
+            email: string;
+            /** Expires At */
+            expires_at?: string | null;
+            /** School Id */
+            school_id: string;
+            /** Used */
+            used: boolean;
+            /** Valido */
+            valido: boolean;
+        };
         /** CustomAnalyticsRequest */
         CustomAnalyticsRequest: {
             /** Date From */
@@ -1547,6 +1704,15 @@ export interface components {
             subarea?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /** EntradaNaTurma */
+        EntradaNaTurma: {
+            /** Class Id */
+            class_id: string;
+            /** Nome */
+            nome: string;
+            /** School Id */
+            school_id: string;
         };
         /**
          * EscolaAlterada
@@ -2063,6 +2229,8 @@ export interface components {
         JogoNaLista: {
             /** Active Version */
             active_version?: string | null;
+            /** Caminho */
+            caminho?: string | null;
             /** Has Options */
             has_options?: boolean | null;
             /** Has Warmup */
@@ -2238,6 +2406,19 @@ export interface components {
              */
             oferta?: string[];
         };
+        /** NovaTurma */
+        NovaTurma: {
+            /**
+             * Nome
+             * @example 7º ano B
+             */
+            nome: string;
+            /**
+             * Serie
+             * @example 7º ano
+             */
+            serie?: string | null;
+        };
         /** Operation */
         Operation: {
             /** Condition */
@@ -2248,6 +2429,30 @@ export interface components {
             field: string;
             /** Operation */
             operation: string;
+        };
+        /**
+         * PainelDaTurma
+         * @description `GET /classes/{class_id}/painel`.
+         */
+        PainelDaTurma: {
+            /** Alunos */
+            alunos: components["schemas"]["AlunoNoPainel"][];
+            /** Class Id */
+            class_id: string;
+            /** Erros Seguidos Para Destaque */
+            erros_seguidos_para_destaque: number;
+            /** Habilidades Da Turma */
+            habilidades_da_turma: components["schemas"]["AcertoNaHabilidade"][];
+            /** Janela Em Dias */
+            janela_em_dias: number;
+            /** Jogaram */
+            jogaram: number;
+            /** Leitura Cortada */
+            leitura_cortada: boolean;
+            /** Nao Jogaram */
+            nao_jogaram: number;
+            /** Nome */
+            nome: string;
         };
         /**
          * ParticipanteDoEstudo
@@ -2291,7 +2496,28 @@ export interface components {
              * Papel
              * @enum {string}
              */
-            papel: "student" | "teacher" | "admin";
+            papel: "student" | "teacher" | "admin" | "school_admin";
+        };
+        /** PedidoDeConvite */
+        PedidoDeConvite: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Validade Dias
+             * @default 30
+             */
+            validade_dias?: number;
+        };
+        /** PedidoDeEntrada */
+        PedidoDeEntrada: {
+            /**
+             * Codigo
+             * @example 048213
+             */
+            codigo: string;
         };
         /**
          * PerfilCriado
@@ -2941,6 +3167,16 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * Travado
+         * @description Habilidade em que o aluno terminou a semana errando seguidamente.
+         */
+        Travado: {
+            /** Erros Seguidos */
+            erros_seguidos: number;
+            /** Skill */
+            skill: string;
+        };
+        /**
          * TrilhaDoEstudo
          * @description `GET /study/audit`, mais recente primeiro.
          */
@@ -2949,6 +3185,30 @@ export interface components {
             items: components["schemas"]["RegistroDeAuditoria"][];
         } & {
             [key: string]: unknown;
+        };
+        /** Turma */
+        Turma: {
+            /**
+             * Ativa
+             * @default true
+             */
+            ativa?: boolean;
+            /** Codigo */
+            codigo?: string | null;
+            /** Codigo Expira Em */
+            codigo_expira_em?: string | null;
+            /** Criada Em */
+            criada_em?: string | null;
+            /** Id */
+            id: string;
+            /** Nome */
+            nome: string;
+            /** Professor Uid */
+            professor_uid?: string | null;
+            /** School Id */
+            school_id?: string | null;
+            /** Serie */
+            serie?: string | null;
         };
         /** UploadResponse */
         UploadResponse: {
@@ -3297,6 +3557,166 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listar_turmas_api_classes_get: {
+        parameters: {
+            query?: {
+                /** @description Escola a listar. Padrão: a do token. Outra escola só para admin. */
+                school_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Turma"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criar_turma_api_classes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovaTurma"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Turma"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entrar_na_turma_api_classes_entrar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntradaNaTurma"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gerar_codigo_api_classes__class_id__codigo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodigoDaTurma"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    painel_da_turma_api_classes__class_id__painel_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PainelDaTurma"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_documents_api_documents_get: {
         parameters: {
             query?: never;
@@ -3492,6 +3912,10 @@ export interface operations {
                 event_type?: string | null;
                 date_from?: string | null;
                 date_to?: string | null;
+                /** @description Máximo de eventos (1 a 1000). Sem ele, devolve todos, como antes. */
+                limit?: number | null;
+                /** @description id do último evento recebido: a lista continua depois dele. */
+                cursor?: string | null;
             };
             header?: never;
             path?: never;
@@ -4526,6 +4950,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EscolaAlterada"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_convites_api_schools__school_id__invites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConviteDaEscola"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    convidar_professor_api_schools__school_id__invites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeConvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConviteDaEscola"];
                 };
             };
             /** @description Validation Error */
