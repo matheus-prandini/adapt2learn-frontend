@@ -307,11 +307,14 @@ passe.
   `scripts/carga-inicial.mjs`; medir só o chunk de entrada engana). Dispara em **`pull_request`
   (qualquer base)** e manualmente.
 - `.github/workflows/sync_deploy.yml` — sincroniza os jogos do GCS, testa,
-  builda e publica no Firebase Hosting de **produção uma vez por dia**, às
-  07:17 BRT (repescagem 07:47), depois da produção do backend (06:17), só se a
-  `main` mudou desde o último deploy bom e se a homologação já está nesta
-  versão (`scripts/o-que-publicar.mjs`, adapt2learn#222). Run workflow na
-  `main` publica na hora.
+  builda e publica no Firebase Hosting de **produção**. **Por enquanto, só
+  pelo Run workflow do Matheus** (adapt2learn#275, temporário até a
+  homologação estabilizar); o disparo avisa no run se a homologação não está
+  nesta versão. Com a variable `PRODUCAO_AGENDADA=on` volta o agendamento de
+  07:17 BRT (repescagem 07:47), depois da produção do backend, só se a `main`
+  mudou desde o último deploy bom e se a homologação já está nesta versão
+  (`scripts/o-que-publicar.mjs`, adapt2learn#222). Agente nenhum dispara
+  produção.
 - `.github/workflows/deploy_homologacao.yml` — publica a `main` na
   **homologação** às 06:17 e 13:17 BRT (repescagem 30 min depois), só com
   novidade, ou na hora pelo Run workflow (projeto GCP separado, só dado sintético): Hosting e a
@@ -325,7 +328,7 @@ passe.
   (`workflow_dispatch`, recebe `game_id` e `version`).
 
 **Cuidado real:** merge na `main` não publica na hora, mas entra no próximo
-lote (homologação no mesmo dia, produção às 07:17 do dia seguinte), que só
+lote (homologação no mesmo dia; produção no próximo disparo manual), que só
 roda os testes e o build, sem o lint, o typecheck e o teto de carga do
 `ci.yml`. Trabalhe por PR. E **merge também é deploy**: nenhum check é obrigatório aqui (a `main` não
 tem proteção), então quem mergeia confere o CI verde da PR na mão.
