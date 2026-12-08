@@ -103,7 +103,28 @@ jobs:
       - name: Build
         run: npm run build
 
-      # A serveGame é cópia fiel da de produção (functions/README.md) e roda
-      # com a SA padrão do projeto. Trocar isso pede mudar o index.js: #99.
-      - name: Deploy Hosting + serveGame (homologação)
-        run: npx firebase-tools@15.34.1 deploy --only hosting,functions --project "$PROJECT_ID" --non-interactive --force
+      # A serveGame é cópia fiel da de produção (functions/README.md): o hash do
+      # index.js é a prova, então o arquivo não muda. Em produção ela é 2ª
+      # geração (nodejs22, us-central1, 256 MiB). O `firebase deploy` decide a
+      # geração pelo import do código, e o index.js usa a API v1, então ele
+      # publicaria uma function de 1ª geração, que exige a SA do App Engine
+      # (o 1º deploy, em 08/12/2026, parou aí). Por isso a function sai pelo
+      # gcloud, na mesma forma da de produção, e o Hosting pelo firebase.
+      #
+      # Roda como servegame@, que só lê o bucket (#99), e não como a SA do
+      # Compute. FIREBASE_CONFIG é o que o `firebase deploy` injetaria: sem
+      # ele, admin.storage().bucket() não sabe qual é o bucket padrão.
+      # O `^@^` troca o separador do --set-env-vars, porque o JSON tem vírgula.
+      - name: Deploy serveGame (homologação)
+        run: |
+          gcloud functions deploy serveGame \
+            --project "$PROJECT_ID" --region us-central1 --gen2 \
+            --runtime nodejs22 --memory 256Mi \
+            --source functions --entry-point serveGame \
+            --trigger-http --allow-unauthenticated \
+            --service-account "servegame@${PROJECT_ID}.iam.gserviceaccount.com" \
+            --set-env-vars "^@^FIREBASE_CONFIG={\"projectId\":\"${PROJECT_ID}\",\"storageBucket\":\"${BUCKET}\"}" \
+            --quiet
+
+      - name: Deploy Hosting (homologação)
+        run: npx firebase-tools@15.34.1 deploy --only hosting --project "$PROJECT_ID" --non-interactive
