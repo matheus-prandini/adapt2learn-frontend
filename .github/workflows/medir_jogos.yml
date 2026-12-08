@@ -1,0 +1,58 @@
+name: Medir caminhos dos jogos
+
+# adapt2learn#184, passo 1: algum bundle publicado pede arquivo por caminho
+# absoluto? Se pedir, o caminho versionado (/games/<id>/<versao>/) quebra o
+# jogo, e a mudança volta ao Matheus (gatilho 4). Só leitura: baixa os bundles
+# que o Hosting serve hoje (public/games do bucket), mede e escreve o veredito
+# no resumo da execução. Não escreve no bucket, não builda, não publica.
+# Só manual: roda quando alguém quer a medida, não em todo PR.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      # Mesma autenticação do deploy_game.yml: WIF quando as variables
+      # existem, a chave de antes enquanto não existem.
+      - name: Authenticate to GCP (WIF)
+        if: vars.GCP_WIF_PROVIDER != ''
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - name: Authenticate to GCP (chave, até as variables existirem)
+        if: vars.GCP_WIF_PROVIDER == ''
+        uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: adapt2learn-api
+
+      # rsync do bucket para o disco: só lê o bucket.
+      - name: Baixar os bundles publicados
+        run: |
+          mkdir -p "$RUNNER_TEMP/jogos"
+          gsutil -m rsync -r \
+            gs://adapt2learn-api.firebasestorage.app/public/games \
+            "$RUNNER_TEMP/jogos"
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22.x'
+
+      # O script não tem dependência: roda sem npm ci.
+      - name: Medir
+        run: node scripts/medir-caminhos-dos-jogos.mjs "$RUNNER_TEMP/jogos"
