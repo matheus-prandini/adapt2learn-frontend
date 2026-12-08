@@ -684,6 +684,10 @@
             "title": "Notes"
           },
           "version": {
+            "examples": [
+              "20250713153206"
+            ],
+            "pattern": "^\\d{14}$",
             "title": "Version",
             "type": "string"
           }
@@ -2693,30 +2697,10 @@
       },
       "PerfilCriado": {
         "additionalProperties": true,
-        "description": "`POST /signup-google`: o perfil gravado, com o `uid` do token.\n\n`mail` é `str`, e não `EmailStr`, de propósito: vem do token do Google e\npode chegar vazio (`decoded.get(\"email\", \"\")`). `EmailStr` aqui transformaria\num cadastro que hoje funciona em aviso de resposta fora do modelo.",
+        "description": "`POST /signup` e `POST /signup-google`: só o `uid` e o papel gravado.\n\nAntes as duas devolviam o perfil inteiro, com nome e data de nascimento de\nquem acabou de se cadastrar, em geral um menor. O cliente não lia o corpo: ele\nchama `/me` logo depois. Minimização (#65): o que ninguém lê não atravessa a\nrede nem fica em log de corpo pelo caminho.",
         "properties": {
-          "birth_date": {
-            "title": "Birth Date",
-            "type": "string"
-          },
-          "grade_level": {
-            "title": "Grade Level",
-            "type": "string"
-          },
-          "mail": {
-            "title": "Mail",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
           "role": {
             "title": "Role",
-            "type": "string"
-          },
-          "school_id": {
-            "title": "School Id",
             "type": "string"
           },
           "uid": {
@@ -2726,12 +2710,7 @@
         },
         "required": [
           "uid",
-          "name",
-          "mail",
-          "role",
-          "birth_date",
-          "grade_level",
-          "school_id"
+          "role"
         ],
         "title": "PerfilCriado",
         "type": "object"
@@ -5974,6 +5953,7 @@
             "name": "version",
             "required": true,
             "schema": {
+              "pattern": "^\\d{14}$",
               "title": "Version",
               "type": "string"
             }
@@ -6914,7 +6894,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserPublic"
+                  "$ref": "#/components/schemas/PerfilCriado"
                 }
               }
             },
