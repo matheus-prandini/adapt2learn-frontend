@@ -1,6 +1,5 @@
-// Escolas participantes. Fonte única para cadastro e filtros do admin — antes a
-// lista estava copiada em dois arquivos e podia divergir em silêncio.
-export const SCHOOLS = ['ColégioObjetivo', 'Eseba', 'Associação21Down', 'Messias Pedreiro']
+// As escolas vêm da API (GET /schools, src/api/schoolsApi.js, #33): escola nova
+// entra sem deploy do frontend. Aqui fica só a lista de séries.
 
 export const GRADE_OPTIONS = [
   '1º ano EF I',
