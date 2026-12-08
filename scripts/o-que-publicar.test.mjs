@@ -273,3 +273,18 @@ describe('avisoDoE2E', () => {
     expect(yml).toMatch(/STAGING_E2E: \$\{\{ vars\.STAGING_E2E \}\}/)
   })
 })
+
+describe('lote por dispatch na homologação (adapt2learn#292)', () => {
+  const yml = readFileSync('.github/workflows/deploy_homologacao.yml', 'utf8')
+  it('o input lote existe e vira evento agendado para o script', () => {
+    expect(yml).toMatch(
+      /lote:\n(?:\s+#.*\n)*\s+description:.*\n\s+type: boolean\n\s+default: false/
+    )
+    expect(yml).toMatch(/EVENTO: \$\{\{ inputs\.lote && 'schedule' \|\| github\.event_name \}\}/)
+  })
+  it('a produção não ganha lote (só o Matheus dispara)', () => {
+    const producao = readFileSync('.github/workflows/sync_deploy.yml', 'utf8')
+    expect(producao).not.toMatch(/inputs\.lote/)
+    expect(producao).toMatch(/EVENTO: \$\{\{ github\.event_name \}\}/)
+  })
+})
