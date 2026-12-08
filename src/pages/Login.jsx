@@ -20,7 +20,7 @@ export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  // Volta para onde a pessoa tentou entrar (ex.: /report?session=… vindo de um jogo).
+  // Volta para onde a pessoa tentou entrar (ex.: /report?session_number=… vindo de um jogo).
   const from = location.state?.from
   const destination = from ? `${from.pathname}${from.search || ''}` : '/'
 
