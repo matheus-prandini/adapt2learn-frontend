@@ -21,6 +21,7 @@ import {
 } from '../../api/studyApi'
 import { SCHOOLS } from '../../constants/schools'
 import { Alert, Badge, Button, Card, EmptyState, Loader, Stat } from '../../components/ui'
+import { estadoDoPlanoDeControle } from './acessoAoEstudo'
 import ActivationDialog from './ActivationDialog'
 import AdicionarParticipante from './AdicionarParticipante'
 import AlocacaoCard from './AlocacaoCard'
@@ -89,6 +90,7 @@ function ChipBraco({ arm, tratado, desde }) {
 
 export default function AdaptacaoTab() {
   const [carregando, setCarregando] = useState(true)
+  const [acesso, setAcesso] = useState({ tipo: 'ok' })
   const [dados, setDados] = useState(null) // { config, participants }
   const [trilha, setTrilha] = useState([])
   const [atualizando, setAtualizando] = useState(false)
@@ -109,8 +111,11 @@ export default function AdaptacaoTab() {
       const [roster, auditoria] = await Promise.all([getParticipants(), getAudit(100)])
       setDados(roster)
       setTrilha(auditoria?.items || [])
+      setAcesso(estadoDoPlanoDeControle())
     } catch (err) {
-      toast.error(err.message || 'Falha ao carregar o plano de controle.')
+      const estado = estadoDoPlanoDeControle({ erro: err })
+      setAcesso(estado)
+      if (estado.tipo === 'erro') toast.error(estado.mensagem)
     } finally {
       setCarregando(false)
       setAtualizando(false)
@@ -211,6 +216,24 @@ export default function AdaptacaoTab() {
   }
 
   if (carregando) return <Loader label="Carregando o plano de controle…" />
+
+  // Sem a marca platform_admin: explica e deixa só o que segue aberto a
+  // professor (o banco de palavras, para conferência, sem mexer na régua).
+  if (acesso.tipo === 'sem-permissao') {
+    return (
+      <div className="a2l-stack" style={{ gap: 20, textAlign: 'left' }}>
+        <Card hero>
+          <SectionTitle>Estudo adaptativo</SectionTitle>
+          <Alert tone="info">
+            O plano de controle do estudo (participantes, ondas, alocação, configuração e
+            pré-cálculo) é operado só por quem administra a plataforma. Você ainda pode conferir o
+            banco de palavras abaixo.
+          </Alert>
+        </Card>
+        <BancoDePalavrasCard schools={SCHOOLS} podeAlterar={false} />
+      </div>
+    )
+  }
 
   const fase = dados?.config?.phase
   const nAdaptativos = participantes.filter(p =>
