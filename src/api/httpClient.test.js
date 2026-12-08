@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { API_BASE_URL } from './config'
-import { ApiError, apiFetch, apiJson, jsonBody, mapApiError, parseJsonOrThrow } from './httpClient'
+import {
+  ApiError,
+  apiFetch,
+  apiJson,
+  apiJsonPublico,
+  jsonBody,
+  mapApiError,
+  parseJsonOrThrow,
+} from './httpClient'
 
 // O httpClient importa ../firebase, que inicializa o SDK. Nada disso precisa
 // existir para testar o cliente: o que importa é o token que ele anexa.
@@ -177,6 +185,38 @@ describe('apiJson', () => {
     await expect(apiJson('/games', undefined, 'Falha ao carregar jogos.')).rejects.toMatchObject({
       status: 500,
       message: 'Falha ao carregar jogos.',
+    })
+  })
+})
+
+describe('apiJsonPublico', () => {
+  it('funciona sem usuário e não manda Authorization', async () => {
+    const fetchFalso = vi.fn(async () => resposta([{ id: 'a', nome: 'A' }]))
+    vi.stubGlobal('fetch', fetchFalso)
+    expect(await apiJsonPublico('/schools')).toEqual([{ id: 'a', nome: 'A' }])
+    const [url, opcoes] = fetchFalso.mock.calls[0]
+    expect(url).toBe(`${API_BASE_URL}/schools`)
+    expect(opcoes.method).toBe('GET')
+    expect(opcoes.headers).toBeUndefined()
+  })
+
+  it('mesmo com usuário logado, não anexa o token', async () => {
+    comUsuario()
+    const fetchFalso = vi.fn(async () => resposta([]))
+    vi.stubGlobal('fetch', fetchFalso)
+    await apiJsonPublico('/schools')
+    expect(fetchFalso.mock.calls[0][1].headers).toBeUndefined()
+  })
+
+  it('converte !ok em ApiError com o status e o fallback', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('fora', { status: 503 }))
+    )
+    await expect(apiJsonPublico('/schools', 'Sem lista.')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 503,
+      message: 'Sem lista.',
     })
   })
 })
