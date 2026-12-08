@@ -8,15 +8,18 @@ import {
   LuLogOut,
   LuArrowRight,
   LuSparkles,
+  LuUsers,
 } from 'react-icons/lu'
 import { AppShell, UserChip, Card, Button, PageHead, Badge, Alert } from '../components/ui'
 import { useProfile } from '../auth/ProfileContext'
+import { podeVerPainelDaTurma } from '../auth/papeisDoPainel'
 
 const ROLE_LABEL = {
   student: 'Aluno(a)',
   teacher: 'Professor(a)',
   teacher_pending: 'Professor(a) em aprovação',
   admin: 'Administrador(a)',
+  school_admin: 'Coordenação da escola',
 }
 
 export default function Dashboard() {
@@ -91,6 +94,25 @@ export default function Dashboard() {
           Seu cadastro de professor(a) está em aprovação. Enquanto isso, a área de criação fica
           fechada. Você recebe acesso assim que a equipe confirmar.
         </Alert>
+      )}
+
+      {podeVerPainelDaTurma(profile?.role) && (
+        <Card
+          interactive
+          className="a2l-anim-in a2l-delay-2"
+          style={{ marginBottom: 20 }}
+          onClick={() => navigate('/turma')}
+        >
+          <span className="a2l-icon-chip a2l-icon-chip--brand">
+            <LuUsers size={20} />
+          </span>
+          <h3 style={{ fontSize: 'var(--a2l-text-lg)', marginTop: 14 }}>Minha turma</h3>
+          <p
+            style={{ color: 'var(--a2l-ink-500)', marginTop: 6, fontSize: 'var(--a2l-text-base)' }}
+          >
+            Quem jogou na semana, quanto acertou e quem precisa de ajuda.
+          </p>
+        </Card>
       )}
 
       {isTeacher && (

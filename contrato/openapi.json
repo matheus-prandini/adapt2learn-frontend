@@ -1,6 +1,30 @@
 {
   "components": {
     "schemas": {
+      "AcertoNaHabilidade": {
+        "additionalProperties": false,
+        "properties": {
+          "acertos": {
+            "title": "Acertos",
+            "type": "integer"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "tentativas": {
+            "title": "Tentativas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill",
+          "acertos",
+          "tentativas"
+        ],
+        "title": "AcertoNaHabilidade",
+        "type": "object"
+      },
       "AlocacaoDoEstudo": {
         "additionalProperties": true,
         "description": "`POST /study/allocate`: a proposta (dry-run) ou a aplicada, com a semente.",
@@ -173,6 +197,62 @@
           "would_get_personalization"
         ],
         "title": "AlunoNaPrevia",
+        "type": "object"
+      },
+      "AlunoNoPainel": {
+        "additionalProperties": false,
+        "properties": {
+          "aluno_id": {
+            "title": "Aluno Id",
+            "type": "string"
+          },
+          "habilidades": {
+            "items": {
+              "$ref": "#/components/schemas/AcertoNaHabilidade"
+            },
+            "title": "Habilidades",
+            "type": "array"
+          },
+          "jogou_na_janela": {
+            "title": "Jogou Na Janela",
+            "type": "boolean"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "tempo_respondendo_ms": {
+            "title": "Tempo Respondendo Ms",
+            "type": "integer"
+          },
+          "tentativas": {
+            "title": "Tentativas",
+            "type": "integer"
+          },
+          "travado_em": {
+            "items": {
+              "$ref": "#/components/schemas/Travado"
+            },
+            "title": "Travado Em",
+            "type": "array"
+          }
+        },
+        "required": [
+          "aluno_id",
+          "jogou_na_janela",
+          "tempo_respondendo_ms",
+          "tentativas",
+          "habilidades",
+          "travado_em"
+        ],
+        "title": "AlunoNoPainel",
         "type": "object"
       },
       "AnaliseCustomizada": {
@@ -420,6 +500,25 @@
         "title": "CapacidadeDoDominio",
         "type": "object"
       },
+      "CodigoDaTurma": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "codigo_expira_em": {
+            "format": "date-time",
+            "title": "Codigo Expira Em",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "codigo_expira_em"
+        ],
+        "title": "CodigoDaTurma",
+        "type": "object"
+      },
       "ConcessaoFeita": {
         "properties": {
           "alterado": {
@@ -635,6 +734,46 @@
           "detail"
         ],
         "title": "ConflitoDoEstudo",
+        "type": "object"
+      },
+      "ConviteDaEscola": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "school_id": {
+            "title": "School Id",
+            "type": "string"
+          },
+          "used": {
+            "title": "Used",
+            "type": "boolean"
+          },
+          "valido": {
+            "title": "Valido",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "school_id",
+          "used",
+          "valido"
+        ],
+        "title": "ConviteDaEscola",
         "type": "object"
       },
       "CustomAnalyticsRequest": {
@@ -889,6 +1028,29 @@
           "id"
         ],
         "title": "DocumentoNaLista",
+        "type": "object"
+      },
+      "EntradaNaTurma": {
+        "properties": {
+          "class_id": {
+            "title": "Class Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "school_id": {
+            "title": "School Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "school_id",
+          "nome"
+        ],
+        "title": "EntradaNaTurma",
         "type": "object"
       },
       "EscolaAlterada": {
@@ -2287,6 +2449,17 @@
             ],
             "title": "Active Version"
           },
+          "caminho": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caminho"
+          },
           "has_options": {
             "anyOf": [
               {
@@ -2758,6 +2931,40 @@
         "title": "NovaEscola",
         "type": "object"
       },
+      "NovaTurma": {
+        "additionalProperties": false,
+        "properties": {
+          "nome": {
+            "examples": [
+              "7º ano B"
+            ],
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Nome",
+            "type": "string"
+          },
+          "serie": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "examples": [
+              "7º ano"
+            ],
+            "title": "Serie"
+          }
+        },
+        "required": [
+          "nome"
+        ],
+        "title": "NovaTurma",
+        "type": "object"
+      },
       "Operation": {
         "properties": {
           "condition": {
@@ -2786,6 +2993,67 @@
           "operation"
         ],
         "title": "Operation",
+        "type": "object"
+      },
+      "PainelDaTurma": {
+        "additionalProperties": false,
+        "description": "`GET /classes/{class_id}/painel`.",
+        "properties": {
+          "alunos": {
+            "items": {
+              "$ref": "#/components/schemas/AlunoNoPainel"
+            },
+            "title": "Alunos",
+            "type": "array"
+          },
+          "class_id": {
+            "title": "Class Id",
+            "type": "string"
+          },
+          "erros_seguidos_para_destaque": {
+            "title": "Erros Seguidos Para Destaque",
+            "type": "integer"
+          },
+          "habilidades_da_turma": {
+            "items": {
+              "$ref": "#/components/schemas/AcertoNaHabilidade"
+            },
+            "title": "Habilidades Da Turma",
+            "type": "array"
+          },
+          "janela_em_dias": {
+            "title": "Janela Em Dias",
+            "type": "integer"
+          },
+          "jogaram": {
+            "title": "Jogaram",
+            "type": "integer"
+          },
+          "leitura_cortada": {
+            "title": "Leitura Cortada",
+            "type": "boolean"
+          },
+          "nao_jogaram": {
+            "title": "Nao Jogaram",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "nome",
+          "janela_em_dias",
+          "erros_seguidos_para_destaque",
+          "jogaram",
+          "nao_jogaram",
+          "habilidades_da_turma",
+          "alunos",
+          "leitura_cortada"
+        ],
+        "title": "PainelDaTurma",
         "type": "object"
       },
       "ParticipanteDoEstudo": {
@@ -2895,7 +3163,8 @@
             "enum": [
               "student",
               "teacher",
-              "admin"
+              "admin",
+              "school_admin"
             ],
             "title": "Papel",
             "type": "string"
@@ -2906,6 +3175,45 @@
           "motivo"
         ],
         "title": "PedidoDeConcessao",
+        "type": "object"
+      },
+      "PedidoDeConvite": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "validade_dias": {
+            "default": 30,
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Validade Dias",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "PedidoDeConvite",
+        "type": "object"
+      },
+      "PedidoDeEntrada": {
+        "additionalProperties": false,
+        "properties": {
+          "codigo": {
+            "examples": [
+              "048213"
+            ],
+            "pattern": "^[0-9]{6}$",
+            "title": "Codigo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo"
+        ],
+        "title": "PedidoDeEntrada",
         "type": "object"
       },
       "PerfilCriado": {
@@ -4333,6 +4641,26 @@
         "title": "TiposDeEventoDoJogo",
         "type": "object"
       },
+      "Travado": {
+        "additionalProperties": false,
+        "description": "Habilidade em que o aluno terminou a semana errando seguidamente.",
+        "properties": {
+          "erros_seguidos": {
+            "title": "Erros Seguidos",
+            "type": "integer"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill",
+          "erros_seguidos"
+        ],
+        "title": "Travado",
+        "type": "object"
+      },
       "TrilhaDoEstudo": {
         "additionalProperties": true,
         "description": "`GET /study/audit`, mais recente primeiro.",
@@ -4349,6 +4677,97 @@
           "items"
         ],
         "title": "TrilhaDoEstudo",
+        "type": "object"
+      },
+      "Turma": {
+        "properties": {
+          "ativa": {
+            "default": true,
+            "title": "Ativa",
+            "type": "boolean"
+          },
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "codigo_expira_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo Expira Em"
+          },
+          "criada_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criada Em"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "professor_uid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Professor Uid"
+          },
+          "school_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School Id"
+          },
+          "serie": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serie"
+          }
+        },
+        "required": [
+          "id",
+          "nome"
+        ],
+        "title": "Turma",
         "type": "object"
       },
       "UploadResponse": {
@@ -5194,6 +5613,240 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/classes": {
+      "get": {
+        "description": "As turmas da escola, das mais novas para as mais antigas.",
+        "operationId": "listar_turmas_api_classes_get",
+        "parameters": [
+          {
+            "description": "Escola a listar. Padrão: a do token. Outra escola só para admin.",
+            "in": "query",
+            "name": "school_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Escola a listar. Padrão: a do token. Outra escola só para admin.",
+              "title": "School Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Turma"
+                  },
+                  "title": "Response Listar Turmas Api Classes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Listar Turmas"
+      },
+      "post": {
+        "description": "Cria uma turma na escola do token, já com código.",
+        "operationId": "criar_turma_api_classes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaTurma"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Turma"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Criar Turma"
+      }
+    },
+    "/api/classes/entrar": {
+      "post": {
+        "description": "O aluno entra na turma do código; escola e turma vêm da turma.",
+        "operationId": "entrar_na_turma_api_classes_entrar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntradaNaTurma"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Entrar Na Turma"
+      }
+    },
+    "/api/classes/{class_id}/codigo": {
+      "post": {
+        "description": "Gera um código novo para a turma; o anterior deixa de valer na hora.",
+        "operationId": "gerar_codigo_api_classes__class_id__codigo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodigoDaTurma"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Gerar Codigo"
+      }
+    },
+    "/api/classes/{class_id}/painel": {
+      "get": {
+        "description": "Quem jogou, tempo respondendo, acerto por habilidade e travas da semana (#150).",
+        "operationId": "painel_da_turma_api_classes__class_id__painel_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelDaTurma"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Painel Da Turma"
+      }
+    },
     "/api/documents": {
       "get": {
         "description": "Lista arquivos de texto ou PDF que o usuário carregou.",
@@ -5485,7 +6138,7 @@
     },
     "/api/events": {
       "get": {
-        "description": "Retorna eventos filtrados por origem (obrigatório) e opcionalmente\npor user_id, game_id, event_type e intervalo de datas.",
+        "description": "Retorna eventos filtrados por origem (obrigatório) e opcionalmente\npor user_id, game_id, event_type e intervalo de datas.\n\nPaginação opcional (#109, item 2): ``limit`` corta, e ``cursor`` (o ``id``\ndo último evento recebido) continua dali. A próxima página existe quando a\nleitura voltou com ``limit`` itens. Para professor, o recorte da escola é\naplicado depois da leitura: a página pode vir menor que ``limit`` e ainda\nhaver mais.",
         "operationId": "get_events_api_events_get",
         "parameters": [
           {
@@ -5580,6 +6233,45 @@
                 }
               ],
               "title": "Date To"
+            }
+          },
+          {
+            "description": "Máximo de eventos (1 a 1000). Sem ele, devolve todos, como antes.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Máximo de eventos (1 a 1000). Sem ele, devolve todos, como antes.",
+              "title": "Limit"
+            }
+          },
+          {
+            "description": "id do último evento recebido: a lista continua depois dele.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "id do último evento recebido: a lista continua depois dele.",
+              "title": "Cursor"
             }
           }
         ],
@@ -7147,6 +7839,108 @@
           }
         ],
         "summary": "Edita uma escola e sobe a versão, com registro (só platform_admin)"
+      }
+    },
+    "/api/schools/{school_id}/invites": {
+      "get": {
+        "operationId": "listar_convites_api_schools__school_id__invites_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "School Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConviteDaEscola"
+                  },
+                  "title": "Response Listar Convites Api Schools  School Id  Invites Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lista os convites de professor da escola"
+      },
+      "post": {
+        "operationId": "convidar_professor_api_schools__school_id__invites_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "School Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeConvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteDaEscola"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Convida um e-mail de professor para a escola (entra aprovado se verificado)"
       }
     },
     "/api/sessions": {

@@ -1,9 +1,9 @@
-matheus-prandini/adapt2learn@285ea745dfe5e901ab87c010d1788bca15636748
-contrato/openapi.json da main do backend em 285ea74. A mudança que este PR
-usa é a #245 (adapt2learn#233): UserPublic ganha `platform_admin: bool`
-(padrão false), e o catálogo de jogos passa a ler a marca do /me. Inclui
-também o que a main do backend acrescentou desde a cópia anterior (rotas de
-escolas da fase 3 e o que mais entrou), todo aditivo para este lado.
+matheus-prandini/adapt2learn@23d76a3ace51a62df0611b6c6ab87e201c8e1edd
+contrato/openapi.json da main do backend em 23d76a3. A mudança que este PR
+usa é a #256 (adapt2learn#150): GET /classes e GET /classes/{class_id}/painel,
+o painel da turma, com resposta tipada (PainelDaTurma, sem braço nem estudo).
+Inclui também o que a main do backend acrescentou desde a cópia anterior,
+todo aditivo para este lado.
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e

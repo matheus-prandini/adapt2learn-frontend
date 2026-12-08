@@ -10,6 +10,7 @@ import Questionnaire from './pages/Questionnaire'
 import PrivateRoute from './components/PrivateRoute'
 import { Loader } from './components/ui'
 import { TEACHER_ROLES } from './auth/ProfileContext'
+import { PAPEIS_DO_PAINEL } from './auth/papeisDoPainel'
 
 // As telas de professor/admin carregam MUI, Recharts, react-select e
 // react-dropzone. O aluno nunca abre nenhuma delas — então nenhuma entra no
@@ -19,11 +20,14 @@ const TeacherCreation = lazy(() => import('./pages/TeacherCreation'))
 const Admin = lazy(() => import('./pages/Admin'))
 const GameDetails = lazy(() => import('./pages/GameDetails'))
 const NewGameForm = lazy(() => import('./pages/NewGameForm'))
+const PainelDaTurma = lazy(() => import('./pages/teacher/PainelDaTurma'))
 
 // Toda rota autenticada passa pelo PrivateRoute; as de professor/admin também
 // exigem papel.
 const Private = ({ children }) => <PrivateRoute>{children}</PrivateRoute>
 const Staff = ({ children }) => <PrivateRoute roles={TEACHER_ROLES}>{children}</PrivateRoute>
+// A tela da turma inclui o school_admin, que não entra na área de criação.
+const Equipe = ({ children }) => <PrivateRoute roles={PAPEIS_DO_PAINEL}>{children}</PrivateRoute>
 
 export default function App() {
   return (
@@ -79,6 +83,14 @@ export default function App() {
             <Staff>
               <TeacherCreation />
             </Staff>
+          }
+        />
+        <Route
+          path="/turma"
+          element={
+            <Equipe>
+              <PainelDaTurma />
+            </Equipe>
           }
         />
         <Route
