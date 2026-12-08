@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   acessoAoCatalogo,
   marcaPelaSonda,
+  marcaPeloPerfil,
   AVISO_CATALOGO,
   AVISO_SONDA_FALHOU,
 } from './catalogoDeJogos'
@@ -49,6 +50,23 @@ describe('acessoAoCatalogo', () => {
   it('valor estranho nunca libera', () => {
     for (const v of ['true', true, 1, 'SIM', {}]) {
       expect(acessoAoCatalogo(v).podeAlterar).toBe(false)
+    }
+  })
+})
+
+describe('marcaPeloPerfil', () => {
+  it('true e false do /me decidem sem sonda', () => {
+    expect(marcaPeloPerfil({ platform_admin: true })).toBe('sim')
+    expect(marcaPeloPerfil({ platform_admin: false })).toBe('nao')
+  })
+  it('campo ausente (backend anterior) devolve null, para cair na sonda', () => {
+    expect(marcaPeloPerfil({ role: 'teacher' })).toBeNull()
+    expect(marcaPeloPerfil(null)).toBeNull()
+    expect(marcaPeloPerfil(undefined)).toBeNull()
+  })
+  it('só booleano conta: texto ou número não liberam nem negam', () => {
+    for (const v of ['true', 'false', 1, 0, null, {}]) {
+      expect(marcaPeloPerfil({ platform_admin: v })).toBeNull()
     }
   })
 })

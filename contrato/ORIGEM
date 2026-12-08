@@ -1,11 +1,9 @@
-matheus-prandini/adapt2learn@21e0f6b92f1df42a9ea42e333fbe9f7487c5cdab
-contrato/openapi.json da branch claude/fastapi-starlette do backend
-(adapt2learn#166, passo 1: fastapi 0.121.3 → 0.136.3, starlette 0.50 → 1.10).
-O fastapi novo descreve o arquivo do /upload com `contentMediaType` no lugar
-de `format: binary`, e o ValidationError do 422 ganha `ctx` e `input`
-opcionais. Nada muda em runtime: o upload continua sendo FormData. Inclui
-também o que a main do backend acrescentou desde a cópia anterior (#215:
-`password` sai de UserRegister).
+matheus-prandini/adapt2learn@285ea745dfe5e901ab87c010d1788bca15636748
+contrato/openapi.json da main do backend em 285ea74. A mudança que este PR
+usa é a #245 (adapt2learn#233): UserPublic ganha `platform_admin: bool`
+(padrão false), e o catálogo de jogos passa a ler a marca do /me. Inclui
+também o que a main do backend acrescentou desde a cópia anterior (rotas de
+escolas da fase 3 e o que mais entrou), todo aditivo para este lado.
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e

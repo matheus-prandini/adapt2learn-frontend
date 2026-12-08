@@ -585,6 +585,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Escolas que aparecem no cadastro (sem login: só id e nome) */
+        get: operations["listar_escolas_do_cadastro_api_schools_get"];
+        put?: never;
+        /** Cadastra uma escola, com registro em schools/{id}/changes (só platform_admin) */
+        post: operations["criar_escola_api_schools_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schools/{school_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uma escola inteira, inclusive encerrada (só platform_admin) */
+        get: operations["ler_escola_api_schools__school_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edita uma escola e sobe a versão, com registro (só platform_admin) */
+        patch: operations["alterar_escola_api_schools__school_id__patch"];
+        trace?: never;
+    };
     "/api/sessions": {
         parameters: {
             query?: never;
@@ -1189,6 +1225,21 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * AlteracaoDeEscola
+         * @description Os campos que mudam; o que não vier fica como está. ``id`` e ``versao``
+         *     não se editam, e os campos de estudo ficam fora, como na criação.
+         */
+        AlteracaoDeEscola: {
+            /** Estado */
+            estado?: ("ativa" | "piloto" | "encerrada") | null;
+            /** Motivo */
+            motivo: string;
+            /** Nome */
+            nome?: string | null;
+            /** Oferta */
+            oferta?: string[] | null;
+        };
         /** AlunoNaPrevia */
         AlunoNaPrevia: {
             /** Active */
@@ -1496,6 +1547,48 @@ export interface components {
             subarea?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * EscolaAlterada
+         * @description O resultado de ``PATCH /schools/{id}``: ``alterado`` é falso quando nada mudou.
+         */
+        EscolaAlterada: {
+            /** Alterado */
+            alterado: boolean;
+            escola: components["schemas"]["EscolaCompleta"];
+        };
+        /**
+         * EscolaCompleta
+         * @description A escola inteira, só para ``platform_admin`` (#120).
+         */
+        EscolaCompleta: {
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "ativa" | "piloto" | "encerrada";
+            /** Estudo Id */
+            estudo_id?: string | null;
+            /** Id */
+            id: string;
+            /** Nome */
+            nome: string;
+            /** Oferta */
+            oferta: string[];
+            /** Uso Em Pesquisa */
+            uso_em_pesquisa: boolean;
+            /** Versao */
+            versao: number;
+        };
+        /**
+         * EscolaNoCadastro
+         * @description O que a tela de cadastro precisa de uma escola, e nada além disso.
+         */
+        EscolaNoCadastro: {
+            /** Id */
+            id: string;
+            /** Nome */
+            nome: string;
         };
         /** EvaluateReportResponse */
         EvaluateReportResponse: {
@@ -2120,6 +2213,30 @@ export interface components {
             uids_to_change: string[];
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * NovaEscola
+         * @description Escola nova. ``estudo_id`` e ``uso_em_pesquisa`` não entram por aqui:
+         *     vincular escola a estudo pede consentimento (ADR 0007 §6, R4/R5).
+         */
+        NovaEscola: {
+            /**
+             * Estado
+             * @default ativa
+             * @enum {string}
+             */
+            estado?: "ativa" | "piloto" | "encerrada";
+            /** Id */
+            id: string;
+            /** Motivo */
+            motivo: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Oferta
+             * @default []
+             */
+            oferta?: string[];
         };
         /** Operation */
         Operation: {
@@ -2868,6 +2985,11 @@ export interface components {
             mail: string;
             /** Name */
             name: string;
+            /**
+             * Platform Admin
+             * @default false
+             */
+            platform_admin?: boolean;
             /** Role */
             role: string;
             /** School Id */
@@ -4285,6 +4407,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuestionarioSalvo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_escolas_do_cadastro_api_schools_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscolaNoCadastro"][];
+                };
+            };
+        };
+    };
+    criar_escola_api_schools_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovaEscola"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscolaCompleta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ler_escola_api_schools__school_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscolaCompleta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    alterar_escola_api_schools__school_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlteracaoDeEscola"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscolaAlterada"];
                 };
             };
             /** @description Validation Error */

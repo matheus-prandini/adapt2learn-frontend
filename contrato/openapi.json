@@ -53,6 +53,69 @@
         "title": "AlocacaoDoEstudo",
         "type": "object"
       },
+      "AlteracaoDeEscola": {
+        "additionalProperties": false,
+        "description": "Os campos que mudam; o que não vier fica como está. ``id`` e ``versao``\nnão se editam, e os campos de estudo ficam fora, como na criação.",
+        "properties": {
+          "estado": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ativa",
+                  "piloto",
+                  "encerrada"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado"
+          },
+          "motivo": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motivo",
+            "type": "string"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "oferta": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oferta"
+          }
+        },
+        "required": [
+          "motivo"
+        ],
+        "title": "AlteracaoDeEscola",
+        "type": "object"
+      },
       "AlunoNaPrevia": {
         "additionalProperties": true,
         "properties": {
@@ -826,6 +889,104 @@
           "id"
         ],
         "title": "DocumentoNaLista",
+        "type": "object"
+      },
+      "EscolaAlterada": {
+        "additionalProperties": false,
+        "description": "O resultado de ``PATCH /schools/{id}``: ``alterado`` é falso quando nada mudou.",
+        "properties": {
+          "alterado": {
+            "title": "Alterado",
+            "type": "boolean"
+          },
+          "escola": {
+            "$ref": "#/components/schemas/EscolaCompleta"
+          }
+        },
+        "required": [
+          "escola",
+          "alterado"
+        ],
+        "title": "EscolaAlterada",
+        "type": "object"
+      },
+      "EscolaCompleta": {
+        "additionalProperties": false,
+        "description": "A escola inteira, só para ``platform_admin`` (#120).",
+        "properties": {
+          "estado": {
+            "enum": [
+              "ativa",
+              "piloto",
+              "encerrada"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "estudo_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estudo Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "oferta": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Oferta",
+            "type": "array"
+          },
+          "uso_em_pesquisa": {
+            "title": "Uso Em Pesquisa",
+            "type": "boolean"
+          },
+          "versao": {
+            "title": "Versao",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "estado",
+          "versao",
+          "oferta",
+          "uso_em_pesquisa"
+        ],
+        "title": "EscolaCompleta",
+        "type": "object"
+      },
+      "EscolaNoCadastro": {
+        "additionalProperties": false,
+        "description": "O que a tela de cadastro precisa de uma escola, e nada além disso.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome"
+        ],
+        "title": "EscolaNoCadastro",
         "type": "object"
       },
       "EvaluateReportResponse": {
@@ -2545,6 +2706,58 @@
         "title": "MudancaDeBraco",
         "type": "object"
       },
+      "NovaEscola": {
+        "additionalProperties": false,
+        "description": "Escola nova. ``estudo_id`` e ``uso_em_pesquisa`` não entram por aqui:\nvincular escola a estudo pede consentimento (ADR 0007 §6, R4/R5).",
+        "properties": {
+          "estado": {
+            "default": "ativa",
+            "enum": [
+              "ativa",
+              "piloto",
+              "encerrada"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "motivo": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motivo",
+            "type": "string"
+          },
+          "nome": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Nome",
+            "type": "string"
+          },
+          "oferta": {
+            "default": [],
+            "items": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Oferta",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "motivo"
+        ],
+        "title": "NovaEscola",
+        "type": "object"
+      },
       "Operation": {
         "properties": {
           "condition": {
@@ -4198,6 +4411,11 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "platform_admin": {
+            "default": false,
+            "title": "Platform Admin",
+            "type": "boolean"
           },
           "role": {
             "title": "Role",
@@ -6768,6 +6986,167 @@
           }
         ],
         "summary": "Salva respostas do questionário de feedback"
+      }
+    },
+    "/api/schools": {
+      "get": {
+        "operationId": "listar_escolas_do_cadastro_api_schools_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EscolaNoCadastro"
+                  },
+                  "title": "Response Listar Escolas Do Cadastro Api Schools Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Escolas que aparecem no cadastro (sem login: só id e nome)"
+      },
+      "post": {
+        "operationId": "criar_escola_api_schools_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaEscola"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscolaCompleta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cadastra uma escola, com registro em schools/{id}/changes (só platform_admin)"
+      }
+    },
+    "/api/schools/{school_id}": {
+      "get": {
+        "operationId": "ler_escola_api_schools__school_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "School Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscolaCompleta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Uma escola inteira, inclusive encerrada (só platform_admin)"
+      },
+      "patch": {
+        "operationId": "alterar_escola_api_schools__school_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "School Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlteracaoDeEscola"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscolaAlterada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edita uma escola e sobe a versão, com registro (só platform_admin)"
       }
     },
     "/api/sessions": {
