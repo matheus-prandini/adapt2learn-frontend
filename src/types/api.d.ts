@@ -211,6 +211,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/escola/equipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A coordenação vê a equipe da própria escola: nome, papel e estado, sem e-mail */
+        get: operations["equipe_da_minha_escola_api_escola_equipe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/escola/jogos/{game_id}": {
         parameters: {
             query?: never;
@@ -1647,6 +1664,26 @@ export interface components {
              * Format: date-time
              */
             codigo_expira_em: string;
+        };
+        /**
+         * ColegaDaEquipe
+         * @description Uma conta da equipe, como a coordenação da escola a vê (#316, passo 2).
+         *
+         *     Só nome, papel e estado: **sem e-mail** e sem uid (decisão do Matheus,
+         *     "Liberar sem e-mail", 08/12/2026). Os e-mails que a coordenação precisa já
+         *     estão na lista de convites (#123), e quem ela aprova sai de
+         *     ``GET /papeis/pendentes``.
+         */
+        ColegaDaEquipe: {
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "pendente" | "ativo";
+            /** Name */
+            name?: string | null;
+            /** Papel */
+            papel: string;
         };
         /** ConcessaoFeita */
         ConcessaoFeita: {
@@ -4236,6 +4273,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    equipe_da_minha_escola_api_escola_equipe_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColegaDaEquipe"][];
                 };
             };
         };

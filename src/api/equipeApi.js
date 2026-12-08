@@ -7,7 +7,7 @@ import { PAPEL_COORDENACAO, concederPapel } from './papeis'
  * coordenação; o backend recusa os demais com 403, e a tela explica.
  *
  * Nome e e-mail são dado de usuário: ficam só na tela, nunca em log.
- * Lazy: só a aba Equipe do /admin importa este módulo.
+ * Lazy: só a aba Equipe do /admin e a tela "Minha escola" importam este módulo.
  *
  * @typedef {{
  *   uid: string,
@@ -60,4 +60,40 @@ export async function listarEquipe(schoolId) {
  */
 export function promoverACoordenacao(uid, motivo) {
   return concederPapel(uid, { papel: PAPEL_COORDENACAO, motivo: motivo.trim() })
+}
+
+/**
+ * Colega da equipe, como a coordenação vê (adapt2learn#319): nome, papel e
+ * estado, **sem e-mail e sem uid**.
+ * @typedef {{ nome: string | null, papel: string, estado: 'pendente' | 'ativo' }} ColegaDaEquipe
+ */
+
+/**
+ * @param {unknown} bruto
+ * @returns {ColegaDaEquipe | null}
+ */
+export function normalizarColega(bruto) {
+  const c = /** @type {Record<string, any>} */ (bruto ?? {})
+  if (typeof c.papel !== 'string' || !c.papel) return null
+  return {
+    nome: typeof c.name === 'string' && c.name.trim() ? c.name : null,
+    papel: c.papel,
+    estado: c.estado === 'pendente' ? 'pendente' : 'ativo',
+  }
+}
+
+/**
+ * A equipe da escola de quem pede, para a coordenação (`GET /escola/equipe`,
+ * adapt2learn#316 passo 2). A escola sai do token no backend: não há como
+ * pedir outra. Professor, aluno e admin recebem 403.
+ * @returns {Promise<ColegaDaEquipe[]>}
+ */
+export async function listarMinhaEquipe() {
+  /** @type {import('../types/contrato').RespostaDe<'/api/escola/equipe', 'GET'> | unknown} */
+  const lista = await apiJson(
+    '/escola/equipe',
+    undefined,
+    'Não foi possível carregar a equipe da escola.'
+  )
+  return (Array.isArray(lista) ? lista : []).map(normalizarColega).filter(c => c !== null)
 }

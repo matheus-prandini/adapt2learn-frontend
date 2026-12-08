@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import contrato from '../../contrato/openapi.json'
 import {
+  coordenacaoVeEquipe,
   mensagemDaPromocao,
+  ordemAlfabetica,
+  quantosPendentes,
   ordemDaEquipe,
   podePromover,
   rotuloDoEstado,
@@ -73,5 +76,37 @@ describe('mensagemDaPromocao', () => {
     [null, 'Não foi possível promover.'],
   ])('%j', (erro, msg) => {
     expect(mensagemDaPromocao(erro)).toBe(msg)
+  })
+})
+
+describe('coordenacaoVeEquipe (front #111)', () => {
+  it('só school_admin; professor, aluno e admin não', () => {
+    expect(coordenacaoVeEquipe({ role: 'school_admin' })).toBe(true)
+    for (const role of ['teacher', 'student', 'admin', 'teacher_pending', undefined]) {
+      expect(coordenacaoVeEquipe({ role })).toBe(false)
+    }
+    expect(coordenacaoVeEquipe(null)).toBe(false)
+  })
+})
+
+describe('ordemAlfabetica (front #111)', () => {
+  it('pt-BR, sem caixa nem acento; sem nome no fim; não muda a lista', () => {
+    const lista = [{ nome: 'bruno' }, { nome: null }, { nome: 'Álvaro' }, { nome: 'Carla' }]
+    expect(ordemAlfabetica(lista).map(c => c.nome)).toEqual(['Álvaro', 'bruno', 'Carla', null])
+    expect(lista[0].nome).toBe('bruno')
+  })
+})
+
+describe('quantosPendentes (front #111)', () => {
+  it('conta só pendente', () => {
+    expect(
+      quantosPendentes([{ estado: 'pendente' }, { estado: 'ativo' }, { estado: 'pendente' }])
+    ).toBe(2)
+    expect(quantosPendentes([])).toBe(0)
+    expect(quantosPendentes(null)).toBe(0)
+  })
+  it('o schema ColegaDaEquipe do contrato não tem e-mail nem uid', () => {
+    const props = Object.keys(contrato.components.schemas.ColegaDaEquipe.properties)
+    expect(props.sort()).toEqual(['estado', 'name', 'papel'])
   })
 })

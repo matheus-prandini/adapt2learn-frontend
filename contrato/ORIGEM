@@ -1,7 +1,7 @@
-matheus-prandini/adapt2learn@4ce1ce4bd78cf5439e2d07c0426060cf9434abea
-contrato/openapi.json da main do backend em 4ce1ce4. A mudança que este PR
-usa é a #318 (adapt2learn#316, passo 1): GET /schools/{school_id}/equipe,
-só platform_admin. Aditivo para este lado.
+matheus-prandini/adapt2learn@0c5c0c2cbd684183c38d8aafe6aecee27997968b
+contrato/openapi.json da main do backend em 0c5c0c2. A mudança que este PR
+usa é a #319 (adapt2learn#316, passo 2): GET /escola/equipe, a coordenação vê
+a equipe da própria escola sem e-mail (ColegaDaEquipe). Aditivo para este lado.
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e

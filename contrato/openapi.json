@@ -529,6 +529,41 @@
         "title": "CodigoDaTurma",
         "type": "object"
       },
+      "ColegaDaEquipe": {
+        "additionalProperties": false,
+        "description": "Uma conta da equipe, como a coordenação da escola a vê (#316, passo 2).\n\nSó nome, papel e estado: **sem e-mail** e sem uid (decisão do Matheus,\n\"Liberar sem e-mail\", 08/12/2026). Os e-mails que a coordenação precisa já\nestão na lista de convites (#123), e quem ela aprova sai de\n``GET /papeis/pendentes``.",
+        "properties": {
+          "estado": {
+            "enum": [
+              "pendente",
+              "ativo"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "papel": {
+            "title": "Papel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "papel",
+          "estado"
+        ],
+        "title": "ColegaDaEquipe",
+        "type": "object"
+      },
       "ConcessaoFeita": {
         "properties": {
           "alterado": {
@@ -6671,6 +6706,33 @@
           }
         ],
         "summary": "Delete Document Example"
+      }
+    },
+    "/api/escola/equipe": {
+      "get": {
+        "operationId": "equipe_da_minha_escola_api_escola_equipe_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ColegaDaEquipe"
+                  },
+                  "title": "Response Equipe Da Minha Escola Api Escola Equipe Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A coordenação vê a equipe da própria escola: nome, papel e estado, sem e-mail"
       }
     },
     "/api/escola/jogos/{game_id}": {

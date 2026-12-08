@@ -1,5 +1,6 @@
-// Regras da aba Equipe do /admin (front #108, adapt2learn#316), puras para
-// teste sem DOM. Quem recusa de fato é a API.
+// Regras da equipe da escola (adapt2learn#316): a aba Equipe do /admin, para
+// o platform_admin (front #108), e a seção da coordenação em /escola (front
+// #111). Puras para teste sem DOM. Quem recusa de fato é a API.
 
 const ROTULO_DO_PAPEL = {
   teacher: 'Professor(a)',
@@ -51,4 +52,27 @@ export function mensagemDaPromocao(erro) {
     default:
       return erro?.message || 'Não foi possível promover.'
   }
+}
+
+/**
+ * Quem vê a equipe em "Minha escola" (front #111): só a coordenação
+ * (`school_admin`). O backend dá 403 a professor, aluno e `admin`; o `admin`
+ * vê a equipe pela aba Equipe do /admin, com a marca platform_admin.
+ * @param {{ role?: string | null } | null | undefined} perfil
+ */
+export function coordenacaoVeEquipe(perfil) {
+  return perfil?.role === 'school_admin'
+}
+
+/** Ordem alfabética do nome (pt-BR, sem caixa nem acento); sem nome vai ao fim. */
+export function ordemAlfabetica(colegas) {
+  return [...colegas].sort((a, b) => {
+    if (!a.nome !== !b.nome) return a.nome ? -1 : 1
+    return (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' })
+  })
+}
+
+/** Quantos esperam aprovação, para o atalho até a lista de pendentes. */
+export function quantosPendentes(colegas) {
+  return (colegas || []).filter(c => c?.estado === 'pendente').length
 }
