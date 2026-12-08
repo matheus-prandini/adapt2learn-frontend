@@ -1,5 +1,5 @@
 import React from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router'
 import { LuRefreshCw, LuLogOut } from 'react-icons/lu'
 import { useProfile } from '../auth/ProfileContext'
 import { Loader, Card, Alert, Button, AuthShell } from './ui'

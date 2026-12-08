@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { LuFolderOpen, LuType, LuPencilRuler } from 'react-icons/lu'
 import { apiJson } from '../api/httpClient'
 import { useProfile } from '../auth/ProfileContext'
