@@ -47,3 +47,9 @@ jobs:
       # só roda no deploy); o build do app não depende dos jogos.
       - name: Build
         run: npm run build
+
+      # O aluno abre a plataforma numa escola com internet ruim: a carga
+      # inicial (entrada + modulepreload do index.html) tem teto. Admin e
+      # professor são lazy e não contam. Ver scripts/carga-inicial.mjs.
+      - name: Teto da carga inicial do aluno
+        run: npm run carga:checar

@@ -293,7 +293,9 @@ passe.
 ## CI & deploy
 
 - `.github/workflows/ci.yml` — `npm test` + lint + `format:check` +
-  `contrato:checar` + `typecheck` + build. Dispara em **`pull_request`
+  `contrato:checar` + `typecheck` + build + `carga:checar` (teto da carga
+  inicial do aluno: entrada **e** modulepreload do `build/index.html`, ver
+  `scripts/carga-inicial.mjs`; medir só o chunk de entrada engana). Dispara em **`pull_request`
   (qualquer base)** e manualmente.
 - `.github/workflows/sync_deploy.yml` — sincroniza os jogos do GCS, builda e
   publica no Firebase Hosting, em **push na `main`**.

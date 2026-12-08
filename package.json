@@ -33,7 +33,8 @@
     "format:check": "prettier --check .",
     "contrato:tipos": "openapi-typescript contrato/openapi.json -o src/types/api.d.ts --default-non-nullable false",
     "contrato:checar": "npm run contrato:tipos -- --check",
-    "typecheck": "tsc -p tsconfig.api.json"
+    "typecheck": "tsc -p tsconfig.api.json",
+    "carga:checar": "node scripts/carga-inicial.mjs build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

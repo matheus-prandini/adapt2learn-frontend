@@ -9,7 +9,7 @@ const isDev = import.meta.env.DEV
  * Base de todas as chamadas de API.
  *
  * Em desenvolvimento usamos o caminho relativo `/api`, que o proxy do dev
- * server (src/setupProxy.js) encaminha para o Cloud Run — chamar o backend
+ * server (vite.config.js) encaminha para o Cloud Run — chamar o backend
  * direto do browser em localhost é barrado por CORS.
  *
  * Dá para apontar para outro backend (ex.: uma API local) definindo
