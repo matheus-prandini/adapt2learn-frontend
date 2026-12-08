@@ -3,11 +3,35 @@
  */
 
 /**
+ * Chave de comparação de disciplina, subárea e escola: ignora caixa, espaço
+ * nas pontas e acento ("Matematica", "MATEMÁTICA" e "Matemática" são a mesma
+ * disciplina). É só chave: a grafia mostrada ao aluno sai de
+ * `preferirGrafia`.
+ *
+ * O backend compara as grafias do mesmo jeito (grava a canônica e lê as
+ * antigas), então o valor escolhido aqui encontra as questões das duas.
  * @param {string} [value]
  */
 export function normalizeContentKey(value) {
   if (!value || typeof value !== 'string') return ''
-  return value.trim().normalize('NFC').toLocaleLowerCase('pt-BR')
+  return value
+    .trim()
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .normalize('NFC')
+    .toLocaleLowerCase('pt-BR')
+}
+
+/**
+ * Entre duas grafias da mesma chave, qual mostrar. Fica a primeira que
+ * apareceu, a não ser que a nova tenha acento e ela não: entre "Matematica"
+ * e "Matemática", o aluno lê "Matemática", qualquer que seja a ordem.
+ * @param {string} atual
+ * @param {string} nova
+ */
+export function preferirGrafia(atual, nova) {
+  const temAcento = v => v.normalize('NFD') !== v.normalize('NFD').replace(/\p{Diacritic}/gu, '')
+  return !temAcento(atual) && temAcento(nova) ? nova : atual
 }
 
 /**
@@ -15,7 +39,7 @@ export function normalizeContentKey(value) {
  * estiver listada aqui, os alunos só conseguem selecionar as subáreas
  * permitidas. Vazio = nenhuma escola restrita. Para travar de novo, adicione
  * a entrada (ex.: `'messias pedreiro': ['Geometria Plana']`).
- * Chaves e valores são comparados via normalizeContentKey (case/acentos ok).
+ * Chaves e valores são comparados via normalizeContentKey (caixa e acento não importam).
  */
 const SCHOOL_SUBAREA_ALLOWLIST = {}
 
@@ -54,6 +78,9 @@ export function buildContentCatalog(docs = [], wordChallengeItems = []) {
     const disciplineKey = normalizeContentKey(d)
     if (!byDisciplineKey.has(disciplineKey)) {
       byDisciplineKey.set(disciplineKey, { discipline: d, subareas: new Map() })
+    } else {
+      const atual = byDisciplineKey.get(disciplineKey)
+      atual.discipline = preferirGrafia(atual.discipline, d)
     }
 
     const s = subarea?.trim()
@@ -61,9 +88,7 @@ export function buildContentCatalog(docs = [], wordChallengeItems = []) {
 
     const entry = byDisciplineKey.get(disciplineKey)
     const subareaKey = normalizeContentKey(s)
-    if (!entry.subareas.has(subareaKey)) {
-      entry.subareas.set(subareaKey, s)
-    }
+    entry.subareas.set(subareaKey, preferirGrafia(entry.subareas.get(subareaKey) ?? s, s))
   }
 
   for (const doc of docs) ingest(doc.discipline, doc.subarea)
