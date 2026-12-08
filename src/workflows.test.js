@@ -5,6 +5,7 @@
  */
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import crypto from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -117,5 +118,86 @@ describe('deploys de produção: autenticação no GCP', () => {
     expect(yaml).toContain('workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}')
     expect(yaml).toContain('service_account: ${{ vars.GCP_DEPLOY_SA }}')
     expect(yaml).toMatch(/id-token: '?write'?/)
+  })
+})
+
+// ADR 0009 do backend (#184 passo 3): versão imutável no bucket, apelido sem
+// apagar as versões, e o Hosting sem as pastas de versão.
+describe('deploy_game.yml: versão imutável e apelido', () => {
+  const passos = DEPLOY_GAME.split(/\n(?=\s+- name:)/)
+  const passo = nome => passos.find(p => p.includes(`- name: ${nome}`)) || ''
+  const ordem = nome => passos.findIndex(p => p.includes(`- name: ${nome}`))
+
+  test('mede os caminhos antes de qualquer envio ao bucket', () => {
+    expect(ordem('Medir caminhos da versão')).toBeGreaterThan(-1)
+    expect(ordem('Medir caminhos da versão')).toBeLessThan(
+      ordem('Sync versioned game to GCS (imutável)')
+    )
+    expect(ordem('Medir caminhos da versão')).toBeLessThan(
+      ordem('Sync alias (versão padrão) to GCS')
+    )
+    expect(passo('Medir caminhos da versão')).toContain('scripts/recusar-caminho-absoluto.mjs')
+  })
+
+  test('a versão vai para public/games/<id>/<versao>, sem -d, e só se ainda não foi publicada', () => {
+    const p = passo('Sync versioned game to GCS (imutável)')
+    expect(p).toContain('/public/games/$GAME_ID/$VERSION"')
+    expect(p).toContain('gsutil -q stat "$destino/.publicada"')
+    expect(p).not.toMatch(/gsutil -m rsync[^\n]* -d/)
+    // o marcador sobe depois do rsync
+    expect(p.indexOf('gsutil -m rsync -r')).toBeGreaterThan(-1)
+    expect(p.indexOf('gsutil -m rsync -r')).toBeLessThan(
+      p.indexOf('gsutil cp - "$destino/.publicada"')
+    )
+  })
+
+  test('o apelido usa -d, mas deixa as pastas de versão de fora', () => {
+    const p = passo('Sync alias (versão padrão) to GCS')
+    expect(p).toMatch(/rsync -d -r -x '\^\[0-9\]\{14\}\/'/)
+  })
+
+  test('o build não leva as pastas de versão', () => {
+    expect(passo('Sync all public/games from GCS')).toContain("-x '^[^/]+/[0-9]{14}/'")
+  })
+})
+
+describe('sync e homologação: o Hosting não leva as pastas de versão', () => {
+  test.each([
+    ['sync_deploy.yml', "-x '^[^/]+/[0-9]{14}/'"],
+    ['deploy_homologacao.yml', "--exclude='^[^/]+/[0-9]{14}/'"],
+  ])('%s', (nome, trecho) => {
+    const yaml = fs.readFileSync(path.join(PASTA, nome), 'utf8')
+    expect(yaml).toContain(trecho)
+  })
+
+  test('o padrão de exclusão casa a pasta de versão e não o apelido', () => {
+    const re = /^[^/]+\/[0-9]{14}\//
+    expect(re.test('abc/20250713153206/Build/x.js')).toBe(true)
+    expect(re.test('abc/Build/x.js')).toBe(false)
+    expect(re.test('abc/2025/x.js')).toBe(false)
+    expect(/^[0-9]{14}\//.test('20250713153206/index.html')).toBe(true)
+    expect(/^[0-9]{14}\//.test('Build/x.js')).toBe(false)
+  })
+})
+
+describe('deploy_servegame.yml: o código que vai ao ar é o revisado', () => {
+  const yaml = fs.readFileSync(path.join(PASTA, 'deploy_servegame.yml'), 'utf8')
+  const sha = arquivo =>
+    crypto
+      .createHash('sha256')
+      .update(fs.readFileSync(path.join(PASTA, '..', '..', 'functions', arquivo)))
+      .digest('hex')
+
+  test.each([
+    ['HASH_DO_AR', 'index.js'],
+    ['HASH_DO_CAMINHO', 'caminho.js'],
+  ])('%s é o sha256 de functions/%s', (variavel, arquivo) => {
+    const m = yaml.match(new RegExp(`${variavel}: ([0-9a-f]{64})`))
+    expect(m?.[1]).toBe(sha(arquivo))
+  })
+
+  test('o smoke usa um id no formato aceito, para chegar ao bucket', () => {
+    const m = yaml.match(/\/games\/([^/]+)\/nao-existe\.txt/)
+    expect(m?.[1]).toMatch(/^[A-Za-z0-9]{1,64}$/)
   })
 })

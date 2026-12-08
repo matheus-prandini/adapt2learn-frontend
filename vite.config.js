@@ -47,7 +47,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'node',
       globals: true,
-      include: ['src/**/*.test.{js,jsx}', 'scripts/**/*.test.mjs'],
+      include: ['src/**/*.test.{js,jsx}', 'scripts/**/*.test.mjs', 'functions/**/*.test.js'],
     },
   }
 })

@@ -87,7 +87,9 @@ jobs:
       - name: Sync all public/games from GCS
         run: |
           mkdir -p public/games
-          gsutil -m rsync -r \
+          # As pastas de versão (<id>/<14 dígitos>/) ficam de fora: a serveGame as
+          # serve do bucket (ADR 0009). No build vai só o apelido /games/<id>/.
+          gsutil -m rsync -r -x '^[^/]+/[0-9]{14}/' \
             gs://adapt2learn-api.firebasestorage.app/public/games \
             public/games
 
