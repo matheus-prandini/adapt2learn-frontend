@@ -306,19 +306,25 @@ passe.
   inicial do aluno: entrada **e** modulepreload do `build/index.html`, ver
   `scripts/carga-inicial.mjs`; medir só o chunk de entrada engana). Dispara em **`pull_request`
   (qualquer base)** e manualmente.
-- `.github/workflows/sync_deploy.yml` — sincroniza os jogos do GCS, builda e
-  publica no Firebase Hosting, em **push na `main`**.
+- `.github/workflows/sync_deploy.yml` — sincroniza os jogos do GCS, testa,
+  builda e publica no Firebase Hosting de **produção uma vez por dia**, às
+  07:17 BRT (repescagem 07:47), depois da produção do backend (06:17), só se a
+  `main` mudou desde o último deploy bom e se a homologação já está nesta
+  versão (`scripts/o-que-publicar.mjs`, adapt2learn#222). Run workflow na
+  `main` publica na hora.
 - `.github/workflows/deploy_homologacao.yml` — publica a `main` na
-  **homologação** (projeto GCP separado, só dado sintético): Hosting e a
+  **homologação** às 06:17 e 13:17 BRT (repescagem 30 min depois), só com
+  novidade, ou na hora pelo Run workflow (projeto GCP separado, só dado sintético): Hosting e a
   `serveGame` de `functions/`. Entra por Workload Identity e é pulado
-  enquanto `vars.STAGING_WIF_PROVIDER` não existir. Produção não muda.
+  enquanto `vars.STAGING_WIF_PROVIDER` não existir.
   Preparação e variables: `docs/HOMOLOGACAO.md` do backend.
 - `.github/workflows/deploy_game.yml` — publica a versão de **um** jogo
   (`workflow_dispatch`, recebe `game_id` e `version`).
 
-**Cuidado real:** o CI **não** roda em push na `main`, e o deploy **roda**. Um
-push direto na `main` publica sem ter passado por teste nenhum. Trabalhe por
-PR. E **merge também é deploy**: nenhum check é obrigatório aqui (a `main` não
+**Cuidado real:** merge na `main` não publica na hora, mas entra no próximo
+lote (homologação no mesmo dia, produção às 07:17 do dia seguinte), que só
+roda os testes e o build, sem o lint, o typecheck e o teto de carga do
+`ci.yml`. Trabalhe por PR. E **merge também é deploy**: nenhum check é obrigatório aqui (a `main` não
 tem proteção), então quem mergeia confere o CI verde da PR na mão.
 
 ## Testes
