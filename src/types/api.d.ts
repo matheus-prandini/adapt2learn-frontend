@@ -2371,7 +2371,7 @@ export interface components {
             feedback: components["schemas"]["FeedbackItem"][];
             /**
              * Session Number
-             * @description Número da sessão do jogo
+             * @description Número da sessão do jogo (a partir de 1)
              */
             session_number: number;
             /**
@@ -2905,9 +2905,9 @@ export interface components {
             name: string;
             /**
              * Password
-             * @example senha123
+             * @description Obsoleto e ignorado (#202). A credencial vive só no Firebase Auth; não mande este campo. Ele sai do contrato depois que o frontend parar de enviá-lo.
              */
-            password: string;
+            password?: string | null;
             /**
              * Role
              * @example student

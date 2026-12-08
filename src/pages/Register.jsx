@@ -18,6 +18,7 @@ import { apiJson, jsonBody } from '../api/httpClient'
 import { logPlatformEvent } from '../api/events'
 import { useProfile } from '../auth/ProfileContext'
 import { SCHOOLS, GRADE_OPTIONS } from '../constants/schools'
+import { corpoDoCadastroPorEmail, perfilDoCadastro } from '../utils/corpoDoCadastro'
 
 const ROLE_OPTIONS = [
   { label: 'Aluno', value: 'student' },
@@ -40,13 +41,7 @@ export default function Register() {
   // O provider já buscou /me antes do cadastro existir (404); o refresh limpa isso.
   const { refresh } = useProfile()
 
-  // Campos comuns aos dois métodos. grade_level só vai para aluno.
-  const buildSchoolPayload = () => ({
-    birth_date: birthDate,
-    role,
-    school_id: school,
-    ...(role === 'student' ? { grade_level: grade } : {}),
-  })
+  const dadosDoPerfil = () => ({ role, birthDate, school, grade })
 
   async function handleGoogleRegister() {
     setError('')
@@ -56,7 +51,7 @@ export default function Register() {
       try {
         await apiJson(
           '/signup-google',
-          { method: 'POST', ...jsonBody(buildSchoolPayload()) },
+          { method: 'POST', ...jsonBody(perfilDoCadastro(dadosDoPerfil())) },
           'Não foi possível concluir o cadastro.'
         )
       } catch (err) {
@@ -88,7 +83,7 @@ export default function Register() {
           '/signup',
           {
             method: 'POST',
-            ...jsonBody({ name, mail: email, password, ...buildSchoolPayload() }),
+            ...jsonBody(corpoDoCadastroPorEmail({ name, email, ...dadosDoPerfil() })),
           },
           'Não foi possível concluir o cadastro.'
         )

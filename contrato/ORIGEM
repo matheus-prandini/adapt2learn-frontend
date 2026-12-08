@@ -1,9 +1,8 @@
-matheus-prandini/adapt2learn@6e16dfb1cd1fe4da845e289c8d3c74484d23ca13
-contrato/openapi.json da branch claude/cadastro-minimo do backend (issue #65):
-POST /signup e POST /signup-google passam a devolver só {uid, role}. Inclui
-também o que a main do backend acrescentou desde a cópia anterior (padrão de
-versão de deploy da #137). O frontend não lê o corpo do cadastro: Register.jsx
-descarta o retorno e chama /me.
+matheus-prandini/adapt2learn@02784f3e593295ae7bebe45108fdfd951abfb7aa
+contrato/openapi.json da main do backend depois da #203 (adapt2learn#202,
+passo 1): `password` de UserRegister fica opcional e ignorado. O cadastro
+daqui deixa de mandá-lo. Inclui também o que a main do backend acrescentou
+desde a cópia anterior.
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e
