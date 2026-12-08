@@ -21,6 +21,7 @@ const Admin = lazy(() => import('./pages/Admin'))
 const GameDetails = lazy(() => import('./pages/GameDetails'))
 const NewGameForm = lazy(() => import('./pages/NewGameForm'))
 const PainelDaTurma = lazy(() => import('./pages/teacher/PainelDaTurma'))
+const MinhasTurmas = lazy(() => import('./pages/teacher/MinhasTurmas'))
 
 // Toda rota autenticada passa pelo PrivateRoute; as de professor/admin também
 // exigem papel.
@@ -90,6 +91,14 @@ export default function App() {
           element={
             <Equipe>
               <PainelDaTurma />
+            </Equipe>
+          }
+        />
+        <Route
+          path="/turmas"
+          element={
+            <Equipe>
+              <MinhasTurmas />
             </Equipe>
           }
         />
