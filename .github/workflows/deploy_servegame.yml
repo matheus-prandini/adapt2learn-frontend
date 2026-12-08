@@ -36,15 +36,18 @@ jobs:
     env:
       PROJECT_ID: adapt2learn-api
       REGIAO: us-central1
-      HASH_DO_AR: 6e8b9a12edfb21cdbffd75e5dcf7dfc7b8bcedba77010c6779e78af8076b0a73
+      # O código que pode ir ao ar: o da ADR 0009 (#184 passo 3). O anterior, para
+      # voltar pelo tráfego, era index.js 6e8b9a12edfb21cdbffd75e5dcf7dfc7b8bcedba77010c6779e78af8076b0a73.
+      HASH_DO_AR: 99ccfd1fd1b307e1de7d31e6c3511f6ab42128a60953b12dc729f0188c2145b3
+      HASH_DO_CAMINHO: fb37a1467ec62e0203416f0669960eed7f092a2c1f1242a8ed479392e080a3de
       SITE: https://adapt2learn-api.web.app
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: O index.js é o mesmo que está no ar
+      - name: O código é o revisado
         run: |
-          echo "${HASH_DO_AR}  functions/index.js" | sha256sum -c -
+          printf '%s  functions/index.js\n%s  functions/caminho.js\n' "${HASH_DO_AR}" "${HASH_DO_CAMINHO}" | sha256sum -c -
 
       - name: Authenticate to GCP (WIF)
         uses: google-github-actions/auth@v3
@@ -87,11 +90,13 @@ jobs:
 
       # Um caminho que não existe no build nem no bucket passa pelo Hosting, cai
       # na function, que consulta o bucket e responde 404 "Not found". Se a
-      # conta nova não lesse o bucket, a resposta seria 500.
+      # conta nova não lesse o bucket, a resposta seria 500. O id tem de ter o
+      # formato aceito (só letras e dígitos), senão a function recusa antes de
+      # consultar o bucket e o smoke não provaria nada.
       - name: Smoke pelo site
         run: |
           for i in 1 2 3 4 5 6; do
-            code="$(curl -s -o corpo.txt -w '%{http_code}' "${SITE}/games/__smoke-servegame__/nao-existe.txt")"
+            code="$(curl -s -o corpo.txt -w '%{http_code}' "${SITE}/games/smokeservegame/nao-existe.txt")"
             if [ "$code" = "404" ] && grep -qx 'Not found' corpo.txt; then
               echo "serveGame respondeu 404 Not found pela conta nova"
               exit 0

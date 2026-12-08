@@ -1,25 +1,39 @@
 # serveGame
 
 Esta é a Cloud Function que atende `/games/**` no Hosting (`firebase.json`).
-Até 07/12/2026 ela só existia no console. O código aqui foi baixado do que
-está no ar em produção (2ª geração, `nodejs22`, `us-central1`, 256 MiB) e é
-**cópia fiel**:
+Até 07/12/2026 ela só existia no console; o código foi baixado do que estava no
+ar e versionado aqui (sha256 do `index.js` de então:
+`6e8b9a12edfb21cdbffd75e5dcf7dfc7b8bcedba77010c6779e78af8076b0a73`).
+
+Desde a ADR 0009 do backend (#184 passo 3), o código daqui é o **revisado para
+ir ao ar**, conferido por hash no `deploy_servegame.yml`:
 
 ```
-sha256(index.js) = 6e8b9a12edfb21cdbffd75e5dcf7dfc7b8bcedba77010c6779e78af8076b0a73
+sha256(index.js)   = 99ccfd1fd1b307e1de7d31e6c3511f6ab42128a60953b12dc729f0188c2145b3
+sha256(caminho.js) = fb37a1467ec62e0203416f0669960eed7f092a2c1f1242a8ed479392e080a3de
 ```
 
-Por isso a pasta fica fora do prettier e do eslint. Reformatar mudaria o hash,
-e o hash é o que prova que o código versionado é o que está no ar.
+O teste `src/workflows.test.js` falha se um dos dois arquivos mudar sem o hash
+acompanhar. A pasta fica fora do prettier e do eslint, como antes.
 
 ## O que ela faz
 
-Para um caminho `/games/<caminho>` que **não** é arquivo estático do build,
-ela lê o objeto `games/<caminho>` do bucket e o devolve. Os bundles dos jogos
-(`public/games/`) já vão como arquivo estático no build.
+Serve só bundle de jogo extraído no bucket, e recusa todo o resto (regras em
+`caminho.js`, testadas em `caminho.test.js`, sem rede):
 
-Mudanças de comportamento dela são discutidas na issue #99 do backend. Esta
-pasta só versiona o que está no ar.
+| pedido | objeto no bucket | cache |
+| --- | --- | --- |
+| `/games/<id>/<versao>/<arquivo>` (versão de 14 dígitos) | `public/games/<id>/<versao>/<arquivo>` | um ano, `immutable` |
+| `/games/<id>/<arquivo>` (apelido da versão padrão, links de hoje) | `public/games/<id>/<arquivo>` | 5 min |
+| `/games/<id>` ou `/games/<id>/<versao>` sem a barra final | redireciona 301 para a com barra, mantendo a query | — |
+| ZIP, `deploys/`, ícone de `games/`, `..`, arquivo oculto, id fora de `[A-Za-z0-9]{1,64}` | recusado: 404 | — |
+
+Os `.br` e `.gz` do Unity saem com `Content-Encoding` e o tipo da extensão de
+dentro (`x.wasm.br` é `application/wasm`).
+
+Enquanto o Hosting levar os apelidos `public/games/<id>/` no build, eles saem
+como arquivo estático e não passam por aqui. As pastas de versão nunca vão para
+o build (`-x '^[^/]+/[0-9]{14}/'` nos syncs): são sempre servidas por aqui.
 
 ## Onde ela é publicada
 

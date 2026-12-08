@@ -62,19 +62,19 @@ jobs:
         with:
           project_id: adapt2learn-api
 
-      # 4) Baixa apenas o ZIP de deploy (sem backslashes para evitar erros de citação)
+      # 4) Baixa apenas o ZIP da versão, fora de public/ (o build não o vê)
       - name: Download deploy ZIP
         run: |
-          mkdir -p "public/games/$GAME_ID"
+          mkdir -p "$RUNNER_TEMP/jogo"
           gsutil cp \
             "gs://adapt2learn-api.firebasestorage.app/games/$GAME_ID/deploys/$VERSION.zip" \
-            "public/games/$GAME_ID/deploy.zip"
+            "$RUNNER_TEMP/jogo/deploy.zip"
 
       # 5) Descompacta até chegar no nível que contém index.html
-      - name: Unzip and flatten deploy into public/games/
+      - name: Unzip and flatten
         run: |
-          cd "public/games/$GAME_ID"
-          mkdir tmp
+          cd "$RUNNER_TEMP/jogo"
+          mkdir tmp versao
           unzip -o deploy.zip -d tmp
 
           target_dir=$(find tmp -type f -name "index.html" -printf '%h\n' | head -n 1)
@@ -85,31 +85,52 @@ jobs:
           fi
 
           echo "📂 Encontrado index.html em: $target_dir"
-          mv "$target_dir"/* .
-
+          mv "$target_dir"/* versao/
           rm -rf tmp deploy.zip
 
-      # 6) Sincroniza o conteúdo extraído de volta para o bucket
-      - name: Sync extracted game to GCS
-        run: |
-          gsutil -m rsync -d -r \
-            "public/games/$GAME_ID" \
-            "gs://adapt2learn-api.firebasestorage.app/public/games/$GAME_ID"
-
-      # 7) Setup Node.js para build
+      # 6) Setup Node.js (medição e build)
       - name: Setup Node.js 22
         uses: actions/setup-node@v6
         with:
           node-version: '22.x'
 
-      # 8) Sincroniza todas as pastas public/games antes do build
+      # 7) Portão (ADR 0009 §4): bundle que pede arquivo por caminho absoluto
+      # quebraria com a versão no caminho. É recusado aqui, antes de publicar.
+      - name: Medir caminhos da versão
+        run: node scripts/recusar-caminho-absoluto.mjs "$RUNNER_TEMP/jogo/versao"
+
+      # 8) Versão imutável (ADR 0009 §1): public/games/<id>/<versao>/ é escrita
+      # uma vez e nunca sobrescrita. O marcador .publicada sobe por último, então
+      # uma execução que parou no meio não conta como publicada e é refeita.
+      - name: Sync versioned game to GCS (imutável)
+        run: |
+          destino="gs://adapt2learn-api.firebasestorage.app/public/games/$GAME_ID/$VERSION"
+          if gsutil -q stat "$destino/.publicada"; then
+            echo "::notice::A versão $VERSION de $GAME_ID já está publicada; não é sobrescrita."
+          else
+            gsutil -m rsync -r "$RUNNER_TEMP/jogo/versao" "$destino"
+            echo "$VERSION" | gsutil cp - "$destino/.publicada"
+          fi
+
+      # 9) Apelido da versão padrão (links de hoje, /games/<id>/), como antes. O
+      # -x deixa as pastas de versão fora do rsync: sem ele, o -d as apagaria.
+      - name: Sync alias (versão padrão) to GCS
+        run: |
+          gsutil -m rsync -d -r -x '^[0-9]{14}/' \
+            "$RUNNER_TEMP/jogo/versao" \
+            "gs://adapt2learn-api.firebasestorage.app/public/games/$GAME_ID"
+
+      # 10) Traz os apelidos de todos os jogos para o build. As pastas de versão
+      # ficam de fora: elas são servidas pela serveGame, não pelo Hosting.
       - name: Sync all public/games from GCS
         run: |
-          gsutil -m rsync -r \
+          mkdir -p public/games
+          gsutil -m rsync -r -x '^[^/]+/[0-9]{14}/' \
             gs://adapt2learn-api.firebasestorage.app/public/games \
             public/games
 
-      # 9) Build do frontend (CRA copia tudo de public/ para build/)
+      # 11) Build do frontend (o apelido /games/<id>/ ainda vai no Hosting até a
+      # serveGame nova estar no ar em produção; ver ADR 0009 §4, ordem obrigatória) (CRA copia tudo de public/ para build/)
       - name: Install & Build frontend
         env:
           CI: false
@@ -118,7 +139,7 @@ jobs:
           npm ci
           npm run build
 
-      # 10) Deploy no Firebase Hosting
+      # 12) Deploy no Firebase Hosting
       # firebase-tools direto (autentica via ADC exportado pelo
       # google-github-actions/auth -> GOOGLE_APPLICATION_CREDENTIALS).
       # Versao fixa de proposito: com o range ^15 o CI pegou a 15.34.1

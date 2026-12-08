@@ -1,44 +1,42 @@
 // functions/index.js
+// serveGame: atende /games/** (firebase.json). Serve só bundle de jogo
+// extraído no bucket, em public/games/{id}/{versao}/ (imutável) ou no apelido
+// public/games/{id}/ (versão padrão, links de hoje). As regras ficam em
+// caminho.js, testadas sem rede. ADR 0009 do backend, #184 passo 3.
 const functions = require("firebase-functions");
 const admin     = require("firebase-admin");
+const { resolverCaminho, cabecalhos } = require("./caminho");
 admin.initializeApp();
 
 exports.serveGame = functions.https.onRequest(async (req, res) => {
-  console.log(`🕹️  serveGame chamada para: ${req.path}`);
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return res.status(405).send("Method not allowed");
+  }
+  const alvo = resolverCaminho(req.path);
+  if (!alvo) {
+    return res.status(404).send("Not found");
+  }
+  if (alvo.redirecionar) {
+    const qs = req.originalUrl && req.originalUrl.includes("?")
+      ? req.originalUrl.slice(req.originalUrl.indexOf("?"))
+      : "";
+    return res.redirect(301, alvo.redirecionar + qs);
+  }
   try {
-    // remove o prefixo "/games/" para chegar no caminho do bucket
-    const relativePath = req.path.replace(/^\/games\//, "");
-    const bucket       = admin.storage().bucket();
-    const file         = bucket.file(`games/${relativePath}`);
-
-    // verifica existência
+    const file = admin.storage().bucket().file(alvo.objeto);
     const [exists] = await file.exists();
     if (!exists) {
-      console.log(`Arquivo não encontrado: games/${relativePath}`);
       return res.status(404).send("Not found");
     }
-
-    // obtém metadados
     const [meta] = await file.getMetadata();
-    let contentType = meta.contentType || "application/octet-stream";
-    const contentLength = meta.size;
-
-    // se for wasm, força o MIME correto
-    if (relativePath.toLowerCase().endsWith(".wasm")) {
-      contentType = "application/wasm";
-    }
-
-    // headers mínimos
-    res.setHeader("Content-Type", contentType);
-    res.setHeader("Content-Length", contentLength);
-    res.setHeader("Cache-Control", "public, max-age=300");
-
-    // baixa todo o arquivo para um buffer e envia cru
+    const h = cabecalhos(alvo.arquivo, alvo.versionado, meta.contentType);
+    for (const [k, v] of Object.entries(h)) res.setHeader(k, v);
+    res.setHeader("Content-Length", meta.size);
+    if (req.method === "HEAD") return res.status(200).end();
     const [buffer] = await file.download();
     return res.send(buffer);
-
   } catch (err) {
-    console.error("serveGame error:", err);
+    console.error("serveGame error:", err && err.message);
     return res.status(500).send("Internal server error");
   }
 });
