@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { storage } from '../firebase'
 import { apiJson, jsonBody } from '../api/httpClient'
 import { pollAte } from '../utils/polling'
+import { camposDaEdicao } from '../utils/edicaoDoJogo'
 import { getDownloadURL, ref as storageRef } from 'firebase/storage'
 import axios from 'axios'
 import { useDropzone } from 'react-dropzone'
@@ -71,10 +72,9 @@ export default function GameDetails() {
         const list = await apiJson('/games', undefined, 'Erro ao carregar jogo')
         const g = list.find(x => x.id === gameId)
         if (!g) throw new Error('Jogo não encontrado.')
+        // Só o jogo: os campos da edição saem dele ao entrar na edição, não
+        // aqui, senão o polling de ativação desfaz a digitação (#48).
         setGameInfo(g)
-        setEditName(g.name)
-        setEditHasOptions(g.has_options)
-        setEditHasWarmup(g.has_warmup)
         return g
       } catch (err) {
         if (silencioso) throw err
@@ -211,7 +211,15 @@ export default function GameDetails() {
   }
 
   // Edição de infos
-  const handleEditToggle = () => setIsEditing(!isEditing)
+  const handleEditToggle = () => {
+    if (!isEditing) {
+      const campos = camposDaEdicao(gameInfo)
+      setEditName(campos.name)
+      setEditHasOptions(campos.hasOptions)
+      setEditHasWarmup(campos.hasWarmup)
+    }
+    setIsEditing(!isEditing)
+  }
   const handleSaveInfo = async () => {
     try {
       let iconPath = gameInfo.icon_url

@@ -20,6 +20,15 @@ on:
     - cron: '17 16 * * *' # 13:17 BRT
     - cron: '47 16 * * *' # 13:47 BRT (repescagem)
   workflow_dispatch:
+    inputs:
+      lote:
+        # O agendamento do GitHub não criou nenhuma execução em 08/12
+        # (adapt2learn#292). Com `lote` marcado, o dispatch decide como o
+        # lote agendado: só publica se houver novidade. É o caminho da
+        # tarefa agendada do time; sem `lote`, o manual publica sempre.
+        description: 'Rodar como o lote agendado (só se houver novidade)'
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-homologacao
@@ -49,7 +58,7 @@ jobs:
         id: decidir
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENTO: ${{ github.event_name }}
+          EVENTO: ${{ inputs.lote && 'schedule' || github.event_name }}
           WORKFLOW: deploy_homologacao.yml
           HOMOLOGACAO_CONFIGURADA: ${{ vars.STAGING_WIF_PROVIDER }}
         run: node scripts/o-que-publicar.mjs

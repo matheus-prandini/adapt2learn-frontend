@@ -1,6 +1,6 @@
 // src/pages/Register.js
 import React, { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router'
 import { auth, googleProvider } from '../firebase'
 import { signInWithPopup, createUserWithEmailAndPassword, signOut } from 'firebase/auth'
 import { FcGoogle } from 'react-icons/fc'
