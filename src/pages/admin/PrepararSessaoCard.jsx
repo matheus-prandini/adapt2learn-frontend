@@ -1,7 +1,12 @@
 import React, { useState } from 'react'
 import { toast } from 'react-toastify'
 import { LuBrain, LuLibraryBig, LuPlay } from 'react-icons/lu'
-import { getBankHealth, precomputeWeights } from '../../api/studyApi'
+import {
+  dominiosDaCapacidade,
+  getBankHealth,
+  getSessionCapacity,
+  precomputeWeights,
+} from '../../api/studyApi'
 import { Alert, Badge, Button, Card, Field, Stat } from '../../components/ui'
 import SectionTitle from './SectionTitle'
 
@@ -21,7 +26,12 @@ import SectionTitle from './SectionTitle'
 
 const ONDAS = [1, 2]
 
-export default function PrepararSessaoCard({ domains = [], schools = [] }) {
+/**
+ * `podeCalcular` falso (conta sem platform_admin, backend #189): some o
+ * pré-cálculo de W, e a conferência do banco busca os domínios em
+ * `/study/session-capacity`, que segue aberta a professor.
+ */
+export default function PrepararSessaoCard({ domains = [], schools = [], podeCalcular = true }) {
   const [onda, setOnda] = useState('1')
   const [dominio, setDominio] = useState('')
   const [calculando, setCalculando] = useState(false)
@@ -32,6 +42,8 @@ export default function PrepararSessaoCard({ domains = [], schools = [] }) {
   const [subarea, setSubarea] = useState('Alfabetização')
   const [conferindo, setConferindo] = useState(false)
   const [banco, setBanco] = useState(null)
+  const [dominiosAbertos, setDominiosAbertos] = useState([])
+  const [dominioDoBanco, setDominioDoBanco] = useState('')
 
   const calcular = async () => {
     setCalculando(true)
@@ -56,14 +68,20 @@ export default function PrepararSessaoCard({ domains = [], schools = [] }) {
     setConferindo(true)
     setBanco(null)
     try {
-      setBanco(
-        await getBankHealth({
-          domain: dominio || domains[0],
-          school_id: school,
-          discipline,
-          subarea,
-        })
-      )
+      let domain = podeCalcular ? dominio || domains[0] : dominioDoBanco
+      if (!podeCalcular && !domain) {
+        const lista = dominiosDaCapacidade(
+          await getSessionCapacity({ school_id: school, discipline, subarea })
+        )
+        setDominiosAbertos(lista)
+        domain = lista[0]
+        setDominioDoBanco(domain || '')
+      }
+      if (!domain) {
+        toast.warn('Nenhum domínio disponível para esta escola, disciplina e subárea.')
+        return
+      }
+      setBanco(await getBankHealth({ domain, school_id: school, discipline, subarea }))
     } catch (err) {
       toast.error(err.message || 'Falha ao conferir o banco.')
     } finally {
@@ -75,127 +93,132 @@ export default function PrepararSessaoCard({ domains = [], schools = [] }) {
     <Card>
       <SectionTitle>Preparar a sessão</SectionTitle>
 
-      <Alert tone="warning" style={{ marginBottom: 18 }}>
-        Ativar a onda define o <strong>braço</strong>; ela não calcula o vetor. Enquanto um
-        participante não tiver <strong>W vigente</strong>, ele recebe o comportamento de sempre — o
-        backend não serve adaptação que não consiga descrever depois. Rode o pré-cálculo{' '}
-        <strong>antes</strong> de cada sessão.
-      </Alert>
+      {podeCalcular && (
+        <>
+          <Alert tone="warning" style={{ marginBottom: 18 }}>
+            Ativar a onda define o <strong>braço</strong>; ela não calcula o vetor. Enquanto um
+            participante não tiver <strong>W vigente</strong>, ele recebe o comportamento de sempre
+            — o backend não serve adaptação que não consiga descrever depois. Rode o pré-cálculo{' '}
+            <strong>antes</strong> de cada sessão.
+          </Alert>
 
-      {/* ---------------------------------------------- pré-cálculo de W */}
-      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginBottom: 14 }}>
-        <span className="a2l-icon-chip a2l-icon-chip--solid">
-          <LuBrain size={18} />
-        </span>
-        <div>
-          <h4 style={{ fontSize: 'var(--a2l-text-md)' }}>Pré-calcular W</h4>
-          <p className="a2l-hint" style={{ marginTop: 4 }}>
-            Atualiza o modelo do aluno a partir dos eventos e infere o vetor de relevância —{' '}
-            <strong>uma chamada de LLM por participante</strong>. Leva alguns minutos e a página
-            precisa ficar aberta.
-          </p>
-        </div>
-      </div>
-
-      <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <Field label="Onda" style={{ minWidth: 120 }}>
-          <select value={onda} onChange={e => setOnda(e.target.value)}>
-            {ONDAS.map(o => (
-              <option key={o} value={o}>
-                Onda {o}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Domínio" optional hint="Vazio = os dois" style={{ minWidth: 160 }}>
-          <select value={dominio} onChange={e => setDominio(e.target.value)}>
-            <option value="">todos</option>
-            {domains.map(d => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Button onClick={calcular} loading={calculando} icon={<LuPlay size={16} />}>
-          {calculando ? 'Calculando… (minutos)' : 'Calcular W'}
-        </Button>
-      </div>
-
-      {relatorio && (
-        <div className="a2l-anim-in" style={{ marginTop: 18 }}>
-          <div className="a2l-grid a2l-grid--stats" style={{ marginBottom: 14 }}>
-            <Stat label="Participantes" value={relatorio.n} />
-            <Stat label="OK" tone="success" value={relatorio.by_status?.ok ?? 0} />
-            <Stat label="Falhas" tone="danger" value={relatorio.by_status?.error ?? 0} />
+          {/* ---------------------------------------------- pré-cálculo de W */}
+          <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginBottom: 14 }}>
+            <span className="a2l-icon-chip a2l-icon-chip--solid">
+              <LuBrain size={18} />
+            </span>
+            <div>
+              <h4 style={{ fontSize: 'var(--a2l-text-md)' }}>Pré-calcular W</h4>
+              <p className="a2l-hint" style={{ marginTop: 4 }}>
+                Atualiza o modelo do aluno a partir dos eventos e infere o vetor de relevância —{' '}
+                <strong>uma chamada de LLM por participante</strong>. Leva alguns minutos e a página
+                precisa ficar aberta.
+              </p>
+            </div>
           </div>
 
-          {relatorio.results?.length > 0 && (
-            <div className="a2l-table-wrap">
-              <table className="a2l-table">
-                <thead>
-                  <tr>
-                    <th>Participante</th>
-                    <th>Domínio</th>
-                    <th>Status</th>
-                    <th>Origem do W</th>
-                    <th>Tentativas</th>
-                    <th>Confiança</th>
-                    <th>Observação</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {relatorio.results.map(r => (
-                    <tr key={`${r.uid}-${r.domain}`}>
-                      <td style={{ fontWeight: 600 }}>{r.participant_code || r.uid}</td>
-                      <td>{r.domain}</td>
-                      <td>
-                        <Badge
-                          tone={
-                            r.status === 'ok'
-                              ? 'success'
-                              : r.status === 'error'
-                                ? 'danger'
-                                : 'neutral'
-                          }
-                        >
-                          {r.status}
-                        </Badge>
-                      </td>
-                      <td>
-                        {/* `heuristic` significa que o LLM falhou e a heurística
+          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+            <Field label="Onda" style={{ minWidth: 120 }}>
+              <select value={onda} onChange={e => setOnda(e.target.value)}>
+                {ONDAS.map(o => (
+                  <option key={o} value={o}>
+                    Onda {o}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Domínio" optional hint="Vazio = os dois" style={{ minWidth: 160 }}>
+              <select value={dominio} onChange={e => setDominio(e.target.value)}>
+                <option value="">todos</option>
+                {domains.map(d => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Button onClick={calcular} loading={calculando} icon={<LuPlay size={16} />}>
+              {calculando ? 'Calculando… (minutos)' : 'Calcular W'}
+            </Button>
+          </div>
+
+          {relatorio && (
+            <div className="a2l-anim-in" style={{ marginTop: 18 }}>
+              <div className="a2l-grid a2l-grid--stats" style={{ marginBottom: 14 }}>
+                <Stat label="Participantes" value={relatorio.n} />
+                <Stat label="OK" tone="success" value={relatorio.by_status?.ok ?? 0} />
+                <Stat label="Falhas" tone="danger" value={relatorio.by_status?.error ?? 0} />
+              </div>
+
+              {relatorio.results?.length > 0 && (
+                <div className="a2l-table-wrap">
+                  <table className="a2l-table">
+                    <thead>
+                      <tr>
+                        <th>Participante</th>
+                        <th>Domínio</th>
+                        <th>Status</th>
+                        <th>Origem do W</th>
+                        <th>Tentativas</th>
+                        <th>Confiança</th>
+                        <th>Observação</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {relatorio.results.map(r => (
+                        <tr key={`${r.uid}-${r.domain}`}>
+                          <td style={{ fontWeight: 600 }}>{r.participant_code || r.uid}</td>
+                          <td>{r.domain}</td>
+                          <td>
+                            <Badge
+                              tone={
+                                r.status === 'ok'
+                                  ? 'success'
+                                  : r.status === 'error'
+                                    ? 'danger'
+                                    : 'neutral'
+                              }
+                            >
+                              {r.status}
+                            </Badge>
+                          </td>
+                          <td>
+                            {/* `heuristic` significa que o LLM falhou e a heurística
                             assumiu — a análise precisa poder filtrar por isso. */}
-                        {r.source === 'heuristic' ? (
-                          <Badge tone="sun" title="O LLM falhou; serviu a linha de base">
-                            heurística
-                          </Badge>
-                        ) : (
-                          <span className="a2l-hint">{r.source || '—'}</span>
-                        )}
-                      </td>
-                      <td>{r.attempts ?? '—'}</td>
-                      <td>
-                        {r.confidence != null ? (
-                          <span
-                            className="a2l-hint"
-                            title="Abaixo de 1, o vetor é encolhido em direção ao uniforme"
-                          >
-                            {r.confidence}
-                          </span>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                      <td className="a2l-hint">
-                        {r.error || (r.llm_violations?.length ? r.llm_violations.join('; ') : '—')}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                            {r.source === 'heuristic' ? (
+                              <Badge tone="sun" title="O LLM falhou; serviu a linha de base">
+                                heurística
+                              </Badge>
+                            ) : (
+                              <span className="a2l-hint">{r.source || '—'}</span>
+                            )}
+                          </td>
+                          <td>{r.attempts ?? '—'}</td>
+                          <td>
+                            {r.confidence != null ? (
+                              <span
+                                className="a2l-hint"
+                                title="Abaixo de 1, o vetor é encolhido em direção ao uniforme"
+                              >
+                                {r.confidence}
+                              </span>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                          <td className="a2l-hint">
+                            {r.error ||
+                              (r.llm_violations?.length ? r.llm_violations.join('; ') : '—')}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
-        </div>
+        </>
       )}
 
       {/* ------------------------------------------- saúde do banco */}
@@ -237,6 +260,17 @@ export default function PrepararSessaoCard({ domains = [], schools = [] }) {
         <Field label="Subárea" style={{ minWidth: 150 }}>
           <input value={subarea} onChange={e => setSubarea(e.target.value)} />
         </Field>
+        {!podeCalcular && dominiosAbertos.length > 0 && (
+          <Field label="Domínio" style={{ minWidth: 150 }}>
+            <select value={dominioDoBanco} onChange={e => setDominioDoBanco(e.target.value)}>
+              {dominiosAbertos.map(d => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Button variant="accent" onClick={conferir} loading={conferindo}>
           {conferindo ? 'Conferindo…' : 'Conferir banco'}
         </Button>

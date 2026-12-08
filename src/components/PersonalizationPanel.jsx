@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from 'react'
 import { toast } from 'react-toastify'
 import { LuTarget, LuFlaskConical, LuFactory, LuSave, LuPlay } from 'react-icons/lu'
 import { apiFetch, parseJsonOrThrow } from '../api/httpClient'
+import { estadoDeAcesso } from '../utils/acessoRestrito'
 import { Card, Button, Field, Alert, Badge, Switch, Loader, Stat } from './ui'
 
 // Painel de admin: liga/desliga a personalização adaptativa em runtime e roda um
 // dry-run (preview) da coorte (roster study_participants), com split por turma.
 export default function PersonalizationPanel() {
   const [loading, setLoading] = useState(true)
+  const [semPermissao, setSemPermissao] = useState(false)
   const [saving, setSaving] = useState(false)
   const [enabled, setEnabled] = useState(false)
   const [subarea, setSubarea] = useState('Geometria Plana')
@@ -44,8 +46,11 @@ export default function PersonalizationPanel() {
         setSubarea(cfg.subarea || 'Geometria Plana')
         setActiveSince(cfg.active_since || '2026-01-01')
         setTestUids((cfg.test_uids || []).join(', '))
-      } catch {
-        toast.error('Falha ao carregar a config de personalização.')
+      } catch (err) {
+        // Sem platform_admin, o backend recusa a config com 403 (#190).
+        const estado = estadoDeAcesso({ erro: err })
+        if (estado.tipo === 'sem-permissao') setSemPermissao(true)
+        else toast.error('Falha ao carregar a config de personalização.')
       } finally {
         setLoading(false)
       }
@@ -145,6 +150,17 @@ export default function PersonalizationPanel() {
   }
 
   if (loading) return <Loader label="Carregando configuração…" />
+
+  if (semPermissao) {
+    return (
+      <Card>
+        <Alert tone="info">
+          O piloto de personalização (configuração, dry-run e geração de itens) é operado só por
+          quem administra a plataforma.
+        </Alert>
+      </Card>
+    )
+  }
 
   return (
     <div

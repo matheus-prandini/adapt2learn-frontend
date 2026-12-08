@@ -22,7 +22,7 @@ import SectionTitle from './SectionTitle'
 
 const ALVO_POR_DOMINIO = 10
 
-export default function BancoDePalavrasCard({ schools = [] }) {
+export default function BancoDePalavrasCard({ schools = [], podeAlterar = true }) {
   const [school, setSchool] = useState(schools[0] || '')
   const [discipline, setDiscipline] = useState('Português')
   const [subarea, setSubarea] = useState('Alfabetização')
@@ -149,7 +149,7 @@ export default function BancoDePalavrasCard({ schools = [] }) {
                     <td>
                       <Switch
                         checked={!!item.probe}
-                        disabled={!item.classified || salvando === item.id}
+                        disabled={!podeAlterar || !item.classified || salvando === item.id}
                         onChange={e => alternar(item, e.target.checked)}
                       />
                     </td>
