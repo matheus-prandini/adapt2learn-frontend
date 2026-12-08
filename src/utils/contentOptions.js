@@ -49,32 +49,78 @@ export function preferirGrafia(atual, nova) {
 }
 
 /**
- * Restrição TEMPORÁRIA por escola (estudo em andamento): enquanto a escola
- * estiver listada aqui, os alunos só conseguem selecionar as subáreas
- * permitidas. Vazio = nenhuma escola restrita. Para travar de novo, adicione
- * a entrada (ex.: `'messias pedreiro': ['Geometria Plana']`).
- * Chaves e valores são comparados via normalizeContentKey (caixa e acento não importam).
+ * A oferta da escola (adapt2learn#291): o que a escola do token deixa o
+ * aluno escolher. `null` num tipo quer dizer "tudo". Sem restrição, ou
+ * quando a rota falha, nada é filtrado: o aluno nunca perde a tela por causa
+ * da oferta.
+ * @typedef {{ restrita: boolean, jogos: string[] | null, disciplinas: string[] | null, subareas: string[] | null }} Oferta
  */
-const SCHOOL_SUBAREA_ALLOWLIST = {}
+
+/** @type {Readonly<Oferta>} */
+export const SEM_RESTRICAO = Object.freeze({
+  restrita: false,
+  jogos: null,
+  disciplinas: null,
+  subareas: null,
+})
+
+/** @param {unknown} v */
+const listaOuTudo = v =>
+  Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.trim() !== '') : null
 
 /**
- * @param {string} [schoolId]
+ * Lê a resposta de GET /escola/oferta. Qualquer coisa que não seja
+ * `restrita: true` com o formato certo vira SEM_RESTRICAO.
+ * @param {unknown} bruto
+ * @returns {Oferta}
  */
-export function hasSubareaRestriction(schoolId) {
-  return Boolean(SCHOOL_SUBAREA_ALLOWLIST[normalizeContentKey(schoolId)])
+export function normalizarOferta(bruto) {
+  if (!bruto || typeof bruto !== 'object' || /** @type {any} */ (bruto).restrita !== true) {
+    return SEM_RESTRICAO
+  }
+  const o = /** @type {Record<string, unknown>} */ (bruto)
+  return {
+    restrita: true,
+    jogos: listaOuTudo(o.jogos),
+    disciplinas: listaOuTudo(o.disciplinas),
+    subareas: listaOuTudo(o.subareas),
+  }
 }
 
 /**
- * Filtra as subáreas pela allowlist da escola; escolas sem restrição
- * recebem a lista intacta.
- * @param {string} [schoolId]
- * @param {string[]} subareas
+ * Mantém de `valores` só o que está em `permitidos`, comparando por
+ * normalizeContentKey (sem acento nem caixa, como o backend). `null` = tudo.
+ * @param {string[]} valores
+ * @param {string[] | null} permitidos
  */
-export function filterAllowedSubareas(schoolId, subareas) {
-  const allow = SCHOOL_SUBAREA_ALLOWLIST[normalizeContentKey(schoolId)]
-  if (!allow || !Array.isArray(subareas)) return subareas
-  const allowedKeys = new Set(allow.map(normalizeContentKey))
-  return subareas.filter(s => allowedKeys.has(normalizeContentKey(s)))
+export function filtrarPelaOferta(valores, permitidos) {
+  if (!Array.isArray(valores)) return []
+  if (permitidos === null || permitidos === undefined) return valores
+  const chaves = new Set(permitidos.map(normalizeContentKey))
+  return valores.filter(v => chaves.has(normalizeContentKey(v)))
+}
+
+/**
+ * Disciplinas e subáreas que o aluno vê, do catálogo (documentos + banco de
+ * palavras) cortado pela oferta. O banco de palavras chega sem filtro do
+ * backend, por isso o corte é aqui. Disciplina que ficaria sem nenhuma
+ * subárea permitida some.
+ * @param {ReturnType<typeof buildContentCatalog>} catalogo
+ * @param {Oferta} oferta
+ * @param {string} [disciplina] a escolhida, para as subáreas
+ */
+export function opcoesDaOferta(catalogo, oferta, disciplina = '') {
+  const o = oferta?.restrita ? oferta : SEM_RESTRICAO
+  const subareasDe = d => filtrarPelaOferta(catalogo.getSubareas(d), o.subareas)
+  let disciplinas = filtrarPelaOferta(catalogo.disciplines, o.disciplinas)
+  if (o.subareas !== null) disciplinas = disciplinas.filter(d => subareasDe(d).length > 0)
+  const escolhidaPermitida = disciplinas.some(
+    d => normalizeContentKey(d) === normalizeContentKey(disciplina)
+  )
+  return {
+    disciplinas,
+    subareas: disciplina && escolhidaPermitida ? subareasDe(disciplina) : [],
+  }
 }
 
 /**

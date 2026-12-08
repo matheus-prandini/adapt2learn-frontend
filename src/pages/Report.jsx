@@ -1,6 +1,6 @@
 // src/pages/Report.js
 import React, { useState, useEffect } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router'
 import {
   LuCheck,
   LuX,
