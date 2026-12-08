@@ -5,8 +5,10 @@ import {
   listarProfessoresPendentes,
   motivoValido,
   sondarMarcaDePlataforma,
+  decisoesDoAprovador,
 } from './papeis'
 import { ApiError } from './httpClient'
+import contrato from '../../contrato/openapi.json'
 
 vi.mock('../firebase', () => ({ auth: { currentUser: null } }))
 
@@ -108,5 +110,35 @@ describe('sondarMarcaDePlataforma', () => {
     })
     const r = await sondarMarcaDePlataforma()
     expect(r.erro.status).toBeUndefined()
+  })
+})
+
+describe('decisoesDoAprovador (front #69)', () => {
+  it('school_admin ou perfil sem a marca: só aprovar e manter como aluno', () => {
+    for (const perfil of [
+      { role: 'school_admin' },
+      { role: 'admin', platform_admin: false },
+      { role: 'teacher', platform_admin: 'true' },
+      null,
+      undefined,
+    ]) {
+      expect(decisoesDoAprovador(perfil).map(d => d.papel)).toEqual(['teacher', 'student'])
+    }
+  })
+  it('marca platform_admin: também aprova como coordenação (school_admin), no meio', () => {
+    const d = decisoesDoAprovador({ role: 'teacher', platform_admin: true })
+    expect(d.map(x => x.papel)).toEqual(['teacher', 'school_admin', 'student'])
+    expect(d[1].rotulo).toBe('Aprovar como coordenação')
+  })
+  it('nunca oferece admin, nem teacher_pending', () => {
+    const papeis = decisoesDoAprovador({ platform_admin: true }).map(d => d.papel)
+    expect(papeis).not.toContain('admin')
+    expect(papeis).not.toContain('teacher_pending')
+  })
+  it('todo papel oferecido existe no contrato de POST /papeis/{uid}', () => {
+    const doContrato = contrato.components.schemas.PedidoDeConcessao.properties.papel.enum
+    for (const d of decisoesDoAprovador({ platform_admin: true })) {
+      expect(doContrato).toContain(d.papel)
+    }
   })
 })
