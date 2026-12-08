@@ -26,6 +26,7 @@ import {
   Alert,
 } from '../components/ui'
 import { apiJson, jsonBody } from '../api/httpClient'
+import { pedidoDoRelatorio, tempoDaQuestao, tempoMedio } from '../utils/relatorioDoAluno'
 
 /** Anel de precisão: leitura imediata do resultado, sem depender de libs. */
 function AccuracyRing({ value }) {
@@ -131,7 +132,7 @@ function QuestionCard({ q, tone, expanded, onToggle }) {
         <Badge tone={isCorrect ? 'success' : 'danger'}>Você: {q.chosen_answer}</Badge>
         {!isCorrect && <Badge tone="success">Correta: {q.correct_answer}</Badge>}
         <Badge tone="neutral" icon={<LuTimer size={12} />}>
-          {q.time_to_answer.toFixed(1)}s
+          {tempoDaQuestao(q.time_to_answer)}
         </Badge>
       </div>
 
@@ -184,15 +185,19 @@ export default function Report() {
   const navigate = useNavigate()
   const { search } = useLocation()
 
-  // Extrai parâmetros da URL
-  const params = new URLSearchParams(search)
-  const schoolId = params.get('school_id') || ''
-  const discipline = params.get('discipline') || ''
-  const subarea = params.get('subarea') || ''
-  const sessionNumber = params.get('session_number') || ''
+  // Sem sessão válida na URL o pedido não sai (#55): ver pedidoDoRelatorio.
+  const pedido = pedidoDoRelatorio(search)
+  const schoolId = pedido?.school_id ?? ''
+  const discipline = pedido?.discipline ?? ''
+  const subarea = pedido?.subarea ?? ''
+  const sessionNumber = pedido?.session_number ?? null
 
   useEffect(() => {
     let cancelled = false
+    if (sessionNumber === null) {
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError('')
     ;(async () => {
@@ -228,6 +233,19 @@ export default function Report() {
     }
   }, [schoolId, discipline, subarea, sessionNumber, reloadTick])
 
+  if (sessionNumber === null) {
+    return (
+      <AppShell width="md" back="/" backLabel="Painel">
+        <div className="a2l-stack a2l-anim-in" style={{ gap: 16 }}>
+          <Alert tone="info">
+            Não identificamos a sua sessão. Abra o relatório pelo fim do jogo.
+          </Alert>
+          <Button onClick={() => navigate('/')}>Voltar ao painel</Button>
+        </div>
+      </AppShell>
+    )
+  }
+
   if (loading) {
     return <Loader label="Analisando seus resultados…" />
   }
@@ -248,12 +266,8 @@ export default function Report() {
   // Métricas para o resumo
   const total = correctList.length + wrongList.length
   const accuracy = total > 0 ? Math.round((correctList.length / total) * 100) : 0
-  const avgTime =
-    total > 0
-      ? (
-          [...correctList, ...wrongList].reduce((sum, q) => sum + q.time_to_answer, 0) / total || 0
-        ).toFixed(2)
-      : '0.00'
+  // Só as questões com tempo válido entram na média (#56).
+  const avgTime = tempoMedio([...correctList, ...wrongList])
 
   // Alterna expansão de cards
   const toggleExpand = idx => {
@@ -295,7 +309,7 @@ export default function Report() {
               icon={<LuTimer size={13} />}
               tone="sun"
               label="Tempo médio"
-              value={`${avgTime}s`}
+              value={avgTime}
               foot="por questão"
             />
           </div>
