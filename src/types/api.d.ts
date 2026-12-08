@@ -1266,10 +1266,7 @@ export interface components {
         Body_upload_file_api_upload_post: {
             /** Discipline */
             discipline: string;
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Subarea */
             subarea: string;
@@ -2904,11 +2901,6 @@ export interface components {
              */
             name: string;
             /**
-             * Password
-             * @description Obsoleto e ignorado (#202). A credencial vive só no Firebase Auth; não mande este campo. Ele sai do contrato depois que o frontend parar de enviá-lo.
-             */
-            password?: string | null;
-            /**
              * Role
              * @example student
              * @enum {string}
@@ -2973,6 +2965,10 @@ export interface components {
         };
         /** ValidationError */
         ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
             /** Location */
             loc: (string | number)[];
             /** Message */

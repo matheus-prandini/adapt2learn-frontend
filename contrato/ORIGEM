@@ -1,8 +1,11 @@
-matheus-prandini/adapt2learn@02784f3e593295ae7bebe45108fdfd951abfb7aa
-contrato/openapi.json da main do backend depois da #203 (adapt2learn#202,
-passo 1): `password` de UserRegister fica opcional e ignorado. O cadastro
-daqui deixa de mandá-lo. Inclui também o que a main do backend acrescentou
-desde a cópia anterior.
+matheus-prandini/adapt2learn@21e0f6b92f1df42a9ea42e333fbe9f7487c5cdab
+contrato/openapi.json da branch claude/fastapi-starlette do backend
+(adapt2learn#166, passo 1: fastapi 0.121.3 → 0.136.3, starlette 0.50 → 1.10).
+O fastapi novo descreve o arquivo do /upload com `contentMediaType` no lugar
+de `format: binary`, e o ValidationError do 422 ganha `ctx` e `input`
+opcionais. Nada muda em runtime: o upload continua sendo FormData. Inclui
+também o que a main do backend acrescentou desde a cópia anterior (#215:
+`password` sai de UserRegister).
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e
