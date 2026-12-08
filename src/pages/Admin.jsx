@@ -21,6 +21,7 @@ import { useAcessoAoCatalogo } from '../auth/useAcessoAoCatalogo'
 import AdaptacaoTab from './admin/AdaptacaoTab'
 import ProfessoresTab from './admin/ProfessoresTab'
 import { escolaInicial } from './admin/escolaInicial'
+import { useEscolas } from '../hooks/useEscolas'
 
 const ADMIN_TABS = [
   { id: 'metrics', label: 'Métricas', icon: <LuChartColumn size={16} /> },
@@ -50,7 +51,12 @@ export default function Admin() {
   }
 
   const { profile } = useProfile()
+  const { escolas } = useEscolas()
   const [selectedSchool, setSelectedSchool] = useState(() => escolaInicial(profile))
+  // A lista vem da API (#33): quando chega, o admin abre na primeira escola.
+  useEffect(() => {
+    if (!selectedSchool && escolas.length) setSelectedSchool(escolaInicial(profile, escolas))
+  }, [escolas, profile, selectedSchool])
   const catalogo = useAcessoAoCatalogo()
   const [sessionGameNames, setSessionGameNames] = useState([])
 

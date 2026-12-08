@@ -23,7 +23,7 @@ import SectionTitle from './SectionTitle'
 const ALVO_POR_DOMINIO = 10
 
 export default function BancoDePalavrasCard({ schools = [], podeAlterar = true }) {
-  const [school, setSchool] = useState(schools[0] || '')
+  const [school, setSchool] = useState(schools[0]?.id || '')
   const [discipline, setDiscipline] = useState('Português')
   const [subarea, setSubarea] = useState('Alfabetização')
   const [itens, setItens] = useState(null)
@@ -73,8 +73,8 @@ export default function BancoDePalavrasCard({ schools = [], podeAlterar = true }
         <Field label="Escola" style={{ minWidth: 190 }}>
           <select value={school} onChange={e => setSchool(e.target.value)}>
             {schools.map(s => (
-              <option key={s} value={s}>
-                {s}
+              <option key={s.id} value={s.id}>
+                {s.nome}
               </option>
             ))}
           </select>
