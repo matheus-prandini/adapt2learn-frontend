@@ -3002,6 +3002,69 @@
         "title": "LoginsDasMetricas",
         "type": "object"
       },
+      "MembroDaEquipe": {
+        "additionalProperties": false,
+        "description": "Uma conta da equipe da escola, para o ``platform_admin`` (#316, passo 1).\n\n``papel`` é o ``role`` gravado (``teacher``, ``teacher_pending``,\n``school_admin`` ou ``admin``). ``estado`` é ``pendente`` para quem espera\naprovação e ``ativo`` para o resto. ``aprovado_em`` é o ``role_updated_at``\nda última troca de papel: vem nulo para pendente e para conta aprovada\nantes da #77, que não tem o campo.",
+        "properties": {
+          "aprovado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aprovado Em"
+          },
+          "estado": {
+            "enum": [
+              "pendente",
+              "ativo"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "mail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mail"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "papel": {
+            "title": "Papel",
+            "type": "string"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid",
+          "papel",
+          "estado"
+        ],
+        "title": "MembroDaEquipe",
+        "type": "object"
+      },
       "MessageItem": {
         "properties": {
           "content": {
@@ -8552,6 +8615,55 @@
           }
         ],
         "summary": "Edita uma escola e sobe a versão, com registro (só platform_admin)"
+      }
+    },
+    "/api/schools/{school_id}/equipe": {
+      "get": {
+        "operationId": "equipe_da_escola_api_schools__school_id__equipe_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "School Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MembroDaEquipe"
+                  },
+                  "title": "Response Equipe Da Escola Api Schools  School Id  Equipe Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A equipe de uma escola: professores, pendentes e coordenação (só platform_admin)"
       }
     },
     "/api/schools/{school_id}/invites": {
