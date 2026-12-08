@@ -1,8 +1,10 @@
 # Publica a `main` na HOMOLOGAÇÃO (issue #80 do backend): Hosting + serveGame.
 #
-# Produção NÃO muda: continua no sync_deploy.yml, a cada push na main, como
-# antes. Este workflow roda ao lado dele, no projeto de homologação, que só
-# tem dado sintético.
+# DEPLOY EM LOTE (adapt2learn#222): às 06:17 e 13:17 BRT (repescagem 30 min
+# depois), junto com a homologação do backend, só se a `main` mudou (além de
+# docs/** e *.md) desde o último deploy bom daqui. A produção
+# (sync_deploy.yml) sobe uma vez por dia, depois desta. Disparo manual
+# publica sempre.
 #
 # Sem credencial guardada: entra por Workload Identity, na SA
 # hosting-deployer@ do projeto de homologação, que só este repositório pode
@@ -12,9 +14,11 @@
 name: Deploy homologação
 
 on:
-  push:
-    branches:
-      - main
+  schedule:
+    - cron: '17 9 * * *' # 06:17 BRT
+    - cron: '47 9 * * *' # 06:47 BRT (repescagem)
+    - cron: '17 16 * * *' # 13:17 BRT
+    - cron: '47 16 * * *' # 13:47 BRT (repescagem)
   workflow_dispatch:
 
 concurrency:
@@ -26,8 +30,36 @@ permissions:
   id-token: write
 
 jobs:
+  # Decide se este lote publica (adapt2learn#222): scripts/o-que-publicar.mjs,
+  # com teste em scripts/o-que-publicar.test.mjs.
+  mudou:
+    name: há o que publicar?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      publicar: ${{ steps.decidir.outputs.publicar }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Comparar com o último deploy bom
+        id: decidir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+          WORKFLOW: deploy_homologacao.yml
+          HOMOLOGACAO_CONFIGURADA: ${{ vars.STAGING_WIF_PROVIDER }}
+        run: node scripts/o-que-publicar.mjs
+
   deploy:
-    if: vars.STAGING_WIF_PROVIDER != ''
+    needs: [mudou]
+    if: >-
+      vars.STAGING_WIF_PROVIDER != ''
+      && github.ref == 'refs/heads/main'
+      && needs.mudou.outputs.publicar == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

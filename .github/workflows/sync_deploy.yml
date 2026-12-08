@@ -1,12 +1,54 @@
 name: Build & Deploy on Main
 
+# DEPLOY EM LOTE (adapt2learn#222, pedido do Matheus em 08/12): merge na
+# `main` NÃO publica mais. A produção do frontend sobe uma vez por dia, às
+# 07:17 BRT (repescagem 07:47), DEPOIS da produção do backend (06:17, com
+# repescagem 06:47 e ~20 min de execução). Assim o front novo nunca chega
+# antes do back de que ele depende. Só publica se a `main` mudou (além de
+# docs/** e *.md) desde o último deploy bom de produção, e se a homologação
+# já está nesta versão. Minuto 17/47: a virada da hora é o pico do Actions,
+# quando o GitHub descarta execução agendada (adapt2learn#210).
+#
+# Correção urgente: Actions → "Build & Deploy on Main" → Run workflow na
+# `main`. Publica sempre. (Para a homologação, "Deploy homologação".)
 on:
-  push:
-    branches:
-      - main
+  schedule:
+    - cron: '17 10 * * *' # 07:17 BRT
+    - cron: '47 10 * * *' # 07:47 BRT (repescagem)
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
 
 jobs:
+  # Decide se este lote publica (adapt2learn#222): scripts/o-que-publicar.mjs,
+  # com teste em scripts/o-que-publicar.test.mjs.
+  mudou:
+    name: há o que publicar?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      publicar: ${{ steps.decidir.outputs.publicar }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Comparar com o último deploy bom
+        id: decidir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+          WORKFLOW: sync_deploy.yml
+          HOMOLOGACAO_CONFIGURADA: ${{ vars.STAGING_WIF_PROVIDER }}
+        run: node scripts/o-que-publicar.mjs --exige-homologacao
+
   build-deploy:
+    needs: [mudou]
+    if: github.ref == 'refs/heads/main' && needs.mudou.outputs.publicar == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -1,8 +1,9 @@
 name: CI
 
-# Testes e build em todo pull request. O deploy continua exclusivo do
-# sync_deploy.yml, que dispara só em push na main — assim uma PR quebrada
-# nunca chega perto de produção, e a main recebe código já verificado.
+# Testes e build em todo pull request. O deploy é do sync_deploy.yml
+# (produção, 1x/dia) e do deploy_homologacao.yml (2x/dia), em lote e não a
+# cada merge (adapt2learn#222); os dois refazem testes e build antes de
+# publicar.
 on:
   pull_request:
   workflow_dispatch:
