@@ -28,6 +28,7 @@ import { meuProgressoNaMeta } from '../api/metaSemanalApi'
 import { barraDaMeta } from '../utils/metaSemanal'
 import { podeVerPainelDaTurma } from '../auth/papeisDoPainel'
 import { podeGerirEscola } from '../auth/papeisDaEscola'
+import EntrarNaTurma from '../components/EntrarNaTurma'
 
 const ROLE_LABEL = {
   student: 'Aluno(a)',
@@ -61,7 +62,7 @@ function useMetaDoAluno(ehAluno) {
 
 export default function Dashboard() {
   // Perfil e sessão vêm do ProfileProvider; o PrivateRoute já garantiu ambos.
-  const { profile, displayName, isTeacher, isPendingTeacher, signOut } = useProfile()
+  const { profile, displayName, isTeacher, isPendingTeacher, signOut, refresh } = useProfile()
   const navigate = useNavigate()
   const meta = useMetaDoAluno(profile?.role === 'student')
 
@@ -147,6 +148,11 @@ export default function Dashboard() {
           />
         </Card>
       )}
+
+      {/* Entrar na turma com o código do professor (#34). Só conta de aluno:
+          o backend recusa as outras. Ao entrar, o perfil é recarregado, porque
+          a escola do aluno passa a ser a da turma. */}
+      {profile?.role === 'student' && <EntrarNaTurma aoEntrar={refresh} />}
 
       {isPendingTeacher && (
         <Alert tone="info" className="a2l-anim-in a2l-delay-2">
