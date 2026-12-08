@@ -1,6 +1,6 @@
 // src/pages/Login.js
 import React, { useState } from 'react'
-import { useNavigate, useLocation, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router'
 import { auth, googleProvider } from '../firebase'
 import { signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth'
 import { FcGoogle } from 'react-icons/fc'

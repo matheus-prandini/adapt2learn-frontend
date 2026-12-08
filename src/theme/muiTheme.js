@@ -8,24 +8,31 @@ export function createMuiTheme(mode = 'light') {
   const colors = getColors(mode)
   const shadow = getShadow(mode)
 
+  const escuro = mode === 'dark'
+
+  // Pares de contraste (WCAG AA, 4,5:1), travados em muiTheme.test.js (#72):
+  // - primary é fundo (dia selecionado, com contrastText) e texto (dia de hoje,
+  //   botão de texto) ao mesmo tempo. No escuro nenhum tom passa nos dois com
+  //   texto branco, então ele usa o brand-400 do escuro com texto escuro.
+  // - secondary e warning usam os tons de texto da escala (700 no claro).
   return createTheme({
     palette: {
       mode,
       primary: {
-        main: colors.brand[500],
+        main: escuro ? colors.brand[400] : colors.brand[500],
         dark: colors.brand[700],
         light: colors.brand[300],
-        contrastText: '#fff',
+        contrastText: escuro ? colors.bg : '#fff',
       },
       secondary: {
-        main: colors.mint[500],
+        main: escuro ? colors.mint[500] : colors.mint[700],
         dark: colors.mint[700],
         light: colors.mint[100],
-        contrastText: '#fff',
+        contrastText: escuro ? colors.bg : '#fff',
       },
       success: { main: colors.success },
       error: { main: colors.danger },
-      warning: { main: colors.sun[600] },
+      warning: { main: escuro ? colors.sun[600] : colors.sun[700] },
       info: { main: colors.info },
       text: { primary: colors.ink[900], secondary: colors.ink[500] },
       divider: colors.line,

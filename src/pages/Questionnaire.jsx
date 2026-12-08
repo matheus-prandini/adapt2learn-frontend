@@ -1,6 +1,6 @@
 // src/pages/Questionnaire.js
 import React, { useState } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router'
 import { LuMessageSquareHeart, LuSend, LuPartyPopper, LuArrowLeft } from 'react-icons/lu'
 import { AppShell, Card, Button, Alert, PageHead } from '../components/ui'
 import { apiJson, jsonBody } from '../api/httpClient'

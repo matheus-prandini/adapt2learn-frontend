@@ -1,7 +1,8 @@
 /**
  * O tema do MUI (só a aba Métricas do admin o usa, no DatePicker) segue os
  * tokens do design system nos dois modos. Estes testes fixam o comportamento
- * atual, inclusive três pares abaixo do AA, marcados como lacuna (#72).
+ * atual, e os pares de contraste que o DatePicker usa ficam em AA nos dois modos
+ * (a lacuna #72 foi fechada).
  */
 import { describe, it, expect } from 'vitest'
 import { createMuiTheme } from './muiTheme'
@@ -35,13 +36,15 @@ describe('createMuiTheme', () => {
     const c = getColors(modo)
     const p = createMuiTheme(modo).palette
     expect(p.mode).toBe(modo)
-    expect(p.primary.main).toBe(c.brand[500])
+    expect(p.primary.main).toBe(modo === 'dark' ? c.brand[400] : c.brand[500])
     expect(p.primary.dark).toBe(c.brand[700])
     expect(p.primary.light).toBe(c.brand[300])
-    expect(p.secondary.main).toBe(c.mint[500])
+    expect(p.primary.contrastText).toBe(modo === 'dark' ? c.bg : '#fff')
+    expect(p.secondary.main).toBe(modo === 'dark' ? c.mint[500] : c.mint[700])
+    expect(p.secondary.contrastText).toBe(modo === 'dark' ? c.bg : '#fff')
     expect(p.success.main).toBe(c.success)
     expect(p.error.main).toBe(c.danger)
-    expect(p.warning.main).toBe(c.sun[600])
+    expect(p.warning.main).toBe(modo === 'dark' ? c.sun[600] : c.sun[700])
     expect(p.info.main).toBe(c.info)
     expect(p.text.primary).toBe(c.ink[900])
     expect(p.text.secondary).toBe(c.ink[500])
@@ -75,9 +78,14 @@ describe('createMuiTheme', () => {
 })
 
 describe('contraste do tema do MUI', () => {
-  it.each(MODOS)('modo %s: texto branco sobre primary passa no AA (dia selecionado)', modo => {
+  it.each(MODOS)('modo %s: contrastText sobre primary passa no AA (dia selecionado)', modo => {
     const p = createMuiTheme(modo).palette
     expect(contraste(p.primary.contrastText, p.primary.main)).toBeGreaterThanOrEqual(AA)
+  })
+
+  it.each(MODOS)('modo %s: contrastText sobre secondary passa no AA (#72)', modo => {
+    const p = createMuiTheme(modo).palette
+    expect(contraste(p.secondary.contrastText, p.secondary.main)).toBeGreaterThanOrEqual(AA)
   })
 
   it.each(MODOS)('modo %s: textos do tema sobre o papel passam no AA', modo => {
@@ -88,28 +96,12 @@ describe('contraste do tema do MUI', () => {
       p.error.main,
       p.info.main,
       p.success.main,
+      // #72: estes três ficavam abaixo do AA em algum modo.
+      p.primary.main,
+      p.secondary.main,
+      p.warning.main,
     ]) {
       expect(contraste(cor, p.background.paper)).toBeGreaterThanOrEqual(AA)
     }
-  })
-
-  // Lacunas conhecidas (#72): fixadas como estão, para o conserto aparecer no diff.
-  it('lacuna #72: branco sobre secondary fica abaixo do AA nos dois modos', () => {
-    for (const modo of MODOS) {
-      const p = createMuiTheme(modo).palette
-      expect(contraste(p.secondary.contrastText, p.secondary.main)).toBeLessThan(AA)
-    }
-  })
-
-  it('lacuna #72: primary como texto sobre o papel fica abaixo do AA no escuro', () => {
-    const escuro = createMuiTheme('dark').palette
-    const claro = createMuiTheme('light').palette
-    expect(contraste(escuro.primary.main, escuro.background.paper)).toBeLessThan(AA)
-    expect(contraste(claro.primary.main, claro.background.paper)).toBeGreaterThanOrEqual(AA)
-  })
-
-  it('lacuna #72: warning como texto sobre o papel fica abaixo do AA no claro', () => {
-    const claro = createMuiTheme('light').palette
-    expect(contraste(claro.warning.main, claro.background.paper)).toBeLessThan(AA)
   })
 })
