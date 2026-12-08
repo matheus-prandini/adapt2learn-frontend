@@ -1773,8 +1773,18 @@ export interface components {
             discipline?: string | null;
             /** Filename */
             filename?: string | null;
+            /**
+             * Gerador
+             * @description De qual gerador vieram as questões (#285): pedagógico, legado (fallback) ou misto (o pedagógico gravou parte e falhou). Ausente em documento antigo ou ainda em processamento.
+             */
+            gerador?: ("pedagogico" | "legado" | "misto") | null;
             /** Id */
             id: string;
+            /**
+             * Motivo Do Legado
+             * @description Código do motivo do fallback, quando o legado entrou: sem_trechos_pedagogicos, sem_planos_de_questao, todas_reprovadas_na_validacao, falha_no_modelo, falha_na_geracao_pedagogica ou erro_inesperado.
+             */
+            motivo_do_legado?: string | null;
             /** Subarea */
             subarea?: string | null;
         } & {
