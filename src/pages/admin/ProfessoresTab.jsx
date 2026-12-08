@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { toast } from 'react-toastify'
 import { LuInbox, LuLock } from 'react-icons/lu'
+import { useProfile } from '../../auth/ProfileContext'
 import {
   PAPEL_APROVADO,
-  PAPEL_RECUSADO,
   concederPapel,
+  decisoesDoAprovador,
   estadoDosPendentes,
   listarProfessoresPendentes,
   motivoValido,
@@ -18,8 +19,12 @@ import SectionTitle from './SectionTitle'
  * school_admin (só a escola dele, adapt2learn#121). Para os demais o backend
  * responde 403 e a aba explica, sem tratar como erro. Quem recusa é a API.
  * Usada na aba Professores do /admin e na tela "Minha escola" (/escola).
+ * Com a marca platform_admin, a aba também aprova como coordenação
+ * (`school_admin`, front #69).
  */
 export default function ProfessoresTab() {
+  const { profile } = useProfile()
+  const decisoes = decisoesDoAprovador(profile)
   const [estado, setEstado] = useState(null)
   const [motivos, setMotivos] = useState({})
   const [enviando, setEnviando] = useState(null)
@@ -41,14 +46,12 @@ export default function ProfessoresTab() {
     }
   }, [carregar])
 
-  async function decidir(uid, papel) {
+  async function decidir(uid, decisao) {
     const motivo = (motivos[uid] || '').trim()
     setEnviando(uid)
     try {
-      await concederPapel(uid, { papel, motivo })
-      toast.success(
-        papel === PAPEL_APROVADO ? 'Professor aprovado.' : 'Cadastro mantido como aluno.'
-      )
+      await concederPapel(uid, { papel: decisao.papel, motivo })
+      toast.success(decisao.aviso)
       setEstado(prev =>
         estadoDosPendentes({ lista: (prev?.itens || []).filter(p => p.uid !== uid) })
       )
@@ -112,22 +115,19 @@ export default function ProfessoresTab() {
                     />
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <Button
-                      size="sm"
-                      disabled={!pronto}
-                      loading={enviando === p.uid}
-                      onClick={() => decidir(p.uid, PAPEL_APROVADO)}
-                    >
-                      Aprovar
-                    </Button>{' '}
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={!pronto}
-                      onClick={() => decidir(p.uid, PAPEL_RECUSADO)}
-                    >
-                      Manter como aluno
-                    </Button>
+                    {decisoes.map(d => (
+                      <React.Fragment key={d.papel}>
+                        <Button
+                          size="sm"
+                          variant={d.papel === PAPEL_APROVADO ? 'primary' : 'secondary'}
+                          disabled={!pronto}
+                          loading={d.papel === PAPEL_APROVADO && enviando === p.uid}
+                          onClick={() => decidir(p.uid, d)}
+                        >
+                          {d.rotulo}
+                        </Button>{' '}
+                      </React.Fragment>
+                    ))}
                   </td>
                 </tr>
               )
