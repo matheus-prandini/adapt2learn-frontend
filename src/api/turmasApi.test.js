@@ -75,7 +75,9 @@ describe('painelDaTurma', () => {
       tentativas: 4,
       habilidades: [{ skill: 'EF07MA01', acertos: 3, tentativas: 4 }],
       travadoEm: [{ skill: 'EF07MA02', errosSeguidos: 3 }],
+      meta: null,
     })
+    expect(p.metaSemanalMinutos).toBeNull()
   })
 })
 
@@ -107,5 +109,37 @@ describe('normalizarPainel', () => {
     expect(p.jogaram).toBe(0)
     expect(p.alunos).toHaveLength(1)
     expect(p.alunos[0]).toMatchObject({ tentativas: 0, tempoRespondendoMs: 0, jogou: false })
+  })
+})
+
+describe('normalizarPainel: meta semanal (#53)', () => {
+  it('meta ligada: minutos da escola e o progresso de cada aluno', () => {
+    const p = normalizarPainel({
+      ...PAINEL,
+      meta_semanal_minutos: 60,
+      alunos: [
+        {
+          ...PAINEL.alunos[0],
+          meta_semanal: {
+            meta_minutos: 60,
+            minutos_praticados: 20,
+            tentativas_sem_tempo: 1,
+            atingiu: false,
+          },
+        },
+      ],
+    })
+    expect(p.metaSemanalMinutos).toBe(60)
+    expect(p.alunos[0].meta).toEqual({
+      metaMinutos: 60,
+      minutosPraticados: 20,
+      atingiu: false,
+      tentativasSemTempo: 1,
+    })
+  })
+  it('meta desligada (null) ou valor torto: sem meta', () => {
+    for (const v of [null, 0, -5, '60', 1.5]) {
+      expect(normalizarPainel({ ...PAINEL, meta_semanal_minutos: v }).metaSemanalMinutos).toBeNull()
+    }
   })
 })

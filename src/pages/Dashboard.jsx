@@ -1,5 +1,5 @@
 // src/pages/Dashboard.js
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   LuGamepad2,
@@ -9,9 +9,21 @@ import {
   LuArrowRight,
   LuSparkles,
   LuUsers,
+  LuTarget,
 } from 'react-icons/lu'
-import { AppShell, UserChip, Card, Button, PageHead, Badge, Alert } from '../components/ui'
+import {
+  AppShell,
+  UserChip,
+  Card,
+  Button,
+  PageHead,
+  Badge,
+  Alert,
+  Progress,
+} from '../components/ui'
 import { useProfile } from '../auth/ProfileContext'
+import { meuProgressoNaMeta } from '../api/metaSemanalApi'
+import { barraDaMeta } from '../utils/metaSemanal'
 import { podeVerPainelDaTurma } from '../auth/papeisDoPainel'
 
 const ROLE_LABEL = {
@@ -22,10 +34,33 @@ const ROLE_LABEL = {
   school_admin: 'Coordenação da escola',
 }
 
+/**
+ * Meta semanal do próprio aluno (#53). Só para conta de aluno, e só quando o
+ * backend diz que a meta está ligada. Falha de rede some em silêncio: a meta
+ * nunca atrapalha o caminho até o jogo.
+ */
+function useMetaDoAluno(ehAluno) {
+  const [barra, setBarra] = useState(null)
+  useEffect(() => {
+    if (!ehAluno) return undefined
+    let vivo = true
+    meuProgressoNaMeta()
+      .then(p => {
+        if (vivo) setBarra(barraDaMeta(p))
+      })
+      .catch(() => {})
+    return () => {
+      vivo = false
+    }
+  }, [ehAluno])
+  return barra
+}
+
 export default function Dashboard() {
   // Perfil e sessão vêm do ProfileProvider; o PrivateRoute já garantiu ambos.
   const { profile, displayName, isTeacher, isPendingTeacher, signOut } = useProfile()
   const navigate = useNavigate()
+  const meta = useMetaDoAluno(profile?.role === 'student')
 
   const firstName = (displayName || 'Amigo').split(' ')[0]
 
@@ -88,6 +123,27 @@ export default function Dashboard() {
           Começar
         </Button>
       </Card>
+
+      {meta && (
+        <Card className="a2l-anim-in a2l-delay-2" style={{ marginBottom: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+            <span className="a2l-icon-chip a2l-icon-chip--brand" aria-hidden="true">
+              <LuTarget size={20} />
+            </span>
+            <h2 style={{ fontSize: 'var(--a2l-text-lg)', flex: 1 }}>Meta da semana</h2>
+            <span style={{ fontWeight: 700 }} aria-hidden="true">
+              {meta.rotulo}
+            </span>
+          </div>
+          <Progress
+            value={meta.valor}
+            max={meta.max}
+            solid
+            ariaLabel="Meta da semana"
+            valueText={meta.textoParaLeitor}
+          />
+        </Card>
+      )}
 
       {isPendingTeacher && (
         <Alert tone="info" className="a2l-anim-in a2l-delay-2">

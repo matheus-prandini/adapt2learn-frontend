@@ -1,4 +1,5 @@
 import { apiJson } from './httpClient'
+import { normalizarProgresso } from '../utils/metaSemanal'
 
 /**
  * Turmas e painel da turma (adapt2learn#150, roadmap R7).
@@ -55,6 +56,11 @@ export function normalizarPainel(bruto) {
       .map(habilidade)
       .filter(h => h.skill),
     leituraCortada: p.leitura_cortada === true,
+    // Meta semanal da escola (#151): null quando desligada.
+    metaSemanalMinutos:
+      Number.isInteger(p.meta_semanal_minutos) && p.meta_semanal_minutos > 0
+        ? p.meta_semanal_minutos
+        : null,
     alunos: lista(p.alunos)
       .filter(a => a && typeof a.aluno_id === 'string')
       .map(a => ({
@@ -69,6 +75,7 @@ export function normalizarPainel(bruto) {
         travadoEm: lista(a.travado_em)
           .map(t => ({ skill: texto(t?.skill), errosSeguidos: inteiro(t?.erros_seguidos) }))
           .filter(t => t.skill),
+        meta: normalizarProgresso(a.meta_semanal),
       })),
   }
 }

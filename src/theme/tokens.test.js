@@ -312,3 +312,31 @@ describe('contraste: indicador de foco (--a2l-focus-ring)', () => {
     expect(corpoDaRegra(seletor)).toMatch(regra)
   })
 })
+
+/**
+ * Barra da meta semanal (#53): o preenchido tem de se distinguir do trilho e
+ * do cartão em volta. WCAG 1.4.11, 3:1, nos dois modos. O degradê de
+ * `.a2l-progress__bar` (brand-500 → mint-500) não passa no claro (mint-500
+ * sobre o trilho dá 2,19), por isso a meta usa a variante de cor só.
+ */
+describe('contraste: barra da meta semanal (.a2l-progress__bar--solid)', () => {
+  test('usa brand-600', () => {
+    expect(corpoDaRegra('.a2l-progress__bar--solid')).toMatch(
+      /background:\s*var\(--a2l-brand-600\)/
+    )
+  })
+
+  test.each([
+    ['claro', () => CSS_CLARO],
+    ['escuro', () => CSS_ESCURO],
+  ])('modo %s: ≥ 3:1 sobre o trilho (line-soft), surface e surface-2', (_modo, css) => {
+    const barra = css()['brand-600']
+    for (const fundo of ['line-soft', 'surface', 'surface-2']) {
+      expect(contraste(barra, css()[fundo])).toBeGreaterThanOrEqual(AA_NAO_TEXTO)
+    }
+  })
+
+  test('o trilho continua sendo line-soft', () => {
+    expect(corpoDaRegra('.a2l-progress')).toMatch(/background:\s*var\(--a2l-line-soft\)/)
+  })
+})
