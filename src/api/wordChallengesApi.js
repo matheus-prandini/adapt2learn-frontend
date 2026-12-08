@@ -1,3 +1,4 @@
+import { esperar } from '../utils/polling'
 import { apiFetch, parseJsonOrThrow } from './httpClient'
 import { normalizeWordChallengeList } from './wordChallengeNormalize'
 
@@ -45,19 +46,25 @@ export async function createWordChallenges(body) {
 
 /**
  * @param {import('../types/wordChallenges').ListWordChallengesParams} params
- * @param {{ intervalMs?: number, timeoutMs?: number, minCount?: number }} [opts]
+ * Com `opts.signal` abortado, o laço para na hora (inclusive no meio da
+ * espera) e devolve a última lista lida. Quem chama confere `signal.aborted`
+ * antes de usar o resultado: depois do abort ele é de um contexto que já saiu.
+ *
+ * @param {{ intervalMs?: number, timeoutMs?: number, minCount?: number, signal?: AbortSignal }} [opts]
  */
 export async function pollWordChallengesList(params, opts = {}) {
   const intervalMs = opts.intervalMs ?? 4000
   const timeoutMs = opts.timeoutMs ?? 150000
   const minCount = opts.minCount ?? 0
+  const signal = opts.signal
   const started = Date.now()
   let last = []
 
   while (Date.now() - started < timeoutMs) {
+    if (signal?.aborted) return last
     last = await listWordChallenges(params)
     if (last.length >= minCount && last.length > 0) return last
-    await new Promise(r => setTimeout(r, intervalMs))
+    if (!(await esperar(intervalMs, signal))) return last
   }
 
   return last

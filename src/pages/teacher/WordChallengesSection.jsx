@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { LuWand, LuPencilLine, LuRefreshCw, LuImageOff, LuInbox, LuPlus } from 'react-icons/lu'
 import {
   listWordChallenges,
@@ -42,11 +42,26 @@ export default function WordChallengesSection({ schoolId, discipline, subarea, o
     [filtersReady, schoolId, discipline, subarea]
   )
 
+  // Contexto (escola, disciplina, subárea) que a tela mostra agora. Resposta
+  // que chega de um contexto anterior é descartada.
+  const paramsAtuais = useRef(listParams)
+
+  // Geração em andamento: abortada quando o contexto muda ou a aba sai.
+  const geracao = useRef(null)
+  useEffect(() => {
+    paramsAtuais.current = listParams
+    return () => {
+      geracao.current?.abort()
+      geracao.current = null
+    }
+  }, [listParams])
+
   const loadList = useCallback(async () => {
     if (!listParams) return
     setLoadingList(true)
     try {
       const data = await listWordChallenges(listParams)
+      if (paramsAtuais.current !== listParams) return
       setChallenges(sortWordChallengesByDateDesc(data))
     } catch (err) {
       console.error(err)
@@ -67,6 +82,10 @@ export default function WordChallengesSection({ schoolId, discipline, subarea, o
       setStatus('Selecione disciplina e subárea.')
       return
     }
+
+    geracao.current?.abort()
+    const ctl = new AbortController()
+    geracao.current = ctl
 
     setCreating(true)
     setStatus('Agendando geração dos desafios…')
@@ -97,13 +116,17 @@ export default function WordChallengesSection({ schoolId, discipline, subarea, o
       }
 
       await createWordChallenges(body)
+      if (ctl.signal.aborted) return
       setStatus('Gerando desafios… isso pode levar até 2 minutos.')
 
       const updated = await pollWordChallengesList(listParams, {
         minCount: beforeCount + 1,
         intervalMs: 4000,
         timeoutMs: 150000,
+        signal: ctl.signal,
       })
+      // O professor trocou de contexto ou de aba: esta lista é do anterior.
+      if (ctl.signal.aborted) return
 
       setChallenges(sortWordChallengesByDateDesc(updated))
       onContentChanged?.()
@@ -117,10 +140,14 @@ export default function WordChallengesSection({ schoolId, discipline, subarea, o
         setStatus('Geração em andamento. Atualize a lista em alguns instantes.')
       }
     } catch (err) {
+      if (ctl.signal.aborted) return
       console.error(err)
       setStatus(err.message || 'Erro ao criar desafios.')
     } finally {
+      if (geracao.current === ctl) geracao.current = null
       setCreating(false)
+      // Abortada por troca de contexto: a mensagem "Gerando…" não vale mais.
+      if (ctl.signal.aborted) setStatus('')
     }
   }
 

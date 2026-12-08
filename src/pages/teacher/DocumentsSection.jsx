@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { LuUpload, LuFileText, LuSparkles, LuTrash2, LuInbox, LuRefreshCw } from 'react-icons/lu'
 import { toast } from 'react-toastify'
 import { apiFetch, parseJsonOrThrow } from '../../api/httpClient'
+import { pollAte } from '../../utils/polling'
 import {
   Card,
   Button,
@@ -14,6 +15,24 @@ import {
 } from '../../components/ui'
 
 const allowedExtensions = ['.txt', '.pdf']
+
+// A geração de exemplos roda em segundo plano no backend (LLM) e leva mais
+// que alguns segundos: a lista é consultada até aparecer exemplo novo.
+const EXEMPLOS_INTERVALO_MS = 5000
+const EXEMPLOS_PRAZO_MS = 3 * 60 * 1000
+
+async function buscarExemplos(docId) {
+  const res = await apiFetch(`/documents/${docId}/examples?phase=session`)
+  const data = await parseJsonOrThrow(res, 'Não foi possível carregar exemplos.')
+  return data.map(item => ({
+    question_id: item.id,
+    messages: [
+      { role: 'system', content: '' },
+      { role: 'user', content: item.question },
+      { role: 'assistant', content: JSON.stringify(item) },
+    ],
+  }))
+}
 
 function isAllowedDocumentFile(f) {
   if (!f?.name) return false
@@ -33,6 +52,18 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
   const [deleting, setDeleting] = useState(false)
   const [pendingDeleteDoc, setPendingDeleteDoc] = useState(null) // documento aguardando confirmação
   const [deletingDoc, setDeletingDoc] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [gerandoEx, setGerandoEx] = useState(false)
+  const [avisoEx, setAvisoEx] = useState('')
+
+  // Trava de envio duplo: o ref barra o segundo clique antes do re-render.
+  const enviandoRef = useRef(false)
+  // Só a resposta do último documento clicado entra na tela.
+  const ultimaCargaEx = useRef(0)
+  // Geração de exemplos em andamento: { ctl, docId }.
+  const geracaoEx = useRef(null)
+
+  useEffect(() => () => geracaoEx.current?.ctl.abort(), [])
 
   const loadDocs = async () => {
     const res = await apiFetch('/documents')
@@ -72,6 +103,9 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
       setStatus('Use apenas arquivo .txt ou .pdf.')
       return
     }
+    if (enviandoRef.current) return
+    enviandoRef.current = true
+    setEnviando(true)
     setStatus('Enviando...')
     try {
       const form = new FormData()
@@ -88,30 +122,34 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
     } catch (err) {
       console.error(err)
       setStatus(err.message || 'Erro ao enviar')
+    } finally {
+      enviandoRef.current = false
+      setEnviando(false)
     }
   }
 
   const loadExamples = async doc => {
+    const carga = ++ultimaCargaEx.current
+    // Trocar de documento encerra a espera pela geração do anterior.
+    if (geracaoEx.current && geracaoEx.current.docId !== doc.id) {
+      geracaoEx.current.ctl.abort()
+      geracaoEx.current = null
+      setGerandoEx(false)
+      setAvisoEx('')
+    }
     setSelectedDoc(doc)
     setExamples([])
     setLoadingEx(true)
     try {
-      const res = await apiFetch(`/documents/${doc.id}/examples?phase=session`)
-      const data = await parseJsonOrThrow(res, 'Não foi possível carregar exemplos.')
-      const formatted = data.map(item => ({
-        question_id: item.id,
-        messages: [
-          { role: 'system', content: '' },
-          { role: 'user', content: item.question },
-          { role: 'assistant', content: JSON.stringify(item) },
-        ],
-      }))
-      setExamples(formatted)
+      const lista = await buscarExemplos(doc.id)
+      if (carga !== ultimaCargaEx.current) return
+      setExamples(lista)
     } catch (err) {
+      if (carga !== ultimaCargaEx.current) return
       console.error(err)
       setStatus(err.message)
     } finally {
-      setLoadingEx(false)
+      if (carga === ultimaCargaEx.current) setLoadingEx(false)
     }
   }
 
@@ -168,27 +206,51 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
   }
 
   const generateExamples = async () => {
-    if (!selectedDoc) return
-    setLoadingEx(true)
-    setStatus('Agendando geração de exemplos...')
+    if (!selectedDoc || geracaoEx.current) return
+    const doc = selectedDoc
+    const antes = examples.length
+    const ctl = new AbortController()
+    geracaoEx.current = { ctl, docId: doc.id }
+    setGerandoEx(true)
+    setAvisoEx('Agendando geração de exemplos…')
     try {
       const res = await apiFetch('/examples', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          discipline: selectedDoc.discipline,
-          subarea: selectedDoc.subarea,
-          filename: selectedDoc.filename,
+          discipline: doc.discipline,
+          subarea: doc.subarea,
+          filename: doc.filename,
         }),
       })
-      const json = await parseJsonOrThrow(res, 'Erro ao agendar exemplos.')
-      setStatus(json.status || 'Processamento iniciado')
-      setTimeout(() => loadExamples(selectedDoc), 3000)
+      await parseJsonOrThrow(res, 'Erro ao agendar exemplos.')
+      if (ctl.signal.aborted) return
+      setAvisoEx('Gerando exemplos… a lista atualiza sozinha quando ficarem prontos.')
+
+      const r = await pollAte({
+        tentar: () => buscarExemplos(doc.id),
+        pronto: lista => lista.length > antes,
+        intervaloMs: EXEMPLOS_INTERVALO_MS,
+        prazoMs: EXEMPLOS_PRAZO_MS,
+        signal: ctl.signal,
+        aoFalhar: err => setAvisoEx(err.message || 'Erro ao consultar exemplos.'),
+      })
+      if (r.fim === 'cancelado') return
+      if (r.ultimo) setExamples(r.ultimo)
+      setAvisoEx(
+        r.fim === 'pronto'
+          ? ''
+          : 'A geração ainda não terminou. Abra o documento de novo em alguns minutos.'
+      )
     } catch (err) {
+      if (ctl.signal.aborted) return
       console.error(err)
-      setStatus(err.message || 'Erro ao agendar exemplos')
+      setAvisoEx(err.message || 'Erro ao agendar exemplos')
     } finally {
-      setLoadingEx(false)
+      if (geracaoEx.current?.ctl === ctl) {
+        geracaoEx.current = null
+        setGerandoEx(false)
+      }
     }
   }
 
@@ -239,10 +301,10 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
           <Button
             type="submit"
             icon={<LuUpload size={17} />}
-            disabled={!file || !contextReady}
+            disabled={!file || !contextReady || enviando}
             style={{ marginTop: 16 }}
           >
-            Enviar documento
+            {enviando ? 'Enviando…' : 'Enviar documento'}
           </Button>
 
           {!!status && (
@@ -343,13 +405,19 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
             <Button
               variant="soft"
               size="sm"
-              icon={loadingEx ? <LuRefreshCw size={14} /> : <LuSparkles size={14} />}
+              icon={loadingEx || gerandoEx ? <LuRefreshCw size={14} /> : <LuSparkles size={14} />}
               onClick={generateExamples}
-              disabled={loadingEx}
+              disabled={loadingEx || gerandoEx}
             >
-              Gerar mais exemplos
+              {gerandoEx ? 'Gerando…' : 'Gerar mais exemplos'}
             </Button>
           </div>
+
+          {!!avisoEx && (
+            <p className="a2l-hint" role="status" style={{ marginBottom: 12 }}>
+              {avisoEx}
+            </p>
+          )}
 
           {loadingEx ? (
             <Loader label="Carregando exemplos…" />

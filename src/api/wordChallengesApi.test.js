@@ -205,4 +205,35 @@ describe('pollWordChallengesList — terminação', () => {
     ).rejects.toMatchObject({ status: 500 })
     expect(apiFetchFalso).toHaveBeenCalledTimes(1)
   })
+
+  // A tela saiu (troca de aba ou de disciplina/subárea): o laço não pode seguir
+  // consultando por 150 s.
+  it('abort no meio da espera para na hora, sem nova consulta', async () => {
+    vi.useFakeTimers()
+    apiFetchFalso.mockImplementation(() => Promise.resolve(resposta([])))
+    const ctl = new AbortController()
+
+    const p = pollWordChallengesList(FILTROS, {
+      intervalMs: 4000,
+      timeoutMs: 150_000,
+      signal: ctl.signal,
+    })
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(apiFetchFalso).toHaveBeenCalledTimes(2)
+
+    ctl.abort()
+    await expect(p).resolves.toEqual([])
+    await vi.advanceTimersByTimeAsync(150_000)
+    expect(apiFetchFalso).toHaveBeenCalledTimes(2)
+  })
+
+  it('sinal já abortado não consulta nada', async () => {
+    const ctl = new AbortController()
+    ctl.abort()
+
+    await expect(
+      pollWordChallengesList(FILTROS, { intervalMs: 1000, timeoutMs: 60_000, signal: ctl.signal })
+    ).resolves.toEqual([])
+    expect(apiFetchFalso).not.toHaveBeenCalled()
+  })
 })
