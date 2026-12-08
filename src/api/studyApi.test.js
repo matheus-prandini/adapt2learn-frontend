@@ -4,9 +4,11 @@ import {
   activateWave,
   allocateStudy,
   deactivateWave,
+  dominiosDaCapacidade,
   getAudit,
   getBankHealth,
   getParticipants,
+  getSessionCapacity,
   getWordBank,
   precomputeWeights,
   setProbe,
@@ -178,5 +180,50 @@ describe('rotas e corpos', () => {
     expect(path).toBe('/study/word-bank/desafio%20com%20espa%C3%A7o/probe')
     expect(options.method).toBe('PUT')
     expect(JSON.parse(options.body)).toEqual({ probe: true })
+  })
+})
+
+// Sem platform_admin, /study/config fecha (backend #189) e a lista de domínios
+// para conferir o banco sai de /study/session-capacity, que segue aberta.
+describe('domínios pela capacidade da sessão', () => {
+  it('getSessionCapacity manda escola, disciplina e subárea', async () => {
+    apiFetchFalso.mockResolvedValue(resposta({ fits: true, domains: [] }))
+    await getSessionCapacity({
+      school_id: 'Escola Sintética',
+      discipline: 'Português',
+      subarea: 'Leitura',
+    })
+    const [caminho] = chamada()
+    expect(caminho.startsWith('/study/session-capacity?')).toBe(true)
+    const qs = new URLSearchParams(caminho.split('?')[1])
+    expect(Object.fromEntries(qs)).toEqual({
+      school_id: 'Escola Sintética',
+      discipline: 'Português',
+      subarea: 'Leitura',
+    })
+  })
+
+  it('403 continua sendo ApiError com status (a aba decide o que mostrar)', async () => {
+    apiFetchFalso.mockResolvedValue(resposta({ detail: 'Acesso negado' }, 403))
+    await expect(
+      getSessionCapacity({ school_id: 'x', discipline: 'y', subarea: 'z' })
+    ).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('dominiosDaCapacidade tira os nomes, sem repetir e na ordem', () => {
+    expect(
+      dominiosDaCapacidade({
+        fits: true,
+        domains: [{ domain: 'leitura' }, { domain: 'numeracia' }, { domain: 'leitura' }],
+      })
+    ).toEqual(['leitura', 'numeracia'])
+  })
+
+  it('resposta sem domains, vazia ou com item sem nome dá lista limpa', () => {
+    expect(dominiosDaCapacidade(null)).toEqual([])
+    expect(dominiosDaCapacidade({})).toEqual([])
+    expect(dominiosDaCapacidade({ domains: [{}, { domain: '' }, { domain: 'leitura' }] })).toEqual([
+      'leitura',
+    ])
   })
 })

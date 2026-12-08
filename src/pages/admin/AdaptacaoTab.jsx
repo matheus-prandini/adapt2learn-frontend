@@ -21,7 +21,7 @@ import {
 } from '../../api/studyApi'
 import { SCHOOLS } from '../../constants/schools'
 import { Alert, Badge, Button, Card, EmptyState, Loader, Stat } from '../../components/ui'
-import { estadoDoPlanoDeControle } from './acessoAoEstudo'
+import { estadoDeAcesso } from '../../utils/acessoRestrito'
 import ActivationDialog from './ActivationDialog'
 import AdicionarParticipante from './AdicionarParticipante'
 import AlocacaoCard from './AlocacaoCard'
@@ -111,9 +111,9 @@ export default function AdaptacaoTab() {
       const [roster, auditoria] = await Promise.all([getParticipants(), getAudit(100)])
       setDados(roster)
       setTrilha(auditoria?.items || [])
-      setAcesso(estadoDoPlanoDeControle())
+      setAcesso(estadoDeAcesso())
     } catch (err) {
-      const estado = estadoDoPlanoDeControle({ erro: err })
+      const estado = estadoDeAcesso({ erro: err }, 'Falha ao carregar o plano de controle.')
       setAcesso(estado)
       if (estado.tipo === 'erro') toast.error(estado.mensagem)
     } finally {
@@ -227,9 +227,10 @@ export default function AdaptacaoTab() {
           <Alert tone="info">
             O plano de controle do estudo (participantes, ondas, alocação, configuração e
             pré-cálculo) é operado só por quem administra a plataforma. Você ainda pode conferir o
-            banco de palavras abaixo.
+            banco de itens e o banco de palavras abaixo.
           </Alert>
         </Card>
+        <PrepararSessaoCard schools={SCHOOLS} podeCalcular={false} />
         <BancoDePalavrasCard schools={SCHOOLS} podeAlterar={false} />
       </div>
     )

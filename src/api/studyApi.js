@@ -136,6 +136,31 @@ export function precomputeWeights(corpo) {
   })
 }
 
+/**
+ * Capacidade da sessão por domínio. Segue aberta a professor quando
+ * `/study/config` fecha (backend #189): é dela que sai a lista de domínios
+ * para conferir o banco sem a marca platform_admin.
+ * @param {import('../types/contrato').QueryDe<'/api/study/session-capacity'>} query
+ */
+export function getSessionCapacity({ school_id, discipline, subarea }) {
+  const qs = new URLSearchParams({ school_id, discipline, subarea })
+  return studyJson(`/study/session-capacity?${qs}`)
+}
+
+/**
+ * Os nomes de domínio de uma resposta de `/study/session-capacity`, sem
+ * repetição e na ordem em que vieram. Resposta sem `domains` dá lista vazia.
+ * @param {{ domains?: Array<{ domain?: string }> } | null | undefined} capacidade
+ * @returns {string[]}
+ */
+export function dominiosDaCapacidade(capacidade) {
+  const nomes = []
+  for (const d of capacidade?.domains || []) {
+    if (typeof d?.domain === 'string' && d.domain && !nomes.includes(d.domain)) nomes.push(d.domain)
+  }
+  return nomes
+}
+
 /** Relatório de curadoria do banco: itens por banda e rejeitados com motivo. */
 /** @param {import('../types/contrato').QueryDe<'/api/study/bank-health'>} query */
 export function getBankHealth({ domain, school_id, discipline, subarea }) {
