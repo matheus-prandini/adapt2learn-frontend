@@ -6,6 +6,7 @@ import {
   getGameId,
   hasSubareaRestriction,
   normalizeContentKey,
+  preferirGrafia,
 } from './contentOptions'
 
 const docs = [
@@ -34,18 +35,37 @@ describe('restrição de subárea por escola (allowlist vazia)', () => {
   // A comparação por chave normalizada é o que fará a allowlist voltar a
   // casar com o school_id quando alguma escola for travada de novo.
   //
-  // ATENÇÃO ao que ela normaliza de fato: caixa e espaço nas pontas, e a FORMA
-  // do acento (NFC junta "e" + acento combinante num único ponto de código).
-  // Ela NÃO remove acento — "matematica" e "matemática" seguem sendo chaves
-  // diferentes. Ver o teste "acento não é removido" em buildContentCatalog.
+  // O que ela normaliza: caixa, espaço nas pontas e acento (desde a #9).
+  // "matematica" e "matemática" são a mesma chave. O backend compara do mesmo
+  // jeito; mudar um lado sem o outro esconde questões do aluno.
   test('normalizeContentKey ignora caixa e espaço nas pontas', () => {
     expect(normalizeContentKey('  Messias Pedreiro ')).toBe('messias pedreiro')
     expect(normalizeContentKey('Geometria Plana')).toBe('geometria plana')
     expect(normalizeContentKey(undefined)).toBe('')
   })
 
-  test('acento composto e pré-composto casam (é o que o NFC resolve)', () => {
+  test('acento composto e pré-composto casam', () => {
     expect(normalizeContentKey('Matema\u0301tica')).toBe(normalizeContentKey('Matemática'))
+  })
+
+  test('acento e cedilha não fazem chave nova (#9)', () => {
+    expect(normalizeContentKey('Matemática')).toBe('matematica')
+    expect(normalizeContentKey('Matematica')).toBe('matematica')
+    expect(normalizeContentKey('CIÊNCIAS')).toBe('ciencias')
+    expect(normalizeContentKey('Português')).toBe(normalizeContentKey('Portugues'))
+    expect(normalizeContentKey('Função Afim')).toBe('funcao afim')
+    expect(normalizeContentKey('Álgebra')).toBe('algebra')
+  })
+
+  test('espaço repetido no meio não faz chave nova', () => {
+    expect(normalizeContentKey('Geometria  Plana')).toBe('geometria plana')
+  })
+
+  test('letras diferentes continuam diferentes', () => {
+    expect(normalizeContentKey('Geometria Plana')).not.toBe(
+      normalizeContentKey('Geometria Espacial')
+    )
+    expect(normalizeContentKey('Física')).not.toBe(normalizeContentKey('Química'))
   })
 })
 
@@ -70,30 +90,57 @@ describe('buildContentCatalog', () => {
     expect(catalogo.getSubareas('Matemática')).toEqual(['Geometria Plana'])
   })
 
-  // LACUNA CONHECIDA, fixada aqui de propósito para não mudar sozinha.
-  //
-  // normalizeContentKey faz NFC, que unifica a FORMA do acento, mas não o
-  // REMOVE. Consequência prática: se o professor cadastrar o documento como
-  // "Matematica" e o banco de palavras trouxer "Matemática", o aluno vê DUAS
-  // disciplinas no mesmo select, cada uma com metade das subáreas.
-  //
-  // Não foi "consertado" junto com este teste porque mudar a chave muda o que
-  // o aluno vê e o que a allowlist por escola casaria — é decisão de produto,
-  // não de teste. Para fechar a lacuna: NFD + remover \p{Diacritic} em
-  // normalizeContentKey, e então este teste passa a esperar uma disciplina só.
-  it('acento não é removido — mesma palavra sem acento vira outra disciplina', () => {
+  // Era a lacuna da #9: "Matematica" num lado e "Matemática" no outro viravam
+  // duas disciplinas no select do aluno, cada uma com metade das subáreas.
+  // Agora é uma só, e mostrada com acento.
+  it('mesma palavra com e sem acento é uma disciplina só, com as subáreas das duas', () => {
     const catalogo = buildContentCatalog(
       [{ discipline: 'Matemática', subarea: 'Geometria' }],
       [{ discipline: 'Matematica', subarea: 'Álgebra' }]
     )
-    expect(catalogo.disciplines).toEqual(['Matematica', 'Matemática'])
-    expect(catalogo.getSubareas('Matemática')).toEqual(['Geometria'])
-    expect(catalogo.getSubareas('Matematica')).toEqual(['Álgebra'])
+    expect(catalogo.disciplines).toEqual(['Matemática'])
+    expect(catalogo.getSubareas('Matemática')).toEqual(['Álgebra', 'Geometria'])
+    expect(catalogo.getSubareas('Matematica')).toEqual(['Álgebra', 'Geometria'])
   })
 
-  it('mantém a grafia da primeira ocorrência, não a última', () => {
+  it('a grafia com acento vence, venha antes ou depois', () => {
+    const semAntes = buildContentCatalog(
+      [{ discipline: 'Portugues', subarea: 'Funcao' }],
+      [{ discipline: 'Português', subarea: 'Função' }]
+    )
+    expect(semAntes.disciplines).toEqual(['Português'])
+    expect(semAntes.getSubareas('Português')).toEqual(['Função'])
+
+    const comAntes = buildContentCatalog(
+      [{ discipline: 'Português', subarea: 'Função' }],
+      [{ discipline: 'Portugues', subarea: 'Funcao' }]
+    )
+    expect(comAntes.disciplines).toEqual(['Português'])
+    expect(comAntes.getSubareas('Portugues')).toEqual(['Função'])
+  })
+
+  // Mudou de propósito com a #9: entre "Matemática" e "MATEMÁTICA" fica a de
+  // caixa de título, venha antes ou depois. É a que o backend (adapt2learn#163)
+  // acha a partir das outras grafias.
+  it('prefere a caixa de título à toda maiúscula, venha antes ou depois', () => {
     expect(buildContentCatalog(docs, palavras).disciplines).toContain('Matemática')
-    expect(buildContentCatalog(palavras, docs).disciplines).toContain('MATEMÁTICA')
+    expect(buildContentCatalog(palavras, docs).disciplines).toContain('Matemática')
+    expect(buildContentCatalog(palavras, docs).getSubareas('Matemática')).toEqual([
+      'Geometria Plana',
+    ])
+  })
+
+  it('no empate de qualidade, mantém a grafia da primeira ocorrência', () => {
+    const a = buildContentCatalog([{ discipline: 'Geometria Plana', subarea: 'X' }], [])
+    const b = buildContentCatalog(
+      [
+        { discipline: 'Geometria plana', subarea: 'X' },
+        { discipline: 'Geometria Plana', subarea: 'X' },
+      ],
+      []
+    )
+    expect(a.disciplines).toEqual(['Geometria Plana'])
+    expect(b.disciplines).toEqual(['Geometria plana'])
   })
 
   it('ordena em pt-BR — acento não joga o item para o fim da lista', () => {
@@ -157,5 +204,29 @@ describe('getGameId', () => {
     expect(getGameId({})).toBe('')
     expect(getGameId(null)).toBe('')
     expect(getGameId(undefined)).toBe('')
+  })
+})
+
+describe('preferirGrafia', () => {
+  it('acento vale mais que caixa', () => {
+    expect(preferirGrafia('Matematica', 'Matemática')).toBe('Matemática')
+    expect(preferirGrafia('Matemática', 'Matematica')).toBe('Matemática')
+    expect(preferirGrafia('Matematica', 'MATEMÁTICA')).toBe('MATEMÁTICA')
+  })
+
+  it('com o mesmo acento, a caixa de título vence a toda maiúscula ou toda minúscula', () => {
+    expect(preferirGrafia('MATEMÁTICA', 'Matemática')).toBe('Matemática')
+    expect(preferirGrafia('matemática', 'Matemática')).toBe('Matemática')
+    expect(preferirGrafia('Matemática', 'MATEMÁTICA')).toBe('Matemática')
+    expect(preferirGrafia('ARTES', 'Artes')).toBe('Artes')
+  })
+
+  it('empate mantém a atual', () => {
+    expect(preferirGrafia('Geometria plana', 'Geometria Plana')).toBe('Geometria plana')
+    expect(preferirGrafia('Artes', 'Artes')).toBe('Artes')
+  })
+
+  it('cedilha conta como acento', () => {
+    expect(preferirGrafia('Funcao', 'Função')).toBe('Função')
   })
 })

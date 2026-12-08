@@ -388,13 +388,13 @@ proteção: `pages/admin/AdaptacaoTab.jsx` (618 linhas),
   vale onde `src/api/` o cita, mas não é conferido contra o backend.
 - **`formatPedagogicalForDisplay`** em `wordChallengeNormalize.js` está
   `@deprecated`; use `parsePedagogicalMeta`.
-- **`normalizeContentKey` não remove acento.** Ela faz NFC (unifica a _forma_
-  do acento) e caixa — não transliteração. Logo "Matematica" no documento do
-  professor e "Matemática" no banco de palavras produzem **duas disciplinas**
-  no select do aluno, cada uma com metade das subáreas. Está fixado por teste
-  (`contentOptions.test.js`, "acento não é removido") para não mudar sozinho.
-  Fechar a lacuna é NFD + remover `\p{Diacritic}` — mas isso muda o que o
-  aluno vê e o que a allowlist por escola casaria, então é decisão de produto.
+- **`normalizeContentKey` ignora acento desde a #9** (NFD + remove
+  `\p{Diacritic}`, mais caixa e espaço). "Matematica" e "Matemática" são uma
+  disciplina só no select do aluno, mostrada com acento e, no empate, em
+  caixa de título (`preferirGrafia`).
+  O backend compara as grafias do mesmo jeito (adapt2learn#163): **mudar a chave de um lado sem
+  o outro esconde questões do aluno**, porque o valor escolhido aqui é o que
+  o backend filtra.
 - **A allowlist de subáreas por escola está vazia hoje**
   (`SCHOOL_SUBAREA_ALLOWLIST` em `utils/contentOptions.js`): nenhuma escola
   está restrita. Era restrição temporária de estudo. Se um estudo precisar

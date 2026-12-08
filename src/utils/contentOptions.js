@@ -2,12 +2,50 @@
  * Catálogo de disciplinas/subáreas a partir de documentos e word-challenges.
  */
 
+const semAcento = v => v.normalize('NFD').replace(/\p{Diacritic}/gu, '')
+
 /**
+ * Chave de comparação de disciplina, subárea e escola: ignora caixa, acento,
+ * espaço nas pontas e espaço repetido ("Matematica", "MATEMÁTICA" e
+ * "Matemática" são a mesma disciplina). É só chave: a grafia mostrada ao
+ * aluno sai de `preferirGrafia`.
+ *
+ * O backend compara do mesmo jeito (adapt2learn#163) e busca as variantes
+ * do valor pedido: ele mesmo, sem acento, com iniciais maiúsculas e só com
+ * a primeira maiúscula.
  * @param {string} [value]
  */
 export function normalizeContentKey(value) {
   if (!value || typeof value !== 'string') return ''
-  return value.trim().normalize('NFC').toLocaleLowerCase('pt-BR')
+  return semAcento(value.trim().replace(/\s+/g, ' ')).normalize('NFC').toLocaleLowerCase('pt-BR')
+}
+
+/**
+ * Quanto uma grafia serve para mostrar e mandar ao backend: acento vale
+ * mais (o aluno lê "Matemática"), e caixa de título vale também, porque é a
+ * forma que o backend acha a partir de qualquer outra. Toda maiúscula ou
+ * toda minúscula não conta como caixa boa.
+ * @param {string} v
+ */
+function qualidadeDaGrafia(v) {
+  const temAcento = semAcento(v) !== v.normalize('NFD')
+  const temLetra = /\p{L}/u.test(v)
+  const caixaBoa =
+    temLetra &&
+    v !== v.toLocaleUpperCase('pt-BR') &&
+    v !== v.toLocaleLowerCase('pt-BR') &&
+    v.charAt(0) === v.charAt(0).toLocaleUpperCase('pt-BR')
+  return (temAcento ? 2 : 0) + (caixaBoa ? 1 : 0)
+}
+
+/**
+ * Entre duas grafias da mesma chave, qual mostrar: a de maior qualidade
+ * (acento primeiro, depois caixa de título); no empate, a que já estava.
+ * @param {string} atual
+ * @param {string} nova
+ */
+export function preferirGrafia(atual, nova) {
+  return qualidadeDaGrafia(nova) > qualidadeDaGrafia(atual) ? nova : atual
 }
 
 /**
@@ -15,7 +53,7 @@ export function normalizeContentKey(value) {
  * estiver listada aqui, os alunos só conseguem selecionar as subáreas
  * permitidas. Vazio = nenhuma escola restrita. Para travar de novo, adicione
  * a entrada (ex.: `'messias pedreiro': ['Geometria Plana']`).
- * Chaves e valores são comparados via normalizeContentKey (case/acentos ok).
+ * Chaves e valores são comparados via normalizeContentKey (caixa e acento não importam).
  */
 const SCHOOL_SUBAREA_ALLOWLIST = {}
 
@@ -54,6 +92,9 @@ export function buildContentCatalog(docs = [], wordChallengeItems = []) {
     const disciplineKey = normalizeContentKey(d)
     if (!byDisciplineKey.has(disciplineKey)) {
       byDisciplineKey.set(disciplineKey, { discipline: d, subareas: new Map() })
+    } else {
+      const atual = byDisciplineKey.get(disciplineKey)
+      atual.discipline = preferirGrafia(atual.discipline, d)
     }
 
     const s = subarea?.trim()
@@ -61,9 +102,7 @@ export function buildContentCatalog(docs = [], wordChallengeItems = []) {
 
     const entry = byDisciplineKey.get(disciplineKey)
     const subareaKey = normalizeContentKey(s)
-    if (!entry.subareas.has(subareaKey)) {
-      entry.subareas.set(subareaKey, s)
-    }
+    entry.subareas.set(subareaKey, preferirGrafia(entry.subareas.get(subareaKey) ?? s, s))
   }
 
   for (const doc of docs) ingest(doc.discipline, doc.subarea)
