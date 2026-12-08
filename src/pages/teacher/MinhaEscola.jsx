@@ -18,6 +18,8 @@ import {
   situacaoDoConvite,
 } from '../../utils/convites'
 import ProfessoresTab from '../admin/ProfessoresTab'
+import EquipeDaCoordenacao from './EquipeDaCoordenacao'
+import { coordenacaoVeEquipe } from '../../utils/equipeDaEscola'
 import SectionTitle from '../admin/SectionTitle'
 import {
   Alert,
@@ -48,9 +50,20 @@ export default function MinhaEscola() {
     <AppShell width="lg" back="/">
       <PageHead
         title="Minha escola"
-        subtitle="Aprove professores que se cadastraram e convide professores por e-mail."
+        subtitle="Veja a equipe, aprove professores que se cadastraram e convide professores por e-mail."
       />
-      <Card style={{ marginBottom: 20 }}>
+      {coordenacaoVeEquipe(profile) && (
+        <Card style={{ marginBottom: 20 }}>
+          <EquipeDaCoordenacao
+            irParaPendentes={() =>
+              document
+                .getElementById('professores-pendentes')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+          />
+        </Card>
+      )}
+      <Card id="professores-pendentes" style={{ marginBottom: 20 }}>
         <ProfessoresTab />
       </Card>
       <Card>
