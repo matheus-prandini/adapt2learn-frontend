@@ -62,8 +62,9 @@ está no ar muda. É por isso que esse tipo roda sem ninguém olhando.
 **Teste novo fixa o comportamento que existe**, não o que você acha que devia
 existir. Se o comportamento atual parecer errado, o teste fixa o errado, com
 comentário dizendo que é lacuna conhecida, a receita do conserto e por que não
-foi consertado — e abre issue com o rótulo `lacuna`. O conserto é decisão
-humana. O exemplo vivo disso aqui é a lacuna do acento em
+foi consertado — e abre issue com o rótulo `lacuna`. O conserto não entra no
+mesmo PR: a issue passa pela triagem (ADR 0005 do backend) e, se não bater
+gatilho da faixa 3, vai para a fila sem esperar o Matheus. O exemplo vivo disso aqui é a lacuna do acento em
 `normalizeContentKey`, fixada de propósito em `contentOptions.test.js`.
 
 ## Guarda-corpos

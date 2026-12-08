@@ -92,6 +92,15 @@ Matheus. Uma thread na nuvem tem só este repositório.
 | **Arquitetura**             | os dois                           | arquiteto de soluções — desenha a forma, não escreve código                                                                       |
 | **Pesquisa** _(antecipada)_ | `adapt2learn`, camada de pesquisa | critério de aceite é resultado de estudo, não CI verde                                                                            |
 
+**Issue nova entra com `triagem`, e bug não espera o Matheus.** A cada rodada
+de revisão de PRs (30 min), o QA revê as issues com `triagem` dos dois
+repositórios: plausível vira `pronto-para-implementar`; bug ou lacuna sem
+gatilho da faixa 3 da ADR 0005 do backend vai direto para a fila; o que bate
+gatilho vira `escala-matheus`; vaga fica em `triagem` com comentário. Ninguém
+libera a issue que abriu: a do QA é liberada pelo coordenador ou pelo Matheus.
+Achado de segurança deste repositório, que é público, continua indo como issue
+no backend. (#154 do backend e Matheus, 08/12/2026)
+
 **Leia [`docs/TIME_NO_PROJETO.md`](docs/TIME_NO_PROJETO.md) antes de entregar
 qualquer coisa** — é lá que estão os dois tipos de mudança (só-teste vira PR e o
 revisor mergeia; código vivo também, pelos portões da ADR 0005 do backend, e
