@@ -2,6 +2,7 @@
 // semente do backend (scripts/homologacao_sintetica.py); as senhas vêm do
 // ambiente (secrets do environment `homologacao`) e nunca são impressas.
 import { expect } from '@playwright/test'
+import { motivoDoLoginQueFalhou } from '../scripts/e2e/regras.mjs'
 
 const DOMINIO = 'homologacao.example.com'
 
@@ -35,7 +36,18 @@ export async function entrar(page, quem) {
   await page.locator('input[type="email"]').fill(conta.email)
   await page.locator('input[type="password"]').fill(conta.senha)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await expect(page.getByRole('heading', { name: /^Olá,/ })).toBeVisible()
+  // O que vier primeiro: o painel ou o alerta de erro da tela de login (front
+  // #110). Com o alerta, o teste falha com o texto dele no log, para não
+  // depender da captura .png. Só o papel e o texto do alerta saem: nunca o
+  // e-mail nem a senha (o log é público).
+  const painel = page.getByRole('heading', { name: /^Olá,/ })
+  const alerta = page.getByRole('alert')
+  await expect(painel.or(alerta).first()).toBeVisible()
+  if (await alerta.first().isVisible()) {
+    const texto = await alerta.first().innerText()
+    throw new Error(motivoDoLoginQueFalhou(quem, texto, conta))
+  }
+  await expect(painel).toBeVisible()
 }
 
 /** Escolhe a opção pelo texto, se existir; senão a primeira de verdade. */
