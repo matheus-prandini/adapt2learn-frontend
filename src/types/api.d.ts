@@ -802,6 +802,23 @@ export interface paths {
         patch: operations["alterar_escola_api_schools__school_id__patch"];
         trace?: never;
     };
+    "/api/schools/{school_id}/equipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A equipe de uma escola: professores, pendentes e coordenação (só platform_admin) */
+        get: operations["equipe_da_escola_api_schools__school_id__equipe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schools/{school_id}/invites": {
         parameters: {
             query?: never;
@@ -2542,6 +2559,33 @@ export interface components {
             total_logins: number;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * MembroDaEquipe
+         * @description Uma conta da equipe da escola, para o ``platform_admin`` (#316, passo 1).
+         *
+         *     ``papel`` é o ``role`` gravado (``teacher``, ``teacher_pending``,
+         *     ``school_admin`` ou ``admin``). ``estado`` é ``pendente`` para quem espera
+         *     aprovação e ``ativo`` para o resto. ``aprovado_em`` é o ``role_updated_at``
+         *     da última troca de papel: vem nulo para pendente e para conta aprovada
+         *     antes da #77, que não tem o campo.
+         */
+        MembroDaEquipe: {
+            /** Aprovado Em */
+            aprovado_em?: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "pendente" | "ativo";
+            /** Mail */
+            mail?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Papel */
+            papel: string;
+            /** Uid */
+            uid: string;
         };
         /** MessageItem */
         MessageItem: {
@@ -5417,6 +5461,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EscolaAlterada"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    equipe_da_escola_api_schools__school_id__equipe_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembroDaEquipe"][];
                 };
             };
             /** @description Validation Error */

@@ -1,8 +1,7 @@
-matheus-prandini/adapt2learn@f01acbf30b299d8d2d2e71d376b0e11b0dbeacfb
-contrato/openapi.json da main do backend em f01acbf. A mudança que este PR
-usa é a #310 (adapt2learn#303): DELETE /schools/{school_id}/invites/{email},
-que revoga convite ainda não usado. Aditivo para este lado; o diff também traz
-o que entrou na main do backend desde a cópia anterior.
+matheus-prandini/adapt2learn@4ce1ce4bd78cf5439e2d07c0426060cf9434abea
+contrato/openapi.json da main do backend em 4ce1ce4. A mudança que este PR
+usa é a #318 (adapt2learn#316, passo 1): GET /schools/{school_id}/equipe,
+só platform_admin. Aditivo para este lado.
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e
