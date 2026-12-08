@@ -1,13 +1,21 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import { storage } from '../firebase'
 import { apiJson, jsonBody } from '../api/httpClient'
+import { pollAte } from '../utils/polling'
 import { getDownloadURL, ref as storageRef } from 'firebase/storage'
 import axios from 'axios'
 import { useDropzone } from 'react-dropzone'
 import { toast } from 'react-toastify'
 import { LuPackage, LuUpload, LuPencil, LuCheck, LuX, LuImage } from 'react-icons/lu'
 import { AppShell, Card, Button, Badge, Loader, PageHead, ConfirmDialog } from '../components/ui'
+
+// Depois de um deploy, a tela espera a versão aparecer na lista e depois
+// ficar ativa. O workflow de deploy pode falhar: cada espera tem prazo.
+const DEPLOY_INTERVALO_MS = 5000
+const DEPLOY_PRAZO_MS = 10 * 60 * 1000
+const AVISO_PRAZO_DEPLOY =
+  'O deploy não terminou no tempo esperado. Confira o histórico ou tente de novo.'
 
 // Modal de confirmação para ativar versão
 export default function GameDetails() {
@@ -31,9 +39,7 @@ export default function GameDetails() {
   // Polling
   const [confirmingVersion, setConfirmingVersion] = useState(null)
   const [listPollVersion, setListPollVersion] = useState(null)
-  const listPollRef = useRef(null)
   const [gamePollVersion, setGamePollVersion] = useState(null)
-  const gamePollRef = useRef(null)
 
   // Dropzone para .zip
   const { getRootProps, getInputProps, isDragActive, acceptedFiles } = useDropzone({
@@ -45,20 +51,26 @@ export default function GameDetails() {
   const file = acceptedFiles[0] || null
 
   // Buscar meta do jogo
-  const fetchGame = useCallback(async () => {
-    try {
-      const list = await apiJson('/games', undefined, 'Erro ao carregar jogo')
-      const g = list.find(x => x.id === gameId)
-      if (!g) throw new Error('Jogo não encontrado.')
-      setGameInfo(g)
-      setEditName(g.name)
-      setEditHasOptions(g.has_options)
-      setEditHasWarmup(g.has_warmup)
-      return g
-    } catch (err) {
-      toast.error(err.message)
-    }
-  }, [gameId])
+  // silencioso: o erro sobe para quem chama em vez de virar toast (o polling
+  // avisa uma vez por sequência de falhas, não a cada tentativa).
+  const fetchGame = useCallback(
+    async ({ silencioso = false } = {}) => {
+      try {
+        const list = await apiJson('/games', undefined, 'Erro ao carregar jogo')
+        const g = list.find(x => x.id === gameId)
+        if (!g) throw new Error('Jogo não encontrado.')
+        setGameInfo(g)
+        setEditName(g.name)
+        setEditHasOptions(g.has_options)
+        setEditHasWarmup(g.has_warmup)
+        return g
+      } catch (err) {
+        if (silencioso) throw err
+        toast.error(err.message)
+      }
+    },
+    [gameId]
+  )
 
   // Buscar ícone
   useEffect(() => {
@@ -70,16 +82,20 @@ export default function GameDetails() {
   }, [gameInfo])
 
   // Buscar histórico de deploys
-  const fetchDeploys = useCallback(async () => {
-    try {
-      const data = await apiJson(`/games/${gameId}/deploys`, undefined, 'Erro ao buscar deploys')
-      setDeploys(data)
-      return data
-    } catch (err) {
-      toast.error(err.message)
-      return []
-    }
-  }, [gameId])
+  const fetchDeploys = useCallback(
+    async ({ silencioso = false } = {}) => {
+      try {
+        const data = await apiJson(`/games/${gameId}/deploys`, undefined, 'Erro ao buscar deploys')
+        setDeploys(data)
+        return data
+      } catch (err) {
+        if (silencioso) throw err
+        toast.error(err.message)
+        return []
+      }
+    },
+    [gameId]
+  )
 
   // Inicialização — o PrivateRoute já garantiu usuário autenticado.
   useEffect(() => {
@@ -87,35 +103,51 @@ export default function GameDetails() {
     fetchDeploys()
   }, [fetchGame, fetchDeploys])
 
-  // Poll: novo deploy adicionado
+  // Poll: novo deploy adicionado. Cancelado no cleanup (sair da tela ou novo
+  // deploy), com prazo, e com um aviso só por sequência de falhas.
   useEffect(() => {
     if (!listPollVersion) return
-    clearInterval(listPollRef.current)
-    listPollRef.current = setInterval(async () => {
-      const data = await fetchDeploys()
-      if (data.some(d => d.version === listPollVersion)) {
+    const ctl = new AbortController()
+    ;(async () => {
+      const r = await pollAte({
+        tentar: () => fetchDeploys({ silencioso: true }),
+        pronto: data => data.some(d => d.version === listPollVersion),
+        intervaloMs: DEPLOY_INTERVALO_MS,
+        prazoMs: DEPLOY_PRAZO_MS,
+        signal: ctl.signal,
+        aoFalhar: err => toast.error(err.message),
+      })
+      if (r.fim === 'cancelado') return
+      setListPollVersion(null)
+      if (r.fim === 'pronto') {
         toast.success(`Deploy ${listPollVersion} adicionado!`)
-        clearInterval(listPollRef.current)
-        setListPollVersion(null)
         setGamePollVersion(listPollVersion)
+      } else {
+        toast.warn(AVISO_PRAZO_DEPLOY)
       }
-    }, 5000)
-    return () => clearInterval(listPollRef.current)
+    })()
+    return () => ctl.abort()
   }, [listPollVersion, fetchDeploys])
 
-  // Poll: ativação
+  // Poll: ativação. Mesmas regras.
   useEffect(() => {
     if (!gamePollVersion) return
-    clearInterval(gamePollRef.current)
-    gamePollRef.current = setInterval(async () => {
-      const g = await fetchGame()
-      if (g?.active_version === gamePollVersion) {
-        toast.success(`Versão ${gamePollVersion} ativa!`)
-        clearInterval(gamePollRef.current)
-        setGamePollVersion(null)
-      }
-    }, 5000)
-    return () => clearInterval(gamePollRef.current)
+    const ctl = new AbortController()
+    ;(async () => {
+      const r = await pollAte({
+        tentar: () => fetchGame({ silencioso: true }),
+        pronto: g => g?.active_version === gamePollVersion,
+        intervaloMs: DEPLOY_INTERVALO_MS,
+        prazoMs: DEPLOY_PRAZO_MS,
+        signal: ctl.signal,
+        aoFalhar: err => toast.error(err.message),
+      })
+      if (r.fim === 'cancelado') return
+      setGamePollVersion(null)
+      if (r.fim === 'pronto') toast.success(`Versão ${gamePollVersion} ativa!`)
+      else toast.warn(AVISO_PRAZO_DEPLOY)
+    })()
+    return () => ctl.abort()
   }, [gamePollVersion, fetchGame])
 
   // Novo deploy
