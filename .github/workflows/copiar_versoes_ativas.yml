@@ -1,0 +1,106 @@
+name: Copiar versões ativas dos jogos
+
+# Front #84 (adapt2learn#184, passo 4): copia a versão ativa de cada jogo para
+# public/games/<id>/<versao>/ no bucket, numa execução só, em vez de rodar o
+# deploy_game.yml uma vez por jogo. A lógica e as regras estão em
+# scripts/copiar-versoes-ativas.mjs (teste em scripts/copiar-versoes-ativas.test.mjs).
+#
+# - O padrão é ENSAIO (`aplicar` desmarcado): lista o que copiaria, não escreve.
+# - Idempotente: versão com .publicada é pulada; rodar de novo não refaz nada.
+# - Nunca apaga nem sobrescreve: rsync sem -d, e o marcador sobe por último.
+# - A produção só roda escolhendo `producao` no disparo.
+# Só manual, e só o Matheus dispara.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: 'Onde copiar'
+        required: true
+        type: choice
+        default: homologacao
+        options:
+          - homologacao
+          - producao
+      aplicar:
+        description: 'Escrever no bucket (desmarcado = ensaio, só lista)'
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: copiar-versoes-ativas
+  cancel-in-progress: false
+
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+    env:
+      AMBIENTE: ${{ github.event.inputs.ambiente }}
+      APLICAR: ${{ github.event.inputs.aplicar }}
+      BUCKET_HOMOLOGACAO: ${{ vars.STAGING_STORAGE_BUCKET }}
+    steps:
+      - name: Conferir os inputs e escolher o bucket
+        shell: bash
+        run: |
+          case "$AMBIENTE" in
+            producao) bucket="adapt2learn-api.firebasestorage.app" ;;
+            homologacao)
+              bucket="$BUCKET_HOMOLOGACAO"
+              if [ -z "$bucket" ]; then
+                echo "::error::Falta a variable STAGING_STORAGE_BUCKET."; exit 1
+              fi
+              case "$bucket" in
+                *adapt2learn-api*) echo "::error::O bucket da homologação aponta para a PRODUÇÃO."; exit 1 ;;
+              esac ;;
+            *) echo "::error::ambiente inválido"; exit 1 ;;
+          esac
+          case "$APLICAR" in
+            true) modo="--aplicar"; echo "::warning::Modo APLICAR em $AMBIENTE: vai escrever no bucket." ;;
+            false) modo="" ;;
+            *) echo "::error::aplicar inválido"; exit 1 ;;
+          esac
+          echo "BUCKET=$bucket" >> "$GITHUB_ENV"
+          echo "MODO=$modo" >> "$GITHUB_ENV"
+
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      # Produção: a mesma autenticação do deploy_game.yml.
+      - name: Authenticate to GCP (produção, WIF)
+        if: github.event.inputs.ambiente == 'producao' && vars.GCP_WIF_PROVIDER != ''
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - name: Authenticate to GCP (produção, chave até as variables existirem)
+        if: github.event.inputs.ambiente == 'producao' && vars.GCP_WIF_PROVIDER == ''
+        uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
+
+      # Homologação: a mesma do deploy_homologacao.yml.
+      - name: Authenticate to GCP (homologação, WIF)
+        if: github.event.inputs.ambiente == 'homologacao'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.STAGING_WIF_PROVIDER }}
+          service_account: ${{ vars.STAGING_DEPLOY_SA }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22.x'
+
+      # O script não tem dependência: roda sem npm ci.
+      - name: Copiar (ou ensaiar) a versão ativa de cada jogo
+        shell: bash
+        run: node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" $MODO
