@@ -10,6 +10,7 @@ import {
   LuSparkles,
   LuUsers,
   LuTarget,
+  LuSchool,
   LuKeyRound,
 } from 'react-icons/lu'
 import {
@@ -26,6 +27,7 @@ import { useProfile } from '../auth/ProfileContext'
 import { meuProgressoNaMeta } from '../api/metaSemanalApi'
 import { barraDaMeta } from '../utils/metaSemanal'
 import { podeVerPainelDaTurma } from '../auth/papeisDoPainel'
+import { podeGerirEscola } from '../auth/papeisDaEscola'
 import EntrarNaTurma from '../components/EntrarNaTurma'
 
 const ROLE_LABEL = {
@@ -192,6 +194,25 @@ export default function Dashboard() {
             </p>
           </Card>
         </div>
+      )}
+
+      {podeGerirEscola(profile) && (
+        <Card
+          interactive
+          className="a2l-anim-in a2l-delay-2"
+          style={{ marginBottom: 20 }}
+          onClick={() => navigate('/escola')}
+        >
+          <span className="a2l-icon-chip a2l-icon-chip--sun">
+            <LuSchool size={20} />
+          </span>
+          <h3 style={{ fontSize: 'var(--a2l-text-lg)', marginTop: 14 }}>Minha escola</h3>
+          <p
+            style={{ color: 'var(--a2l-ink-500)', marginTop: 6, fontSize: 'var(--a2l-text-base)' }}
+          >
+            Aprove professores e convide professores por e-mail.
+          </p>
+        </Card>
       )}
 
       {isTeacher && (

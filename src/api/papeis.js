@@ -1,10 +1,10 @@
 import { apiJson, jsonBody } from './httpClient'
 
 /**
- * Aprovação de professor (backend #85, issue #77). As duas rotas só abrem para
- * quem tem a marca `platform_admin` no perfil; o `/me` não devolve essa marca,
- * então a tela descobre pela resposta: 403 aqui quer dizer "não é você quem
- * aprova", não erro.
+ * Aprovação de professor (backend #85, issue #77). As duas rotas abrem para
+ * quem tem a marca `platform_admin` e, desde a adapt2learn#121, para o
+ * `school_admin` (só pendente da escola dele). A tela descobre pela resposta:
+ * 403 aqui quer dizer "não é você quem aprova", não erro.
  */
 
 /** Papéis que a tela oferece. O backend aceita também `admin`, de propósito fora daqui. */
