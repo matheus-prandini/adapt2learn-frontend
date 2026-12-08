@@ -52,6 +52,7 @@ jobs:
           HOMOLOGACAO_CONFIGURADA: ${{ vars.STAGING_WIF_PROVIDER }}
           # Desligada até a homologação estabilizar (adapt2learn#275). `on` religa.
           PRODUCAO_AGENDADA: ${{ vars.PRODUCAO_AGENDADA }}
+          STAGING_E2E: ${{ vars.STAGING_E2E }}
         run: node scripts/o-que-publicar.mjs --exige-homologacao
 
   build-deploy:

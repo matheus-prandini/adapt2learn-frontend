@@ -324,6 +324,22 @@ passe.
 - `.github/workflows/deploy_servegame.yml` — publica a function `serveGame`
   de **produção** como `servegame@` (só manual; confere o hash do
   `functions/index.js`). Backend #185.
+- **E2E da homologação** (front #82) — job `e2e (homologação)` do
+  `deploy_homologacao.yml`, depois do deploy: Playwright (`@playwright/test`
+  fixado, só Chromium, 1 worker) abre a homologação como aluno e professor
+  sintéticos da semente do backend, em três fluxos (`e2e/*.spec.js`): aluno até
+  o jogo (os seis parâmetros na URL), professor na área de criação, e aluno
+  barrado em `/creation`, `/admin` e `/turma`. **Como ligar:** no environment
+  `homologacao` deste repositório, os secrets `HOMOLOG_SENHA_ALUNO` e
+  `HOMOLOG_SENHA_PROFESSOR` (as senhas da semente) e a variable de repositório
+  `STAGING_E2E=on`. Opcionais: `STAGING_E2E_URL` (padrão
+  `https://<projeto>.web.app`) e `STAGING_E2E_JOGO_ID` (jogo real publicado
+  lá, id alfanumérico; o da semente tem hífen e a `serveGame` recusa). **Sem
+  trace, sem vídeo e sem relatório HTML**: o retrato da página guarda o valor
+  do campo de senha, e o repositório é público; em falha sobem só os `.png`.
+  O disparo manual da produção avisa (sem bloquear) quando o E2E não passou
+  naquele sha. Fora do `ci.yml` de propósito, e o vitest não carrega `e2e/`.
+  Na mão: `E2E_BASE_URL=… E2E_ALUNO_SENHA=… E2E_PROFESSOR_SENHA=… npx playwright test`.
 - `.github/workflows/deploy_game.yml` — publica a versão de **um** jogo
   (`workflow_dispatch`, recebe `game_id` e `version`).
 
