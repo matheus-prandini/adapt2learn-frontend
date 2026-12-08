@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { listarTurmas, normalizarPainel, painelDaTurma } from './turmasApi'
+import {
+  criarTurma,
+  gerarCodigoNovo,
+  listarTurmas,
+  normalizarPainel,
+  normalizarTurma,
+  painelDaTurma,
+} from './turmasApi'
 
 vi.mock('../firebase', () => ({ auth: { currentUser: null } }))
 const { apiJsonFalso } = vi.hoisted(() => ({ apiJsonFalso: vi.fn() }))
@@ -41,7 +48,9 @@ describe('listarTurmas', () => {
       { id: 't1', nome: '7º A', serie: '7º ano' },
       { nome: 'sem id' },
     ])
-    expect(await listarTurmas()).toEqual([{ id: 't1', nome: '7º A', serie: '7º ano', ativa: true }])
+    expect(await listarTurmas()).toEqual([
+      { id: 't1', nome: '7º A', serie: '7º ano', ativa: true, codigo: null, codigoExpiraEm: null },
+    ])
     expect(apiJsonFalso.mock.calls[0][0]).toBe('/classes')
   })
   it('resposta que não é lista vira lista vazia', async () => {
@@ -75,7 +84,9 @@ describe('painelDaTurma', () => {
       tentativas: 4,
       habilidades: [{ skill: 'EF07MA01', acertos: 3, tentativas: 4 }],
       travadoEm: [{ skill: 'EF07MA02', errosSeguidos: 3 }],
+      meta: null,
     })
+    expect(p.metaSemanalMinutos).toBeNull()
   })
 })
 
@@ -107,5 +118,115 @@ describe('normalizarPainel', () => {
     expect(p.jogaram).toBe(0)
     expect(p.alunos).toHaveLength(1)
     expect(p.alunos[0]).toMatchObject({ tentativas: 0, tempoRespondendoMs: 0, jogou: false })
+  })
+})
+
+describe('normalizarPainel: meta semanal (#53)', () => {
+  it('meta ligada: minutos da escola e o progresso de cada aluno', () => {
+    const p = normalizarPainel({
+      ...PAINEL,
+      meta_semanal_minutos: 60,
+      alunos: [
+        {
+          ...PAINEL.alunos[0],
+          meta_semanal: {
+            meta_minutos: 60,
+            minutos_praticados: 20,
+            tentativas_sem_tempo: 1,
+            atingiu: false,
+          },
+        },
+      ],
+    })
+    expect(p.metaSemanalMinutos).toBe(60)
+    expect(p.alunos[0].meta).toEqual({
+      metaMinutos: 60,
+      minutosPraticados: 20,
+      atingiu: false,
+      tentativasSemTempo: 1,
+    })
+  })
+  it('meta desligada (null) ou valor torto: sem meta', () => {
+    for (const v of [null, 0, -5, '60', 1.5]) {
+      expect(normalizarPainel({ ...PAINEL, meta_semanal_minutos: v }).metaSemanalMinutos).toBeNull()
+    }
+  })
+})
+
+describe('normalizarTurma', () => {
+  it('traz o código de 6 dígitos e a validade', () => {
+    expect(
+      normalizarTurma({
+        id: 't1',
+        nome: '7º A',
+        serie: '7º ano',
+        ativa: true,
+        codigo: '048213',
+        codigo_expira_em: '2026-12-31T12:00:00Z',
+        professor_uid: 'sintetico-prof',
+        school_id: 'Escola Sintética',
+      })
+    ).toEqual({
+      id: 't1',
+      nome: '7º A',
+      serie: '7º ano',
+      ativa: true,
+      codigo: '048213',
+      codigoExpiraEm: '2026-12-31T12:00:00Z',
+    })
+  })
+
+  it.each([['48213'], ['0482130'], ['04821a'], [48213], [null]])(
+    'código fora do formato vira null: %j',
+    codigo => {
+      expect(normalizarTurma({ id: 't1', codigo }).codigo).toBeNull()
+    }
+  )
+
+  it('validade que não é data vira null; ativa só cai com false explícito', () => {
+    const t = normalizarTurma({ id: 't1', codigo_expira_em: 'amanhã', ativa: 0 })
+    expect(t.codigoExpiraEm).toBeNull()
+    expect(t.ativa).toBe(true)
+    expect(normalizarTurma({ id: 't1', ativa: false }).ativa).toBe(false)
+  })
+
+  it.each([null, {}, { id: '' }, { id: 7 }])('sem id não é turma: %j', bruta => {
+    expect(normalizarTurma(bruta)).toBeNull()
+  })
+})
+
+describe('criarTurma', () => {
+  it('POST /classes com nome e série aparados, sem escola no corpo', async () => {
+    apiJsonFalso.mockResolvedValue({ id: 't9', nome: '7º B', codigo: '000123' })
+    const turma = await criarTurma({ nome: '  7º B ', serie: ' 7º ano ' })
+    const [caminho, opcoes] = apiJsonFalso.mock.calls[0]
+    expect(caminho).toBe('/classes')
+    expect(opcoes.method).toBe('POST')
+    expect(JSON.parse(opcoes.body)).toEqual({ nome: '7º B', serie: '7º ano' })
+    expect(turma.codigo).toBe('000123')
+  })
+
+  it('série vazia vai como null', async () => {
+    apiJsonFalso.mockResolvedValue({ id: 't9', nome: 'A' })
+    await criarTurma({ nome: 'A', serie: '  ' })
+    expect(JSON.parse(apiJsonFalso.mock.calls[0][1].body)).toEqual({ nome: 'A', serie: null })
+  })
+
+  it('resposta sem id vira erro, não turma vazia', async () => {
+    apiJsonFalso.mockResolvedValue({})
+    await expect(criarTurma({ nome: 'A' })).rejects.toThrow('Não foi possível criar a turma.')
+  })
+})
+
+describe('gerarCodigoNovo', () => {
+  it('POST no código da turma, com o id codificado', async () => {
+    apiJsonFalso.mockResolvedValue({ codigo: '999000', codigo_expira_em: '2027-01-07T00:00:00Z' })
+    expect(await gerarCodigoNovo('turma/1')).toEqual({
+      codigo: '999000',
+      codigoExpiraEm: '2027-01-07T00:00:00Z',
+    })
+    const [caminho, opcoes] = apiJsonFalso.mock.calls[0]
+    expect(caminho).toBe('/classes/turma%2F1/codigo')
+    expect(opcoes.method).toBe('POST')
   })
 })

@@ -2,10 +2,14 @@ import {
   buildContentCatalog,
   buildDisciplineOptions,
   buildSubareaOptions,
-  filterAllowedSubareas,
   getGameId,
-  hasSubareaRestriction,
+  grafiaDoCatalogo,
+  disciplinaEmTextoLivre,
+  filtrarPelaOferta,
+  normalizarOferta,
   normalizeContentKey,
+  opcoesDaOferta,
+  SEM_RESTRICAO,
   preferirGrafia,
 } from './contentOptions'
 
@@ -16,22 +20,7 @@ const docs = [
   { discipline: 'Matemática', subarea: '2_ano_MP' },
 ]
 
-describe('restrição de subárea por escola (allowlist vazia)', () => {
-  const catalog = buildContentCatalog(docs, [])
-  const subareas = catalog.getSubareas('Matemática')
-
-  test('nenhuma escola está restrita — todas veem a lista completa', () => {
-    expect(filterAllowedSubareas('Messias Pedreiro', subareas)).toEqual(subareas)
-    expect(filterAllowedSubareas('Eseba', subareas)).toEqual(subareas)
-    expect(filterAllowedSubareas(undefined, subareas)).toEqual(subareas)
-  })
-
-  test('hasSubareaRestriction reflete a allowlist', () => {
-    expect(hasSubareaRestriction('Messias Pedreiro')).toBe(false)
-    expect(hasSubareaRestriction('Eseba')).toBe(false)
-    expect(hasSubareaRestriction(undefined)).toBe(false)
-  })
-
+describe('normalizeContentKey', () => {
   // A comparação por chave normalizada é o que fará a allowlist voltar a
   // casar com o school_id quando alguma escola for travada de novo.
   //
@@ -228,5 +217,116 @@ describe('preferirGrafia', () => {
 
   it('cedilha conta como acento', () => {
     expect(preferirGrafia('Funcao', 'Função')).toBe('Função')
+  })
+})
+
+describe('grafiaDoCatalogo (disciplina digitada, #86)', () => {
+  const opcoes = ['Matemática', 'Língua Portuguesa']
+
+  it('devolve a grafia do catálogo quando a chave já existe', () => {
+    expect(grafiaDoCatalogo('matematica', opcoes)).toBe('Matemática')
+    expect(grafiaDoCatalogo('  LINGUA   portuguesa ', opcoes)).toBe('Língua Portuguesa')
+  })
+
+  it('disciplina nova sai com espaço limpo, sem mudar a grafia', () => {
+    expect(grafiaDoCatalogo('  Ciências   da Natureza ', opcoes)).toBe('Ciências da Natureza')
+  })
+
+  it('catálogo vazio (escola nova) aceita o texto digitado', () => {
+    expect(grafiaDoCatalogo('Matemática', [])).toBe('Matemática')
+    expect(grafiaDoCatalogo('Matemática')).toBe('Matemática')
+  })
+
+  it('vazio, só espaço ou não-texto vira string vazia', () => {
+    expect(grafiaDoCatalogo('', opcoes)).toBe('')
+    expect(grafiaDoCatalogo('   ', opcoes)).toBe('')
+    expect(grafiaDoCatalogo(undefined, opcoes)).toBe('')
+    expect(grafiaDoCatalogo(42, opcoes)).toBe('')
+  })
+
+  it('não junta disciplinas diferentes que só começam igual', () => {
+    expect(grafiaDoCatalogo('Matemática Financeira', opcoes)).toBe('Matemática Financeira')
+  })
+})
+
+describe('disciplinaEmTextoLivre (#86)', () => {
+  it('escola sem conteúdo abre o campo como texto', () => {
+    expect(disciplinaEmTextoLivre({ opcoes: [] })).toBe(true)
+  })
+
+  it('com catálogo, fica no select até o professor pedir nova', () => {
+    expect(disciplinaEmTextoLivre({ opcoes: ['Matemática'] })).toBe(false)
+    expect(disciplinaEmTextoLivre({ opcoes: ['Matemática'], pediuNova: true })).toBe(true)
+  })
+
+  it('carregando, fica no select (desabilitado), sem piscar o campo de texto', () => {
+    expect(disciplinaEmTextoLivre({ opcoes: [], carregando: true })).toBe(false)
+    expect(disciplinaEmTextoLivre({ opcoes: [], carregando: true, pediuNova: true })).toBe(false)
+  })
+})
+
+describe('oferta da escola (adapt2learn#291)', () => {
+  const palavras = [
+    { discipline: 'Português', subarea: 'Vocabulário' },
+    { discipline: 'portugues', subarea: 'Ortografia' },
+  ]
+  const catalogo = buildContentCatalog(docs, palavras)
+
+  describe('normalizarOferta', () => {
+    it('sem restrição, resposta vazia ou estranha vira SEM_RESTRICAO', () => {
+      expect(normalizarOferta({ restrita: false, disciplinas: ['X'] })).toBe(SEM_RESTRICAO)
+      expect(normalizarOferta(null)).toBe(SEM_RESTRICAO)
+      expect(normalizarOferta('restrita')).toBe(SEM_RESTRICAO)
+      expect(normalizarOferta({ restrita: 'true' })).toBe(SEM_RESTRICAO)
+    })
+    it('restrita: lista vira lista (sem vazios), o resto vira null (= tudo)', () => {
+      expect(
+        normalizarOferta({ restrita: true, disciplinas: ['Matemática', '', 3], subareas: 'x' })
+      ).toEqual({ restrita: true, jogos: null, disciplinas: ['Matemática'], subareas: null })
+    })
+  })
+
+  describe('filtrarPelaOferta', () => {
+    it('null quer dizer tudo', () => {
+      expect(filtrarPelaOferta(['A', 'B'], null)).toEqual(['A', 'B'])
+    })
+    it('casa sem acento nem caixa, como o backend', () => {
+      expect(filtrarPelaOferta(['Matemática', 'Português'], ['MATEMATICA'])).toEqual(['Matemática'])
+    })
+    it('lista vazia restrita corta tudo (é o que a escola ofereceu)', () => {
+      expect(filtrarPelaOferta(['A'], [])).toEqual([])
+    })
+  })
+
+  describe('opcoesDaOferta', () => {
+    it('sem restrição, o catálogo inteiro', () => {
+      const r = opcoesDaOferta(catalogo, SEM_RESTRICAO, 'Matemática')
+      expect(r.disciplinas).toEqual(catalogo.disciplines)
+      expect(r.subareas).toEqual(catalogo.getSubareas('Matemática'))
+    })
+
+    it('restringe disciplina, inclusive a que só vem do banco de palavras', () => {
+      const oferta = normalizarOferta({ restrita: true, disciplinas: ['matematica'] })
+      const r = opcoesDaOferta(catalogo, oferta, 'Português')
+      expect(r.disciplinas).toEqual(['Matemática'])
+      // Disciplina fora da oferta não lista subárea, mesmo se ficou escolhida.
+      expect(r.subareas).toEqual([])
+    })
+
+    it('restringe subárea do banco de palavras e esconde disciplina que fica vazia', () => {
+      const oferta = normalizarOferta({ restrita: true, subareas: ['vocabulario'] })
+      const r = opcoesDaOferta(catalogo, oferta, 'Português')
+      expect(r.disciplinas).toEqual(['Português'])
+      expect(r.subareas).toEqual(['Vocabulário'])
+    })
+
+    it('subárea da oferta com outra grafia casa', () => {
+      const oferta = normalizarOferta({ restrita: true, subareas: ['GEOMETRIA  PLANA'] })
+      expect(opcoesDaOferta(catalogo, oferta, 'matemática').subareas).toEqual(['Geometria Plana'])
+    })
+
+    it('sem disciplina escolhida, sem subárea', () => {
+      expect(opcoesDaOferta(catalogo, SEM_RESTRICAO).subareas).toEqual([])
+    })
   })
 })

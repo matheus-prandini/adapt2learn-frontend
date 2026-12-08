@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
@@ -11,6 +11,7 @@ import PrivateRoute from './components/PrivateRoute'
 import { Loader } from './components/ui'
 import { TEACHER_ROLES } from './auth/ProfileContext'
 import { PAPEIS_DO_PAINEL } from './auth/papeisDoPainel'
+import { PAPEIS_DA_ESCOLA } from './auth/papeisDaEscola'
 
 // As telas de professor/admin carregam MUI, Recharts, react-select e
 // react-dropzone. O aluno nunca abre nenhuma delas — então nenhuma entra no
@@ -21,6 +22,8 @@ const Admin = lazy(() => import('./pages/Admin'))
 const GameDetails = lazy(() => import('./pages/GameDetails'))
 const NewGameForm = lazy(() => import('./pages/NewGameForm'))
 const PainelDaTurma = lazy(() => import('./pages/teacher/PainelDaTurma'))
+const MinhaEscola = lazy(() => import('./pages/teacher/MinhaEscola'))
+const MinhasTurmas = lazy(() => import('./pages/teacher/MinhasTurmas'))
 
 // Toda rota autenticada passa pelo PrivateRoute; as de professor/admin também
 // exigem papel.
@@ -28,6 +31,10 @@ const Private = ({ children }) => <PrivateRoute>{children}</PrivateRoute>
 const Staff = ({ children }) => <PrivateRoute roles={TEACHER_ROLES}>{children}</PrivateRoute>
 // A tela da turma inclui o school_admin, que não entra na área de criação.
 const Equipe = ({ children }) => <PrivateRoute roles={PAPEIS_DO_PAINEL}>{children}</PrivateRoute>
+// Professores pendentes e convites: coordenação da escola e admin.
+const Coordenacao = ({ children }) => (
+  <PrivateRoute roles={PAPEIS_DA_ESCOLA}>{children}</PrivateRoute>
+)
 
 export default function App() {
   return (
@@ -90,6 +97,22 @@ export default function App() {
           element={
             <Equipe>
               <PainelDaTurma />
+            </Equipe>
+          }
+        />
+        <Route
+          path="/escola"
+          element={
+            <Coordenacao>
+              <MinhaEscola />
+            </Coordenacao>
+          }
+        />
+        <Route
+          path="/turmas"
+          element={
+            <Equipe>
+              <MinhasTurmas />
             </Equipe>
           }
         />

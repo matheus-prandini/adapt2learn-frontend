@@ -1,6 +1,6 @@
 // src/pages/Dashboard.js
-import React from 'react'
-import { useNavigate } from 'react-router-dom'
+import React, { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
 import {
   LuGamepad2,
   LuPencilRuler,
@@ -9,10 +9,26 @@ import {
   LuArrowRight,
   LuSparkles,
   LuUsers,
+  LuTarget,
+  LuSchool,
+  LuKeyRound,
 } from 'react-icons/lu'
-import { AppShell, UserChip, Card, Button, PageHead, Badge, Alert } from '../components/ui'
+import {
+  AppShell,
+  UserChip,
+  Card,
+  Button,
+  PageHead,
+  Badge,
+  Alert,
+  Progress,
+} from '../components/ui'
 import { useProfile } from '../auth/ProfileContext'
+import { meuProgressoNaMeta } from '../api/metaSemanalApi'
+import { barraDaMeta } from '../utils/metaSemanal'
 import { podeVerPainelDaTurma } from '../auth/papeisDoPainel'
+import { podeGerirEscola } from '../auth/papeisDaEscola'
+import EntrarNaTurma from '../components/EntrarNaTurma'
 
 const ROLE_LABEL = {
   student: 'Aluno(a)',
@@ -22,10 +38,33 @@ const ROLE_LABEL = {
   school_admin: 'Coordenação da escola',
 }
 
+/**
+ * Meta semanal do próprio aluno (#53). Só para conta de aluno, e só quando o
+ * backend diz que a meta está ligada. Falha de rede some em silêncio: a meta
+ * nunca atrapalha o caminho até o jogo.
+ */
+function useMetaDoAluno(ehAluno) {
+  const [barra, setBarra] = useState(null)
+  useEffect(() => {
+    if (!ehAluno) return undefined
+    let vivo = true
+    meuProgressoNaMeta()
+      .then(p => {
+        if (vivo) setBarra(barraDaMeta(p))
+      })
+      .catch(() => {})
+    return () => {
+      vivo = false
+    }
+  }, [ehAluno])
+  return barra
+}
+
 export default function Dashboard() {
   // Perfil e sessão vêm do ProfileProvider; o PrivateRoute já garantiu ambos.
-  const { profile, displayName, isTeacher, isPendingTeacher, signOut } = useProfile()
+  const { profile, displayName, isTeacher, isPendingTeacher, signOut, refresh } = useProfile()
   const navigate = useNavigate()
+  const meta = useMetaDoAluno(profile?.role === 'student')
 
   const firstName = (displayName || 'Amigo').split(' ')[0]
 
@@ -89,6 +128,32 @@ export default function Dashboard() {
         </Button>
       </Card>
 
+      {meta && (
+        <Card className="a2l-anim-in a2l-delay-2" style={{ marginBottom: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+            <span className="a2l-icon-chip a2l-icon-chip--brand" aria-hidden="true">
+              <LuTarget size={20} />
+            </span>
+            <h2 style={{ fontSize: 'var(--a2l-text-lg)', flex: 1 }}>Meta da semana</h2>
+            <span style={{ fontWeight: 700 }} aria-hidden="true">
+              {meta.rotulo}
+            </span>
+          </div>
+          <Progress
+            value={meta.valor}
+            max={meta.max}
+            solid
+            ariaLabel="Meta da semana"
+            valueText={meta.textoParaLeitor}
+          />
+        </Card>
+      )}
+
+      {/* Entrar na turma com o código do professor (#34). Só conta de aluno:
+          o backend recusa as outras. Ao entrar, o perfil é recarregado, porque
+          a escola do aluno passa a ser a da turma. */}
+      {profile?.role === 'student' && <EntrarNaTurma aoEntrar={refresh} />}
+
       {isPendingTeacher && (
         <Alert tone="info" className="a2l-anim-in a2l-delay-2">
           Seu cadastro de professor(a) está em aprovação. Enquanto isso, a área de criação fica
@@ -97,20 +162,55 @@ export default function Dashboard() {
       )}
 
       {podeVerPainelDaTurma(profile?.role) && (
+        <div className="a2l-grid a2l-grid--2 a2l-anim-in a2l-delay-2" style={{ marginBottom: 20 }}>
+          <Card interactive onClick={() => navigate('/turma')}>
+            <span className="a2l-icon-chip a2l-icon-chip--brand">
+              <LuUsers size={20} />
+            </span>
+            <h3 style={{ fontSize: 'var(--a2l-text-lg)', marginTop: 14 }}>Minha turma</h3>
+            <p
+              style={{
+                color: 'var(--a2l-ink-500)',
+                marginTop: 6,
+                fontSize: 'var(--a2l-text-base)',
+              }}
+            >
+              Quem jogou na semana, quanto acertou e quem precisa de ajuda.
+            </p>
+          </Card>
+          <Card interactive onClick={() => navigate('/turmas')}>
+            <span className="a2l-icon-chip a2l-icon-chip--mint">
+              <LuKeyRound size={20} />
+            </span>
+            <h3 style={{ fontSize: 'var(--a2l-text-lg)', marginTop: 14 }}>Turmas e códigos</h3>
+            <p
+              style={{
+                color: 'var(--a2l-ink-500)',
+                marginTop: 6,
+                fontSize: 'var(--a2l-text-base)',
+              }}
+            >
+              Crie turmas e mostre o código para os alunos entrarem.
+            </p>
+          </Card>
+        </div>
+      )}
+
+      {podeGerirEscola(profile) && (
         <Card
           interactive
           className="a2l-anim-in a2l-delay-2"
           style={{ marginBottom: 20 }}
-          onClick={() => navigate('/turma')}
+          onClick={() => navigate('/escola')}
         >
-          <span className="a2l-icon-chip a2l-icon-chip--brand">
-            <LuUsers size={20} />
+          <span className="a2l-icon-chip a2l-icon-chip--sun">
+            <LuSchool size={20} />
           </span>
-          <h3 style={{ fontSize: 'var(--a2l-text-lg)', marginTop: 14 }}>Minha turma</h3>
+          <h3 style={{ fontSize: 'var(--a2l-text-lg)', marginTop: 14 }}>Minha escola</h3>
           <p
             style={{ color: 'var(--a2l-ink-500)', marginTop: 6, fontSize: 'var(--a2l-text-base)' }}
           >
-            Quem jogou na semana, quanto acertou e quem precisa de ajuda.
+            Aprove professores e convide professores por e-mail.
           </p>
         </Card>
       )}

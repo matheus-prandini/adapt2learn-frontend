@@ -1120,6 +1120,10 @@ select.a2l-input:disabled {
   background: linear-gradient(90deg, var(--a2l-brand-500), var(--a2l-mint-500));
   transition: width 700ms var(--a2l-ease);
 }
+/* Meta semanal (#53): cor só, ≥ 3:1 contra o trilho nos dois modos. */
+.a2l-progress__bar--solid {
+  background: var(--a2l-brand-600);
+}
 
 /* =========================================================================
    Tabelas

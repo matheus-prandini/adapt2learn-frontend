@@ -1,0 +1,195 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from 'react-toastify'
+import { LuMail, LuSend } from 'react-icons/lu'
+import { useProfile } from '../../auth/ProfileContext'
+import {
+  VALIDADE_MAXIMA_DIAS,
+  VALIDADE_PADRAO_DIAS,
+  convidarProfessor,
+  listarConvites,
+} from '../../api/convitesApi'
+import {
+  emailParecido,
+  mensagemDoConvite,
+  ordemDosConvites,
+  situacaoDoConvite,
+} from '../../utils/convites'
+import ProfessoresTab from '../admin/ProfessoresTab'
+import SectionTitle from '../admin/SectionTitle'
+import {
+  Alert,
+  AppShell,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Loader,
+  PageHead,
+} from '../../components/ui'
+
+const VALIDADES = [7, VALIDADE_PADRAO_DIAS, VALIDADE_MAXIMA_DIAS]
+const TOM = { valido: 'success', vencido: 'neutral', usado: 'brand' }
+
+/**
+ * "Minha escola" (front #34, adapt2learn#121 e #123): a coordenação aprova
+ * professores pendentes e convida professores por e-mail. Lazy: fica fora do
+ * bundle do aluno. A escola é a do perfil; o backend confere de novo pelo token.
+ */
+export default function MinhaEscola() {
+  const { profile } = useProfile()
+  const escola = profile?.school_id || ''
+
+  return (
+    <AppShell width="lg" back="/">
+      <PageHead
+        title="Minha escola"
+        subtitle="Aprove professores que se cadastraram e convide professores por e-mail."
+      />
+      <Card style={{ marginBottom: 20 }}>
+        <ProfessoresTab />
+      </Card>
+      <Card>
+        {escola ? (
+          <Convites escola={escola} />
+        ) : (
+          <>
+            <SectionTitle>Convites</SectionTitle>
+            <Alert tone="info">
+              Seu perfil não tem escola. Os convites são feitos para uma escola.
+            </Alert>
+          </>
+        )}
+      </Card>
+    </AppShell>
+  )
+}
+
+function Convites({ escola }) {
+  const [convites, setConvites] = useState(null)
+  const [erro, setErro] = useState(null)
+  const [email, setEmail] = useState('')
+  const [validade, setValidade] = useState(VALIDADE_PADRAO_DIAS)
+  const [enviando, setEnviando] = useState(false)
+  const [erroDoEnvio, setErroDoEnvio] = useState('')
+  const vivo = useRef(true)
+
+  const carregar = useCallback(() => {
+    setErro(null)
+    listarConvites(escola)
+      .then(lista => vivo.current && setConvites(lista))
+      .catch(err => vivo.current && setErro(err?.message || 'Não foi possível carregar.'))
+  }, [escola])
+
+  useEffect(() => {
+    vivo.current = true
+    carregar()
+    return () => {
+      vivo.current = false
+    }
+  }, [carregar])
+
+  async function convidar(e) {
+    e.preventDefault()
+    if (!emailParecido(email) || enviando) return
+    setEnviando(true)
+    setErroDoEnvio('')
+    try {
+      const novo = await convidarProfessor(escola, { email, validadeDias: validade })
+      if (!vivo.current) return
+      // Convidar de novo um e-mail não usado renova a validade: troca o item.
+      setConvites(prev => [novo, ...(prev || []).filter(c => c.email !== novo.email)])
+      setEmail('')
+      toast.success('Convite registrado.')
+    } catch (err) {
+      if (vivo.current) setErroDoEnvio(mensagemDoConvite(err))
+    } finally {
+      if (vivo.current) setEnviando(false)
+    }
+  }
+
+  return (
+    <>
+      <SectionTitle>Convites de professor</SectionTitle>
+      <p className="a2l-hint" style={{ marginBottom: 14 }}>
+        Quem se cadastrar com um e-mail convidado, e verificado, entra já como professor desta
+        escola. Convidar de novo um e-mail ainda não usado renova a validade.
+      </p>
+      <form
+        onSubmit={convidar}
+        style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}
+      >
+        <Field label="E-mail do professor" style={{ flex: '2 1 260px' }} error={erroDoEnvio}>
+          <input
+            type="email"
+            required
+            autoComplete="off"
+            placeholder="nome@escola.org"
+            value={email}
+            onChange={e => {
+              setEmail(e.target.value)
+              setErroDoEnvio('')
+            }}
+          />
+        </Field>
+        <Field label="Validade" style={{ flex: '1 1 140px' }}>
+          <select value={validade} onChange={e => setValidade(Number(e.target.value))}>
+            {VALIDADES.map(d => (
+              <option key={d} value={d}>
+                {d} dias
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Button
+          type="submit"
+          icon={<LuSend size={16} />}
+          loading={enviando}
+          disabled={!emailParecido(email) || enviando}
+        >
+          Convidar
+        </Button>
+      </form>
+
+      <div style={{ marginTop: 20 }}>
+        {erro && (
+          <Alert tone="error">
+            {erro}{' '}
+            <Button variant="ghost" size="sm" onClick={carregar}>
+              Tentar de novo
+            </Button>
+          </Alert>
+        )}
+        {!erro && convites === null && <Loader label="Carregando convites…" />}
+        {convites && convites.length === 0 && (
+          <EmptyState icon={<LuMail size={22} />} title="Nenhum convite ainda" />
+        )}
+        {convites && convites.length > 0 && (
+          <div className="a2l-table-wrap">
+            <table className="a2l-table">
+              <thead>
+                <tr>
+                  <th>E-mail</th>
+                  <th>Situação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ordemDosConvites(convites).map(c => {
+                  const s = situacaoDoConvite(c)
+                  return (
+                    <tr key={c.email}>
+                      <td>{c.email}</td>
+                      <td>
+                        <Badge tone={TOM[s.tipo]}>{s.texto}</Badge>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}

@@ -1,0 +1,297 @@
+import { describe, expect, it, vi } from 'vitest'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import {
+  extrairZip,
+  lerObjetos,
+  manifestoLocal,
+  mesmoConteudo,
+  planoDoJogo,
+  processarJogo,
+  resumo,
+  separarPasta,
+  versoesDosZips,
+} from './copiar-versoes-ativas.mjs'
+
+const ID = 'Jogo1'
+const V1 = '20250101000000'
+const V2 = '20250601000000'
+const V3 = '20251201000000'
+const obj = (rel, tamanho = 10, md5 = `m-${rel}`) => ({
+  nome: `public/games/${ID}/${rel}`,
+  tamanho,
+  md5,
+})
+const APELIDO = [obj('index.html', 100, 'a'), obj('Build/x.js', 200, 'b')]
+const manifesto = arquivos =>
+  new Map(arquivos.map(o => [o.nome.replace(`public/games/${ID}/`, ''), o]))
+const IGUAL_AO_APELIDO = manifesto(APELIDO)
+const OUTRO = manifesto([obj('index.html', 100, 'z'), obj('Build/x.js', 200, 'b')])
+
+/** Mundo falso: grava tudo o que seria escrito. */
+function mundoFalso({ pasta = APELIDO, zips = [], conteudo = {}, aplicar = false, medida } = {}) {
+  const escritas = []
+  return {
+    escritas,
+    mundo: {
+      aplicar,
+      listarPasta: () => pasta,
+      listarZips: () => zips.map(v => `gs://b/games/${ID}/deploys/${v}.zip`),
+      extrair: (_id, v) => `/tmp/${v}`,
+      manifestoLocal: p => conteudo[p.split('/').pop()] ?? new Map(),
+      medir: vi.fn(() => medida ?? { publica: true, motivo: 'caminhos relativos' }),
+      jaPublicada: () => false,
+      copiar: (p, id, v) => escritas.push({ p, id, v }),
+      limpar: vi.fn(),
+    },
+  }
+}
+
+describe('lerObjetos', () => {
+  it('aceita os dois jeitos de escrever os campos e tira o gs://bucket/', () => {
+    expect(
+      lerObjetos([
+        { name: 'public/games/J/index.html', size: '12', md5_hash: 'x' },
+        { url: 'gs://b/public/games/J/a.js', metadata: { size: 3, md5Hash: 'y' } },
+        { storage_url: 'gs://b/public/games/J/', size: 0 },
+      ])
+    ).toEqual([
+      { nome: 'public/games/J/index.html', tamanho: 12, md5: 'x' },
+      { nome: 'public/games/J/a.js', tamanho: 3, md5: 'y' },
+    ])
+  })
+  it('composto sem md5 fica null; lixo vira lista vazia', () => {
+    expect(lerObjetos([{ name: 'a', size: 1 }])[0].md5).toBeNull()
+    expect(lerObjetos(null)).toEqual([])
+  })
+})
+
+describe('separarPasta', () => {
+  it('apelido de um lado, versões do outro, marcador fora do conteúdo', () => {
+    const { apelido, versoes } = separarPasta(
+      [...APELIDO, obj(`${V1}/index.html`), obj(`${V1}/.publicada`), obj(`${V2}/index.html`)],
+      ID
+    )
+    expect([...apelido.keys()]).toEqual(['index.html', 'Build/x.js'])
+    expect(versoes.get(V1).publicada).toBe(true)
+    expect([...versoes.get(V1).arquivos.keys()]).toEqual(['index.html'])
+    expect(versoes.get(V2).publicada).toBe(false)
+  })
+  it('pasta com 13 dígitos é do apelido, não versão', () => {
+    const { apelido, versoes } = separarPasta([obj('2025010100000/x.js')], ID)
+    expect(versoes.size).toBe(0)
+    expect(apelido.has('2025010100000/x.js')).toBe(true)
+  })
+})
+
+describe('mesmoConteudo', () => {
+  it('iguais', () => {
+    expect(mesmoConteudo(IGUAL_AO_APELIDO, manifesto(APELIDO))).toBe(true)
+  })
+  it('md5, tamanho ou conjunto diferentes: não', () => {
+    expect(mesmoConteudo(IGUAL_AO_APELIDO, OUTRO)).toBe(false)
+    expect(
+      mesmoConteudo(IGUAL_AO_APELIDO, manifesto([obj('index.html', 101, 'a'), APELIDO[1]]))
+    ).toBe(false)
+    expect(mesmoConteudo(IGUAL_AO_APELIDO, manifesto([APELIDO[0]]))).toBe(false)
+  })
+  it('sem md5 de um lado, decide pelo tamanho; vazio nunca bate', () => {
+    expect(
+      mesmoConteudo(IGUAL_AO_APELIDO, manifesto(APELIDO.map(o => ({ ...o, md5: null }))))
+    ).toBe(true)
+    expect(mesmoConteudo(new Map(), new Map())).toBe(false)
+  })
+})
+
+describe('versoesDosZips', () => {
+  it('só 14 dígitos, da mais nova para a mais velha, sem repetir', () => {
+    expect(
+      versoesDosZips([
+        `gs://b/games/${ID}/deploys/${V1}.zip`,
+        `gs://b/games/${ID}/deploys/${V3}.zip`,
+        `gs://b/games/${ID}/deploys/${V3}.zip`,
+        `gs://b/games/${ID}/deploys/123.zip`,
+        `gs://b/games/${ID}/deploys/${V2}.tar`,
+      ])
+    ).toEqual([V3, V1])
+  })
+})
+
+describe('planoDoJogo', () => {
+  const base = { id: ID, apelido: IGUAL_AO_APELIDO, versoes: new Map(), zips: [V3, V2] }
+  it('id com hífen: pula (a serveGame recusaria)', () => {
+    expect(planoDoJogo({ ...base, id: 'jogo-x' })).toEqual({ situacao: 'id-fora-do-padrao' })
+  })
+  it('sem apelido: pula', () => {
+    expect(planoDoJogo({ ...base, apelido: new Map() }).situacao).toBe('sem-apelido')
+  })
+  it('versão publicada que bate: já copiada', () => {
+    const versoes = new Map([[V2, { arquivos: IGUAL_AO_APELIDO, publicada: true }]])
+    expect(planoDoJogo({ ...base, versoes })).toEqual({ situacao: 'ja-copiada', versao: V2 })
+  })
+  it('pasta que bate mas sem marcador não conta: volta a ser candidata', () => {
+    const versoes = new Map([[V2, { arquivos: IGUAL_AO_APELIDO, publicada: false }]])
+    expect(planoDoJogo({ ...base, versoes })).toEqual({
+      situacao: 'procurar',
+      candidatas: [V3, V2],
+    })
+  })
+  it('versão publicada que não bate sai das candidatas (é imutável)', () => {
+    const versoes = new Map([[V3, { arquivos: OUTRO, publicada: true }]])
+    expect(planoDoJogo({ ...base, versoes })).toEqual({ situacao: 'procurar', candidatas: [V2] })
+  })
+})
+
+describe('processarJogo', () => {
+  it('ENSAIO é o padrão do mundo: acha, mede e não escreve nada', () => {
+    const { mundo, escritas } = mundoFalso({ zips: [V2], conteudo: { [V2]: IGUAL_AO_APELIDO } })
+    expect(processarJogo(ID, mundo)).toEqual({ id: ID, versao: V2, situacao: 'copiaria' })
+    expect(escritas).toEqual([])
+  })
+
+  it('escolhe a que bate com o apelido, não a mais nova', () => {
+    const { mundo, escritas } = mundoFalso({
+      aplicar: true,
+      zips: [V3, V2, V1],
+      conteudo: { [V3]: OUTRO, [V2]: IGUAL_AO_APELIDO, [V1]: IGUAL_AO_APELIDO },
+    })
+    expect(processarJogo(ID, mundo)).toEqual({ id: ID, versao: V2, situacao: 'copiada' })
+    expect(escritas).toEqual([{ p: `/tmp/${V2}`, id: ID, v: V2 }])
+    // limpou as duas que baixou, e não baixou a terceira
+    expect(mundo.limpar.mock.calls.map(c => c[0])).toEqual([`/tmp/${V3}`, `/tmp/${V2}`])
+  })
+
+  it('já publicada e igual: não baixa nem escreve', () => {
+    const { mundo, escritas } = mundoFalso({
+      aplicar: true,
+      pasta: [
+        ...APELIDO,
+        obj(`${V2}/index.html`, 100, 'a'),
+        obj(`${V2}/Build/x.js`, 200, 'b'),
+        obj(`${V2}/.publicada`),
+      ],
+      zips: [V2],
+    })
+    const extrair = vi.spyOn(mundo, 'extrair')
+    expect(processarJogo(ID, mundo)).toEqual({ id: ID, situacao: 'ja-copiada', versao: V2 })
+    expect(extrair).not.toHaveBeenCalled()
+    expect(escritas).toEqual([])
+  })
+
+  it('outra execução publicou no meio: não reescreve', () => {
+    const { mundo, escritas } = mundoFalso({
+      aplicar: true,
+      zips: [V2],
+      conteudo: { [V2]: IGUAL_AO_APELIDO },
+    })
+    mundo.jaPublicada = () => true
+    expect(processarJogo(ID, mundo).situacao).toBe('ja-copiada')
+    expect(escritas).toEqual([])
+  })
+
+  it('medição recusa (caminho absoluto): não copia, e diz por quê', () => {
+    const { mundo, escritas } = mundoFalso({
+      aplicar: true,
+      zips: [V2],
+      conteudo: { [V2]: IGUAL_AO_APELIDO },
+      medida: { publica: false, motivo: 'pede arquivo por caminho absoluto' },
+    })
+    expect(processarJogo(ID, mundo)).toMatchObject({ situacao: 'recusada', versao: V2 })
+    expect(escritas).toEqual([])
+  })
+
+  it('nenhuma bate: não copia nada', () => {
+    const { mundo, escritas } = mundoFalso({ aplicar: true, zips: [V3], conteudo: { [V3]: OUTRO } })
+    expect(processarJogo(ID, mundo)).toMatchObject({ situacao: 'sem-versao-que-bata' })
+    expect(escritas).toEqual([])
+  })
+
+  it('limpa a pasta baixada mesmo quando algo falha', () => {
+    const { mundo } = mundoFalso({ zips: [V2], conteudo: { [V2]: IGUAL_AO_APELIDO } })
+    mundo.medir = () => {
+      throw new Error('falhou')
+    }
+    expect(() => processarJogo(ID, mundo)).toThrow('falhou')
+    expect(mundo.limpar).toHaveBeenCalledWith(`/tmp/${V2}`)
+  })
+})
+
+describe('resumo', () => {
+  it('uma linha por jogo, diz se foi ensaio e conta as situações', () => {
+    const texto = resumo(
+      [
+        { id: 'A1', versao: V2, situacao: 'copiaria' },
+        { id: 'B2', situacao: 'ja-copiada', versao: V1 },
+        { id: 'c-3', situacao: 'id-fora-do-padrao' },
+      ],
+      { aplicar: false }
+    )
+    expect(texto).toContain('ensaio (nada foi escrito)')
+    expect(texto).toContain(`| A1 | ${V2} | copiaria (ensaio) |`)
+    expect(texto).toContain('| c-3 | — | pulado: id fora do padrão da serveGame |')
+    expect(texto).toContain('copiaria (ensaio): 1 · já copiada: 1')
+    expect(resumo([], { aplicar: true })).toContain('APLICADA')
+  })
+})
+
+describe('o código que escreve no bucket', () => {
+  const fonte = readFileSync(new URL('./copiar-versoes-ativas.mjs', import.meta.url), 'utf8')
+  it('nunca usa rsync -d, rm, nem delete', () => {
+    // o único '-d' permitido é o destino do unzip
+    expect(fonte).not.toMatch(/'rsync'[^\]]*'-d'/)
+    expect(fonte.match(/'-d'/g)).toHaveLength(1)
+    expect(fonte).toMatch(/'unzip', \[[^\]]*'-d', tmp\]/)
+    expect(fonte).not.toMatch(/'rm'|storage', 'rm'|'delete'/)
+  })
+  it('o rsync é -r e o marcador sobe depois dele', () => {
+    const i = fonte.indexOf("'rsync', '-r'")
+    expect(i).toBeGreaterThan(-1)
+    expect(i).toBeLessThan(fonte.indexOf('`${destino}/${MARCADOR}`'))
+  })
+  it('só escreve com --aplicar', () => {
+    expect(fonte).toMatch(/const aplicar = argv\.includes\('--aplicar'\)/)
+  })
+})
+
+describe('extrairZip e manifestoLocal (com zip de verdade)', () => {
+  it('acha a pasta do index.html, achata, e o md5 sai em base64 como o do GCS', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cva-'))
+    try {
+      const fonte = join(dir, 'fonte', 'MeuJogo', 'WebGL')
+      mkdirSync(join(fonte, 'Build'), { recursive: true })
+      writeFileSync(join(fonte, 'index.html'), '<html>sintetico</html>')
+      writeFileSync(join(fonte, 'Build', 'x.js'), 'var a = 1')
+      execFileSync('zip', ['-q', '-r', join(dir, 'deploy.zip'), 'MeuJogo'], {
+        cwd: join(dir, 'fonte'),
+      })
+      const pasta = extrairZip(join(dir, 'deploy.zip'), join(dir, 'saida'))
+      const m = manifestoLocal(pasta)
+      expect([...m.keys()].sort()).toEqual(['Build/x.js', 'index.html'])
+      expect(m.get('index.html')).toEqual({
+        tamanho: 22,
+        md5: createHash('md5').update('<html>sintetico</html>').digest('base64'),
+      })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('zip sem index.html: erro, para o jogo virar erro no resumo', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cva-'))
+    try {
+      mkdirSync(join(dir, 'fonte'))
+      writeFileSync(join(dir, 'fonte', 'leia.txt'), 'x')
+      execFileSync('zip', ['-q', '-r', join(dir, 'deploy.zip'), 'leia.txt'], {
+        cwd: join(dir, 'fonte'),
+      })
+      expect(() => extrairZip(join(dir, 'deploy.zip'), join(dir, 'saida'))).toThrow(
+        'index.html não encontrado'
+      )
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})

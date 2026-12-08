@@ -1,6 +1,6 @@
 // src/pages/Register.js
 import React, { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router'
 import { auth, googleProvider } from '../firebase'
 import { signInWithPopup, createUserWithEmailAndPassword, signOut } from 'firebase/auth'
 import { FcGoogle } from 'react-icons/fc'
@@ -18,7 +18,8 @@ import { apiJson, jsonBody } from '../api/httpClient'
 import { logPlatformEvent } from '../api/events'
 import { mensagemDeErroDeAuth } from '../utils/erroDeAuth'
 import { useProfile } from '../auth/ProfileContext'
-import { SCHOOLS, GRADE_OPTIONS } from '../constants/schools'
+import { GRADE_OPTIONS } from '../constants/schools'
+import { useEscolas } from '../hooks/useEscolas'
 import { corpoDoCadastroPorEmail, perfilDoCadastro } from '../utils/corpoDoCadastro'
 
 const ROLE_OPTIONS = [
@@ -41,6 +42,9 @@ export default function Register() {
   const navigate = useNavigate()
   // O provider já buscou /me antes do cadastro existir (404); o refresh limpa isso.
   const { refresh } = useProfile()
+  // Escolas de GET /schools (#33), sem lista fixa de reserva: se a lista não
+  // vier, o campo continua aceitando o nome digitado e diz por que não há sugestões.
+  const { escolas, erro: erroEscolas } = useEscolas()
 
   const dadosDoPerfil = () => ({ role, birthDate, school, grade })
 
@@ -181,9 +185,14 @@ export default function Register() {
           onChange={e => setSchool(e.target.value)}
         />
       </Field>
+      {erroEscolas && (
+        <span className="a2l-hint a2l-hint--error" role="alert">
+          {erroEscolas} Digite o nome da sua escola.
+        </span>
+      )}
       <datalist id="schools">
-        {SCHOOLS.map(s => (
-          <option key={s} value={s} />
+        {escolas.map(e => (
+          <option key={e.id} value={e.id} label={e.nome === e.id ? undefined : e.nome} />
         ))}
       </datalist>
     </>

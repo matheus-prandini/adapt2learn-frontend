@@ -3,6 +3,7 @@ import { LuUpload, LuFileText, LuSparkles, LuTrash2, LuInbox, LuRefreshCw } from
 import { toast } from 'react-toastify'
 import { apiFetch, parseJsonOrThrow } from '../../api/httpClient'
 import { pollAte } from '../../utils/polling'
+import { linhaDoGerador } from '../../utils/geradorDoDocumento'
 import {
   Card,
   Button,
@@ -361,6 +362,9 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
                     </div>
                     <div className="a2l-hint" style={{ marginTop: 2 }}>
                       {new Date(d.created_at).toLocaleString('pt-BR')}
+                    </div>
+                    <div className="a2l-hint" style={{ marginTop: 2 }}>
+                      {linhaDoGerador(d)}
                     </div>
                     <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
                       <Badge tone="neutral">{d.discipline}</Badge>

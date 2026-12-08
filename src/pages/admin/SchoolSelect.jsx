@@ -1,20 +1,29 @@
 import React from 'react'
 import Select from 'react-select'
-import { SCHOOLS } from '../../constants/schools'
+import { useEscolas } from '../../hooks/useEscolas'
 
-const OPTIONS = SCHOOLS.map(s => ({ value: s, label: s }))
-
-/** Seletor de escola compartilhado pelas abas de alunos e sessões. */
+/** Seletor de escola compartilhado pelas abas de alunos e sessões. A lista vem
+ * de GET /schools (#33); se ela não vier, o seletor diz isso, sem lista fixa. */
 export default function SchoolSelect({ value, onChange, minWidth = 220 }) {
+  const { escolas, carregando, erro } = useEscolas()
+  const options = escolas.map(e => ({ value: e.id, label: e.nome }))
   return (
-    <Select
-      classNamePrefix="a2l-select"
-      options={OPTIONS}
-      value={OPTIONS.find(o => o.value === value) ?? null}
-      onChange={opt => onChange(opt?.value ?? '')}
-      placeholder="Escola"
-      aria-label="Escola"
-      styles={{ container: base => ({ ...base, minWidth }) }}
-    />
+    <div>
+      <Select
+        classNamePrefix="a2l-select"
+        options={options}
+        value={options.find(o => o.value === value) ?? null}
+        onChange={opt => onChange(opt?.value ?? '')}
+        isLoading={carregando}
+        placeholder={erro ? 'Escolas indisponíveis' : 'Escola'}
+        aria-label="Escola"
+        styles={{ container: base => ({ ...base, minWidth }) }}
+      />
+      {erro && (
+        <p className="a2l-hint" role="alert" style={{ color: 'var(--a2l-danger)', marginTop: 6 }}>
+          {erro}
+        </p>
+      )}
+    </div>
   )
 }

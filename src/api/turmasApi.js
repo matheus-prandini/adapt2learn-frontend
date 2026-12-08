@@ -1,4 +1,5 @@
-import { apiJson } from './httpClient'
+import { apiJson, jsonBody } from './httpClient'
+import { normalizarProgresso } from '../utils/metaSemanal'
 
 /**
  * Turmas e painel da turma (adapt2learn#150, roadmap R7).
@@ -18,18 +19,72 @@ const texto = v => (typeof v === 'string' ? v : '')
 const inteiro = v => (Number.isFinite(v) && v >= 0 ? Math.trunc(v) : 0)
 const lista = v => (Array.isArray(v) ? v : [])
 
-/** @returns {Promise<{ id: string, nome: string, serie: string, ativa: boolean }[]>} */
+/**
+ * @typedef {{ id: string, nome: string, serie: string, ativa: boolean,
+ *   codigo: string | null, codigoExpiraEm: string | null }} TurmaNaLista
+ */
+
+const codigoDeTurma = v => (typeof v === 'string' && /^[0-9]{6}$/.test(v) ? v : null)
+const dataIso = v => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null)
+
+/**
+ * Turma normalizada: só os campos que as telas usam, com tipo garantido. Código
+ * fora do formato de 6 dígitos vira `null` (a tela não mostra código errado).
+ * @param {unknown} bruta
+ * @returns {TurmaNaLista | null}
+ */
+export function normalizarTurma(bruta) {
+  const t = /** @type {Record<string, any>} */ (bruta ?? {})
+  if (typeof t.id !== 'string' || !t.id) return null
+  return {
+    id: t.id,
+    nome: texto(t.nome) || t.id,
+    serie: texto(t.serie),
+    ativa: t.ativa !== false,
+    codigo: codigoDeTurma(t.codigo),
+    codigoExpiraEm: dataIso(t.codigo_expira_em),
+  }
+}
+
+/** @returns {Promise<TurmaNaLista[]>} */
 export async function listarTurmas() {
   /** @type {ListaDeTurmas} */
   const turmas = await apiJson('/classes', undefined, 'Não foi possível carregar as turmas.')
   return lista(turmas)
-    .filter(t => t && typeof t.id === 'string' && t.id)
-    .map(t => ({
-      id: t.id,
-      nome: texto(t.nome) || t.id,
-      serie: texto(t.serie),
-      ativa: t.ativa !== false,
-    }))
+    .map(normalizarTurma)
+    .filter(t => t !== null)
+}
+
+/**
+ * Cria uma turma na escola do token (a escola não vai no corpo), já com código.
+ * @param {{ nome: string, serie?: string }} dados
+ * @returns {Promise<TurmaNaLista>}
+ */
+export async function criarTurma({ nome, serie }) {
+  /** @type {import('../types/contrato').CorpoDe<'/api/classes', 'POST'>} */
+  const corpo = { nome: nome.trim(), serie: serie && serie.trim() ? serie.trim() : null }
+  const criada = await apiJson(
+    '/classes',
+    { method: 'POST', ...jsonBody(corpo) },
+    'Não foi possível criar a turma.'
+  )
+  const turma = normalizarTurma(criada)
+  if (!turma) throw new Error('Não foi possível criar a turma.')
+  return turma
+}
+
+/**
+ * Gera um código novo; o anterior deixa de valer na hora.
+ * @param {string} classId
+ * @returns {Promise<{ codigo: string | null, codigoExpiraEm: string | null }>}
+ */
+export async function gerarCodigoNovo(classId) {
+  const r = await apiJson(
+    `/classes/${encodeURIComponent(classId)}/codigo`,
+    { method: 'POST' },
+    'Não foi possível gerar um código novo.'
+  )
+  return { codigo: codigoDeTurma(r?.codigo), codigoExpiraEm: dataIso(r?.codigo_expira_em) }
 }
 
 const habilidade = h => ({
@@ -55,6 +110,11 @@ export function normalizarPainel(bruto) {
       .map(habilidade)
       .filter(h => h.skill),
     leituraCortada: p.leitura_cortada === true,
+    // Meta semanal da escola (#151): null quando desligada.
+    metaSemanalMinutos:
+      Number.isInteger(p.meta_semanal_minutos) && p.meta_semanal_minutos > 0
+        ? p.meta_semanal_minutos
+        : null,
     alunos: lista(p.alunos)
       .filter(a => a && typeof a.aluno_id === 'string')
       .map(a => ({
@@ -69,6 +129,7 @@ export function normalizarPainel(bruto) {
         travadoEm: lista(a.travado_em)
           .map(t => ({ skill: texto(t?.skill), errosSeguidos: inteiro(t?.erros_seguidos) }))
           .filter(t => t.skill),
+        meta: normalizarProgresso(a.meta_semanal),
       })),
   }
 }

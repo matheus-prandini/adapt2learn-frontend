@@ -20,6 +20,15 @@ on:
     - cron: '17 16 * * *' # 13:17 BRT
     - cron: '47 16 * * *' # 13:47 BRT (repescagem)
   workflow_dispatch:
+    inputs:
+      lote:
+        # O agendamento do GitHub não criou nenhuma execução em 08/12
+        # (adapt2learn#292). Com `lote` marcado, o dispatch decide como o
+        # lote agendado: só publica se houver novidade. É o caminho da
+        # tarefa agendada do time; sem `lote`, o manual publica sempre.
+        description: 'Rodar como o lote agendado (só se houver novidade)'
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-homologacao
@@ -49,7 +58,7 @@ jobs:
         id: decidir
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENTO: ${{ github.event_name }}
+          EVENTO: ${{ inputs.lote && 'schedule' || github.event_name }}
           WORKFLOW: deploy_homologacao.yml
           HOMOLOGACAO_CONFIGURADA: ${{ vars.STAGING_WIF_PROVIDER }}
         run: node scripts/o-que-publicar.mjs
@@ -157,3 +166,74 @@ jobs:
 
       - name: Deploy Hosting (homologação)
         run: npx firebase-tools@15.34.1 deploy --only hosting --project "$PROJECT_ID" --non-interactive
+
+  # E2E com Playwright (front #82): abre a homologação recém-publicada como um
+  # aluno e um professor sintéticos, nos três fluxos de e2e/. Testa o que está
+  # no ar, não o diff, por isso fica aqui e não no ci.yml.
+  #
+  # Desligado até `vars.STAGING_E2E` = `on`. Precisa, no environment
+  # `homologacao` deste repositório, dos secrets HOMOLOG_SENHA_ALUNO e
+  # HOMOLOG_SENHA_PROFESSOR (as mesmas senhas da semente do backend).
+  # Opcionais: STAGING_E2E_URL (padrão https://<projeto>.web.app) e
+  # STAGING_E2E_JOGO_ID (jogo real publicado na homologação, id alfanumérico).
+  #
+  # Sem trace e sem vídeo, de propósito: o repositório é público, e o trace
+  # guardaria o token e a senha da conta sintética. Em falha, sobem só as
+  # capturas de tela (o retrato em texto da página também guarda a senha).
+  e2e:
+    name: e2e (homologação)
+    needs: [deploy]
+    if: vars.STAGING_E2E == 'on' && needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: homologacao
+    permissions:
+      contents: read
+    env:
+      PROJECT_ID: ${{ vars.STAGING_GCP_PROJECT }}
+      E2E_BASE_URL: ${{ vars.STAGING_E2E_URL }}
+      E2E_JOGO_ID: ${{ vars.STAGING_E2E_JOGO_ID }}
+      E2E_ALUNO_SENHA: ${{ secrets.HOMOLOG_SENHA_ALUNO }}
+      E2E_PROFESSOR_SENHA: ${{ secrets.HOMOLOG_SENHA_PROFESSOR }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Conferir o alvo (nunca a produção)
+        shell: bash
+        run: |
+          alvo="${E2E_BASE_URL:-https://${PROJECT_ID}.web.app}"
+          case "$alvo" in
+            https://*) ;;
+            *) echo "::error::URL do E2E precisa ser https."; exit 1 ;;
+          esac
+          case "$alvo" in
+            *adapt2learn-api*) echo "::error::A URL do E2E aponta para a PRODUÇÃO."; exit 1 ;;
+          esac
+          [ -n "$E2E_ALUNO_SENHA" ] && [ -n "$E2E_PROFESSOR_SENHA" ] || {
+            echo "::error::Faltam os secrets HOMOLOG_SENHA_ALUNO e HOMOLOG_SENHA_PROFESSOR no environment homologacao."
+            exit 1
+          }
+          echo "E2E_BASE_URL=$alvo" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.x'
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Playwright (três fluxos)
+        run: npx playwright test --trace off
+
+      - name: Relatório da falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-homologacao
+          # Só as capturas: o retrato em texto da página guarda o valor da senha.
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 7

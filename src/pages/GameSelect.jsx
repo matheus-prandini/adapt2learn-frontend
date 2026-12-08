@@ -1,6 +1,6 @@
 // src/pages/GameSelect.js
 import React, { useState, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { LuGamepad2, LuPlay, LuRepeat, LuTarget, LuInbox } from 'react-icons/lu'
 import { toast } from 'react-toastify'
 import { apiJson, jsonBody } from '../api/httpClient'
@@ -10,11 +10,12 @@ import { caminhoParaAbrir, urlDoJogo } from '../utils/urlDoJogo'
 import { pastaDoJogoResponde } from '../utils/sondaDoJogo'
 import { useProfile } from '../auth/ProfileContext'
 import { listWordChallengesForSchool } from '../api/wordChallengesApi'
+import { lerOfertaDaEscola } from '../api/ofertaDaEscolaApi'
 import {
   buildContentCatalog,
-  filterAllowedSubareas,
   getGameId,
-  hasSubareaRestriction,
+  opcoesDaOferta,
+  SEM_RESTRICAO,
 } from '../utils/contentOptions'
 import {
   AppShell,
@@ -34,6 +35,7 @@ export default function GameSelect() {
   const [gamesList, setGamesList] = useState([])
   const [selectedGame, setSelectedGame] = useState(null)
   const [wordChallengesList, setWordChallengesList] = useState([])
+  const [oferta, setOferta] = useState(SEM_RESTRICAO)
   const [optionsError, setOptionsError] = useState('')
   const [discipline, setDiscipline] = useState('')
   const [subarea, setSubarea] = useState('')
@@ -53,8 +55,9 @@ export default function GameSelect() {
     let cancelled = false
     ;(async () => {
       try {
-        // Três chamadas independentes: em paralelo, não em fila.
-        const [docs, games, wordItems] = await Promise.all([
+        // Quatro chamadas independentes: em paralelo, não em fila. A oferta
+        // nunca rejeita (sem a rota, segue sem restrição).
+        const [docs, games, wordItems, ofertaDaEscola] = await Promise.all([
           apiJson(`/documents/school/${schoolId}`, undefined, 'Falha ao carregar documentos'),
           listGamesWithIcons(),
           listWordChallengesForSchool(schoolId).catch(wordErr => {
@@ -63,8 +66,10 @@ export default function GameSelect() {
               setOptionsError('Não foi possível carregar opções de desafios de palavras.')
             return []
           }),
+          lerOfertaDaEscola(),
         ])
         if (cancelled) return
+        setOferta(ofertaDaEscola)
         setDocsList(docs)
         setGamesList(games)
         setWordChallengesList(wordItems)
@@ -85,18 +90,12 @@ export default function GameSelect() {
     [docsList, wordChallengesList]
   )
 
-  // Escolas com restrição ativa (estudo em andamento) só exibem as subáreas
-  // permitidas — e escondem disciplinas que ficariam sem nenhuma subárea.
-  const disciplineOptions = useMemo(() => {
-    if (!hasSubareaRestriction(schoolId)) return contentCatalog.disciplines
-    return contentCatalog.disciplines.filter(
-      d => filterAllowedSubareas(schoolId, contentCatalog.getSubareas(d)).length > 0
-    )
-  }, [contentCatalog, schoolId])
-
-  const subareaOptions = useMemo(
-    () => filterAllowedSubareas(schoolId, contentCatalog.getSubareas(discipline)),
-    [contentCatalog, discipline, schoolId]
+  // A oferta da escola (adapt2learn#291) corta disciplinas e subáreas. Os
+  // documentos já chegam filtrados do backend; o banco de palavras não, e é
+  // por isso que o corte é feito aqui no catálogo inteiro.
+  const { disciplinas: disciplineOptions, subareas: subareaOptions } = useMemo(
+    () => opcoesDaOferta(contentCatalog, oferta, discipline),
+    [contentCatalog, oferta, discipline]
   )
 
   // Com uma única opção disponível, pré-seleciona — menos chance de o aluno
