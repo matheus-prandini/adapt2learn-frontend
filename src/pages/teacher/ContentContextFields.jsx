@@ -1,8 +1,10 @@
 import React from 'react'
 import { LuSlidersHorizontal, LuPlus } from 'react-icons/lu'
 import { Card, Field, Button } from '../../components/ui'
+import { disciplinaEmTextoLivre } from '../../utils/contentOptions'
 
 const NEW_SUBAREA_VALUE = '__new_subarea__'
+const NEW_DISCIPLINE_VALUE = '__new_discipline__'
 
 /**
  * Jogo + disciplina + subárea (opções de documentos + word-challenges do jogo).
@@ -13,6 +15,8 @@ export default function ContentContextFields({
   onGameChange,
   discipline,
   onDisciplineChange,
+  disciplineIsCustom,
+  onDisciplineCustomModeChange,
   subarea,
   onSubareaChange,
   subareaIsCustom,
@@ -22,6 +26,13 @@ export default function ContentContextFields({
   loadingOptions,
 }) {
   const showSubareaSelect = discipline && subareaOptions.length > 0 && !subareaIsCustom
+
+  const disciplineAsText = disciplinaEmTextoLivre({
+    opcoes: disciplineOptions,
+    carregando: loadingOptions,
+    pediuNova: disciplineIsCustom,
+  })
+  const catalogEmpty = !loadingOptions && disciplineOptions.length === 0
 
   const subareaSelectValue = subarea && subareaOptions.includes(subarea) ? subarea : ''
 
@@ -50,20 +61,53 @@ export default function ContentContextFields({
           </select>
         </Field>
 
-        <Field label="Disciplina">
-          <select
-            value={discipline}
-            onChange={e => onDisciplineChange(e.target.value)}
-            disabled={loadingOptions}
-          >
-            <option value="">Selecione…</option>
-            {disciplineOptions.map(d => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <div className="a2l-field">
+          <Field label="Disciplina">
+            {disciplineAsText ? (
+              <input
+                type="text"
+                placeholder="Ex: Matemática"
+                value={discipline}
+                onChange={e => onDisciplineChange(e.target.value)}
+              />
+            ) : (
+              <select
+                value={discipline}
+                onChange={e => {
+                  if (e.target.value === NEW_DISCIPLINE_VALUE) {
+                    onDisciplineCustomModeChange(true)
+                    onDisciplineChange('')
+                  } else {
+                    onDisciplineChange(e.target.value)
+                  }
+                }}
+                disabled={loadingOptions}
+              >
+                <option value="">Selecione…</option>
+                {disciplineOptions.map(d => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+                <option value={NEW_DISCIPLINE_VALUE}>+ Nova disciplina…</option>
+              </select>
+            )}
+          </Field>
+          {disciplineIsCustom && disciplineOptions.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<LuPlus size={13} />}
+              style={{ alignSelf: 'flex-start', marginTop: 2 }}
+              onClick={() => {
+                onDisciplineCustomModeChange(false)
+                onDisciplineChange('')
+              }}
+            >
+              Voltar às disciplinas existentes
+            </Button>
+          )}
+        </div>
 
         <div className="a2l-field">
           <Field label="Subárea">
@@ -122,7 +166,9 @@ export default function ContentContextFields({
       <p className="a2l-hint" style={{ marginTop: 14 }}>
         {loadingOptions
           ? 'Carregando disciplinas e subáreas…'
-          : 'As opções vêm dos documentos da escola e dos desafios de palavras já cadastrados.'}
+          : catalogEmpty
+            ? 'Esta escola ainda não tem conteúdo. Digite a disciplina e a subárea do primeiro envio.'
+            : 'As opções vêm dos documentos da escola e dos desafios de palavras já cadastrados.'}
       </p>
     </Card>
   )
