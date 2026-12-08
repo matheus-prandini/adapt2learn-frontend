@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { toast } from 'react-toastify'
 import { LuPlus, LuEye, LuTrash2, LuInbox } from 'react-icons/lu'
 import { apiJson } from '../../api/httpClient'

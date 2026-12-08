@@ -1,6 +1,6 @@
 // src/pages/GameSelect.js
 import React, { useState, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { LuGamepad2, LuPlay, LuRepeat, LuTarget, LuInbox } from 'react-icons/lu'
 import { toast } from 'react-toastify'
 import { apiJson, jsonBody } from '../api/httpClient'

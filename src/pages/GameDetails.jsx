@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { storage } from '../firebase'
 import { apiJson, jsonBody } from '../api/httpClient'
 import { pollAte } from '../utils/polling'
