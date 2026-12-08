@@ -390,8 +390,9 @@ proteção: `pages/admin/AdaptacaoTab.jsx` (618 linhas),
   `@deprecated`; use `parsePedagogicalMeta`.
 - **`normalizeContentKey` ignora acento desde a #9** (NFD + remove
   `\p{Diacritic}`, mais caixa e espaço). "Matematica" e "Matemática" são uma
-  disciplina só no select do aluno, mostrada com acento (`preferirGrafia`).
-  O backend compara as grafias do mesmo jeito: **mudar a chave de um lado sem
+  disciplina só no select do aluno, mostrada com acento e, no empate, em
+  caixa de título (`preferirGrafia`).
+  O backend compara as grafias do mesmo jeito (adapt2learn#163): **mudar a chave de um lado sem
   o outro esconde questões do aluno**, porque o valor escolhido aqui é o que
   o backend filtra.
 - **A allowlist de subáreas por escola está vazia hoje**

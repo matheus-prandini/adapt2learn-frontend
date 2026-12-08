@@ -57,6 +57,10 @@ describe('restrição de subárea por escola (allowlist vazia)', () => {
     expect(normalizeContentKey('Álgebra')).toBe('algebra')
   })
 
+  test('espaço repetido no meio não faz chave nova', () => {
+    expect(normalizeContentKey('Geometria  Plana')).toBe('geometria plana')
+  })
+
   test('letras diferentes continuam diferentes', () => {
     expect(normalizeContentKey('Geometria Plana')).not.toBe(
       normalizeContentKey('Geometria Espacial')
@@ -115,9 +119,28 @@ describe('buildContentCatalog', () => {
     expect(comAntes.getSubareas('Portugues')).toEqual(['Função'])
   })
 
-  it('mantém a grafia da primeira ocorrência, não a última', () => {
+  // Mudou de propósito com a #9: entre "Matemática" e "MATEMÁTICA" fica a de
+  // caixa de título, venha antes ou depois. É a que o backend (adapt2learn#163)
+  // acha a partir das outras grafias.
+  it('prefere a caixa de título à toda maiúscula, venha antes ou depois', () => {
     expect(buildContentCatalog(docs, palavras).disciplines).toContain('Matemática')
-    expect(buildContentCatalog(palavras, docs).disciplines).toContain('MATEMÁTICA')
+    expect(buildContentCatalog(palavras, docs).disciplines).toContain('Matemática')
+    expect(buildContentCatalog(palavras, docs).getSubareas('Matemática')).toEqual([
+      'Geometria Plana',
+    ])
+  })
+
+  it('no empate de qualidade, mantém a grafia da primeira ocorrência', () => {
+    const a = buildContentCatalog([{ discipline: 'Geometria Plana', subarea: 'X' }], [])
+    const b = buildContentCatalog(
+      [
+        { discipline: 'Geometria plana', subarea: 'X' },
+        { discipline: 'Geometria Plana', subarea: 'X' },
+      ],
+      []
+    )
+    expect(a.disciplines).toEqual(['Geometria Plana'])
+    expect(b.disciplines).toEqual(['Geometria plana'])
   })
 
   it('ordena em pt-BR — acento não joga o item para o fim da lista', () => {
@@ -185,11 +208,22 @@ describe('getGameId', () => {
 })
 
 describe('preferirGrafia', () => {
-  it('troca só quando a nova tem acento e a atual não', () => {
+  it('acento vale mais que caixa', () => {
     expect(preferirGrafia('Matematica', 'Matemática')).toBe('Matemática')
     expect(preferirGrafia('Matemática', 'Matematica')).toBe('Matemática')
+    expect(preferirGrafia('Matematica', 'MATEMÁTICA')).toBe('MATEMÁTICA')
+  })
+
+  it('com o mesmo acento, a caixa de título vence a toda maiúscula ou toda minúscula', () => {
+    expect(preferirGrafia('MATEMÁTICA', 'Matemática')).toBe('Matemática')
+    expect(preferirGrafia('matemática', 'Matemática')).toBe('Matemática')
     expect(preferirGrafia('Matemática', 'MATEMÁTICA')).toBe('Matemática')
-    expect(preferirGrafia('Artes', 'ARTES')).toBe('Artes')
+    expect(preferirGrafia('ARTES', 'Artes')).toBe('Artes')
+  })
+
+  it('empate mantém a atual', () => {
+    expect(preferirGrafia('Geometria plana', 'Geometria Plana')).toBe('Geometria plana')
+    expect(preferirGrafia('Artes', 'Artes')).toBe('Artes')
   })
 
   it('cedilha conta como acento', () => {
