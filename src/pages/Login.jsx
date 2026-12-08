@@ -8,6 +8,7 @@ import { LuLock, LuMail, LuLogIn } from 'react-icons/lu'
 import { AuthShell, Card, Button, Field, Alert, SegmentedControl } from '../components/ui'
 import { fetchProfile } from '../api/profile'
 import { logPlatformEvent } from '../api/events'
+import { mensagemDeErroDeAuth } from '../utils/erroDeAuth'
 
 const UNREGISTERED_MSG = 'Usuário não cadastrado. Faça o registro primeiro.'
 
@@ -33,7 +34,7 @@ export default function Login() {
     try {
       await fetchProfile()
     } catch (err) {
-      const msg = err.status === 404 ? UNREGISTERED_MSG : err.message
+      const msg = err.status === 404 ? UNREGISTERED_MSG : mensagemDeErroDeAuth(err)
       // Antes do signOut: depois dele não há token e o evento se perderia.
       await logPlatformEvent('login_failed', { method: methodName, message: msg })
       await signOut(auth)
@@ -51,7 +52,7 @@ export default function Login() {
       await signInWithPopup(auth, googleProvider)
       await completeSignIn('google')
     } catch (err) {
-      setError('Erro ao entrar com Google: ' + err.message)
+      setError(mensagemDeErroDeAuth(err))
       // Sem usuário autenticado o evento não tem como ser enviado; fica no console.
       await logPlatformEvent('login_failed', { method: 'google', message: err.message })
     } finally {
@@ -67,7 +68,7 @@ export default function Login() {
       await signInWithEmailAndPassword(auth, email, password)
       await completeSignIn('email')
     } catch (err) {
-      setError('Erro ao entrar: ' + err.message)
+      setError(mensagemDeErroDeAuth(err))
       await logPlatformEvent('login_failed', { method: 'email', message: err.message })
     } finally {
       setLoading(false)
