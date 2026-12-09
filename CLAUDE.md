@@ -407,6 +407,8 @@ passe.
   versão (ADR 0012 passo 4, #162; `scripts/manifesto-do-jogo.mjs`) contra
   `contrato/game.schema.json` e o recorte `contrato/jogo.openapi.json`, ambos
   copiados do backend: inválido recusa o run; sem manifesto, publica com aviso.
+  A seção `ia` (personagens de IA, ADR 0015) segue o esquema, e um
+  `ia.agentes[].id` repetido também recusa (o esquema não expressa isso).
   Se o `alternativas` do manifesto diverge do input `alternativas_aceitas`
   (o cadastro do jogo; padrão `numerica`, porque o run não tem token da API),
   o run só avisa no resumo (ADR 0014 passo 2, #183). O admin da plataforma

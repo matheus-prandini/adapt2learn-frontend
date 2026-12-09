@@ -33,6 +33,53 @@
       "type": "array",
       "uniqueItems": true
     },
+    "ia": {
+      "additionalProperties": false,
+      "description": "Opcional: os personagens de IA do jogo (ADR 0015). A chave do provedor nunca vai no jogo; a conversa passa pela plataforma. Os ids não se repetem.",
+      "properties": {
+        "agentes": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "description": "Identificador do personagem (minúsculas, dígitos, - e _).",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+                "type": "string"
+              },
+              "instrucoes": {
+                "description": "Instruções do personagem. A plataforma põe antes delas o prefixo de segurança dela; o pedido do aluno nunca as traz. O teto de tamanho é da config da plataforma.",
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              "max_tokens": {
+                "description": "Tokens da resposta; vale o menor entre este e o teto da config da plataforma.",
+                "maximum": 4096,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "resposta_de_recusa": {
+                "description": "A fala do personagem quando algo é barrado. Sem ela, a da plataforma.",
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "instrucoes"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "agentes"
+      ],
+      "type": "object"
+    },
     "id": {
       "description": "O game_id do jogo, como cadastrado na plataforma.",
       "pattern": "^[A-Za-z0-9]{1,64}$",
@@ -42,11 +89,13 @@
       "description": "Operações da API que o jogo chama, como 'POST /api/igplato/answer'.",
       "items": {
         "enum": [
+          "GET /api/examples",
           "GET /api/study/session-plan",
           "GET /api/word-challenges",
           "GET /api/word-challenges/puzzles",
           "POST /api/events/game",
           "POST /api/igplato/answer",
+          "POST /api/jogos/{game_id}/ia/{agente}",
           "POST /api/puzzles",
           "POST /api/user_responses",
           "POST /api/word-challenges/responses"

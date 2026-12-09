@@ -51,6 +51,114 @@
         "title": "EventoDeJogoGravado",
         "type": "object"
       },
+      "ExampleSessionItem": {
+        "properties": {
+          "alternatives": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternatives"
+          },
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "math_formula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Math Formula"
+          },
+          "math_reasoning": {
+            "title": "Math Reasoning",
+            "type": "string"
+          },
+          "math_solution": {
+            "title": "Math Solution",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "question_id": {
+            "title": "Question Id",
+            "type": "string"
+          },
+          "scratch_reasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scratch Reasoning"
+          },
+          "scratch_solution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scratch Solution"
+          }
+        },
+        "required": [
+          "document_id",
+          "question_id",
+          "question",
+          "math_reasoning",
+          "math_solution",
+          "math_formula",
+          "scratch_reasoning",
+          "scratch_solution"
+        ],
+        "title": "ExampleSessionItem",
+        "type": "object"
+      },
+      "FalaDoPedido": {
+        "additionalProperties": false,
+        "properties": {
+          "papel": {
+            "enum": [
+              "aluno",
+              "personagem"
+            ],
+            "title": "Papel",
+            "type": "string"
+          },
+          "texto": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "papel",
+          "texto"
+        ],
+        "title": "FalaDoPedido",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -242,6 +350,41 @@
         "title": "MessageItem",
         "type": "object"
       },
+      "PedidoDeConversa": {
+        "additionalProperties": false,
+        "description": "Só as falas. Instrução, modelo e temperatura nunca vêm do pedido (ADR 0015 §2).",
+        "properties": {
+          "contexto": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Onde o aluno está no jogo. Tratado como fala do aluno, nunca como instrução.",
+            "title": "Contexto"
+          },
+          "falas": {
+            "description": "A conversa até aqui, da mais antiga à mais nova; a última é do aluno. O máximo de falas e de caracteres vem da config da plataforma.",
+            "items": {
+              "$ref": "#/components/schemas/FalaDoPedido"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Falas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "falas"
+        ],
+        "title": "PedidoDeConversa",
+        "type": "object"
+      },
       "PlanoDaSessao": {
         "additionalProperties": true,
         "description": "`GET /study/session-plan`: qual bloco o aluno joga agora.\n\n`weight_values` é `weights` como lista alinhada a `skill_ids`, porque o\n`JsonUtility` do Unity não desserializa dicionário. `probe_items` só vem na\nsondagem de numeracia.",
@@ -335,6 +478,39 @@
           "weight_values"
         ],
         "title": "PlanoDaSessao",
+        "type": "object"
+      },
+      "RespostaDaConversa": {
+        "additionalProperties": false,
+        "properties": {
+          "config_versao": {
+            "description": "A versão da config da IA dos jogos usada.",
+            "title": "Config Versao",
+            "type": "string"
+          },
+          "recusada": {
+            "description": "true quando a moderação barrou a entrada ou a saída.",
+            "title": "Recusada",
+            "type": "boolean"
+          },
+          "restantes_hoje": {
+            "description": "Falas que o aluno ainda tem hoje.",
+            "title": "Restantes Hoje",
+            "type": "integer"
+          },
+          "texto": {
+            "description": "A fala do personagem (ou a de recusa).",
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto",
+          "recusada",
+          "restantes_hoje",
+          "config_versao"
+        ],
+        "title": "RespostaDaConversa",
         "type": "object"
       },
       "RespostaDePalavraSalva": {
@@ -799,6 +975,133 @@
         ]
       }
     },
+    "/api/examples": {
+      "get": {
+        "operationId": "get_examples_api_examples_get",
+        "parameters": [
+          {
+            "description": "ID da escola",
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "description": "ID da escola",
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "ID do jogo",
+            "in": "query",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "description": "ID do jogo",
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Disciplina",
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "description": "Disciplina",
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Subárea",
+            "in": "query",
+            "name": "subarea",
+            "required": true,
+            "schema": {
+              "description": "Subárea",
+              "title": "Subarea",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Quantidade máxima de exemplos",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 15,
+              "description": "Quantidade máxima de exemplos",
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "(Opcional) Nome do arquivo",
+            "in": "query",
+            "name": "filename",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "(Opcional) Nome do arquivo",
+              "title": "Filename"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExampleSessionItem"
+                  },
+                  "title": "Response Get Examples Api Examples Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Itens-Fora-Do-Tipo": {
+                "description": "Quantos itens do banco ficaram de fora porque o tipo de alternativa não é o que o jogo desenha (ADR 0014). Ausente em escola com estudo, que não corta.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Recupera N exemplos, priorizando nunca vistos e incluindo adaptive a partir da 2ª sessão do jogo",
+        "tags": [
+          "jogo"
+        ]
+      }
+    },
     "/api/igplato/answer": {
       "post": {
         "description": "Grava o evento de um item que o jogo gerou.\n\nEm leitura o backend manda o conteúdo, então ele sabe o que foi servido e\nderiva tudo. Em numeracia o jogo GERA o item sob as restrições do domínio —\ne aí só quem gerou sabe qual operação saiu. Por isso `skill` e `phase` vêm\ndo cliente aqui, e não derivados: não há de onde derivá-los.\n\n`domain` e `skill` são validados contra o Domain Model. Um rótulo que não\nexiste é recusado em vez de gravado: evento com habilidade fantasma seria\ndescartado silenciosamente pelo Learner Model, e silêncio é o que não se\nquer num dado que sustenta a medida.",
@@ -841,6 +1144,74 @@
           }
         ],
         "summary": "Registra a resposta a um item GERADO pelo jogo (numeracia). Aluno autenticado.",
+        "tags": [
+          "jogo"
+        ]
+      }
+    },
+    "/api/jogos/{game_id}/ia/{agente}": {
+      "post": {
+        "operationId": "conversar_api_jogos__game_id__ia__agente__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9]{1,64}$",
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agente",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Agente",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeConversa"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaDaConversa"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Uma fala do personagem de IA do jogo, pela plataforma (ADR 0015)",
         "tags": [
           "jogo"
         ]
