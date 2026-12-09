@@ -2064,6 +2064,18 @@
       },
       "Game": {
         "properties": {
+          "alternativas_aceitas": {
+            "description": "Tipos de alternativa que o jogo desenha (ADR 0014). Padrão: só numérica.",
+            "items": {
+              "enum": [
+                "numerica",
+                "texto"
+              ],
+              "type": "string"
+            },
+            "title": "Alternativas Aceitas",
+            "type": "array"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -2207,6 +2219,26 @@
       },
       "GamePatch": {
         "properties": {
+          "alternativas_aceitas": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "numerica",
+                    "texto"
+                  ],
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tipos de alternativa que o jogo desenha (ADR 0014): 'numerica', 'texto' ou os dois. Lista vazia ou tipo desconhecido: 422.",
+            "title": "Alternativas Aceitas"
+          },
           "has_options": {
             "anyOf": [
               {
@@ -2749,6 +2781,24 @@
             ],
             "title": "Active Version"
           },
+          "alternativas_aceitas": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "numerica",
+                    "texto"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternativas Aceitas"
+          },
           "created_at": {
             "anyOf": [
               {
@@ -3001,6 +3051,24 @@
               }
             ],
             "title": "Active Version"
+          },
+          "alternativas_aceitas": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "numerica",
+                    "texto"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternativas Aceitas"
           },
           "caminho": {
             "anyOf": [
@@ -6424,6 +6492,40 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VersaoNoAr": {
+        "description": "O commit que este processo está servindo, e quando foi publicado.",
+        "properties": {
+          "construido_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando o deploy desta versão começou, em UTC (ISO 8601); null fora do deploy.",
+            "examples": [
+              "2026-12-09T16:17:00Z"
+            ],
+            "title": "Construido Em"
+          },
+          "sha": {
+            "description": "Commit inteiro (40 hexadecimais), ou \"desconhecido\" fora do deploy.",
+            "examples": [
+              "0123456789abcdef0123456789abcdef01234567",
+              "desconhecido"
+            ],
+            "title": "Sha",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha"
+        ],
+        "title": "VersaoNoAr",
         "type": "object"
       },
       "VersaoPublicadaDoJogo": {
@@ -11222,6 +11324,24 @@
           }
         ],
         "summary": "Set User Group"
+      }
+    },
+    "/api/versao": {
+      "get": {
+        "operationId": "versao_api_versao_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersaoNoAr"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Commit do backend no ar e quando foi publicado (sem login)"
       }
     },
     "/api/warmup_example": {

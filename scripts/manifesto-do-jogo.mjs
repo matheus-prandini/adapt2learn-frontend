@@ -228,6 +228,56 @@ export function resumoDoManifesto(resultado, { gameId, versao }) {
     .join('\n')}\n`
 }
 
+/** Tipos de alternativa da ADR 0014, na ordem em que aparecem no resumo. */
+export const TIPOS_DE_ALTERNATIVA = ['numerica', 'texto']
+const ordenar = lista => TIPOS_DE_ALTERNATIVA.filter(t => lista.includes(t))
+
+/**
+ * O input `alternativas_aceitas` do deploy_game ("numerica", "numerica,texto").
+ * Vazio = o padrão da plataforma, ["numerica"]. Tipo desconhecido = null.
+ * @param {string | undefined} texto
+ * @returns {string[] | null}
+ */
+export function lerAlternativasAceitas(texto) {
+  const partes = String(texto ?? '')
+    .split(',')
+    .map(p => p.trim())
+    .filter(Boolean)
+  if (partes.length === 0) return ['numerica']
+  if (!partes.every(p => TIPOS_DE_ALTERNATIVA.includes(p))) return null
+  return ordenar(partes)
+}
+
+/**
+ * Tipo de alternativa que o manifesto declara, já normalizado: o texto
+ * "numerica" (formato de antes) vale ["numerica"]. Sem o campo: null.
+ * @param {unknown} manifesto
+ * @returns {string[] | null}
+ */
+export function alternativasDoManifesto(manifesto) {
+  const valor = /** @type {any} */ (manifesto)?.alternativas
+  if (valor === 'numerica') return ['numerica']
+  if (Array.isArray(valor)) return ordenar(valor)
+  return null
+}
+
+/**
+ * Aviso quando o manifesto e o cadastro do jogo (`alternativas_aceitas`)
+ * divergem (ADR 0014 passo 2, #183). Só avisa: não recusa neste passo.
+ * @param {{ manifesto: unknown, aceitas: string[] }} a
+ * @returns {string | null}
+ */
+export function avisoDasAlternativas({ manifesto, aceitas }) {
+  const doManifesto = alternativasDoManifesto(manifesto)
+  if (!doManifesto) return null
+  if (iguais(doManifesto, ordenar(aceitas))) return null
+  return (
+    `O manifesto diz alternativas ${JSON.stringify(doManifesto)}, e o cadastro do jogo ` +
+    `(alternativas_aceitas) diz ${JSON.stringify(ordenar(aceitas))}. A plataforma entrega o ` +
+    'tipo do cadastro: confira qual dos dois está certo e corrija o outro.'
+  )
+}
+
 /** Lê `--nome valor` de argv. */
 function opcao(argv, nome) {
   const i = argv.indexOf(nome)
@@ -238,9 +288,16 @@ function principal(argv) {
   const pasta = argv[2]
   const gameId = opcao(argv, '--id')
   const versao = opcao(argv, '--versao')
-  if (!pasta || !gameId || !versao || !statSync(pasta, { throwIfNoEntry: false })?.isDirectory()) {
+  const aceitas = lerAlternativasAceitas(opcao(argv, '--alternativas-aceitas'))
+  if (
+    !pasta ||
+    !gameId ||
+    !versao ||
+    !aceitas ||
+    !statSync(pasta, { throwIfNoEntry: false })?.isDirectory()
+  ) {
     console.error(
-      'uso: node scripts/manifesto-do-jogo.mjs <pasta-da-versão> --id <game_id> --versao <versão>'
+      'uso: node scripts/manifesto-do-jogo.mjs <pasta-da-versão> --id <game_id> --versao <versão> [--alternativas-aceitas numerica,texto]'
     )
     return 2
   }
@@ -273,6 +330,12 @@ function principal(argv) {
       `::error::Manifesto inválido (${resultado.erros.length} erro(s)): a versão não é publicada.`
     )
     return 1
+  }
+  const aviso = avisoDasAlternativas({ manifesto: JSON.parse(texto), aceitas })
+  if (aviso) {
+    console.log(`::warning title=Tipo de alternativa::${aviso}`)
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `> ⚠️ ${aviso}\n\n`)
   }
   return 0
 }

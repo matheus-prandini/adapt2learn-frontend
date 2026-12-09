@@ -151,6 +151,21 @@ describe('deploy_game.yml: versão imutável e apelido', () => {
     expect(p).not.toContain('continue-on-error')
   })
 
+  // ADR 0014 passo 2 (#183): o cadastro do jogo chega por input, por env, e
+  // tem o formato conferido antes de tudo.
+  test('alternativas_aceitas: input com padrão numerica, por env, validado e passado ao manifesto', () => {
+    expect(DEPLOY_GAME).toMatch(/alternativas_aceitas:\n(?: {8}.+\n)*? {8}default: 'numerica'/)
+    expect(DEPLOY_GAME).toContain(
+      'ALTERNATIVAS_ACEITAS: ${{ github.event.inputs.alternativas_aceitas }}'
+    )
+    expect(passo('Validate inputs')).toContain(
+      '"$ALTERNATIVAS_ACEITAS" =~ ^((numerica|texto)(,(numerica|texto))*)?$'
+    )
+    expect(passo('Conferir o manifesto da versão (game.json)')).toContain(
+      '--alternativas-aceitas "$ALTERNATIVAS_ACEITAS"'
+    )
+  })
+
   // ADR 0015 passo 1 (#186): chave em StreamingAssets recusa antes de publicar.
   test('recusa chave em StreamingAssets antes de qualquer envio, sem continue-on-error', () => {
     const nome = 'Recusar chave em StreamingAssets'

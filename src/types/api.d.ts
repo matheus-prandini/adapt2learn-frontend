@@ -1468,6 +1468,23 @@ export interface paths {
         patch: operations["set_user_group_api_users__uid__group_patch"];
         trace?: never;
     };
+    "/api/versao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Commit do backend no ar e quando foi publicado (sem login) */
+        get: operations["versao_api_versao_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/warmup_example": {
         parameters: {
             query?: never;
@@ -2366,6 +2383,11 @@ export interface components {
         /** Game */
         Game: {
             /**
+             * Alternativas Aceitas
+             * @description Tipos de alternativa que o jogo desenha (ADR 0014). Padrão: só numérica.
+             */
+            alternativas_aceitas?: ("numerica" | "texto")[];
+            /**
              * Created At
              * Format: date-time
              */
@@ -2429,6 +2451,11 @@ export interface components {
         };
         /** GamePatch */
         GamePatch: {
+            /**
+             * Alternativas Aceitas
+             * @description Tipos de alternativa que o jogo desenha (ADR 0014): 'numerica', 'texto' ou os dois. Lista vazia ou tipo desconhecido: 422.
+             */
+            alternativas_aceitas?: ("numerica" | "texto")[] | null;
             /** Has Options */
             has_options?: boolean | null;
             /** Has Warmup */
@@ -2629,6 +2656,8 @@ export interface components {
         JogoAtualizado: {
             /** Active Version */
             active_version?: string | null;
+            /** Alternativas Aceitas */
+            alternativas_aceitas?: ("numerica" | "texto")[] | null;
             /** Created At */
             created_at?: string | null;
             /** Created By */
@@ -2704,6 +2733,8 @@ export interface components {
         JogoNaLista: {
             /** Active Version */
             active_version?: string | null;
+            /** Alternativas Aceitas */
+            alternativas_aceitas?: ("numerica" | "texto")[] | null;
             /** Caminho */
             caminho?: string | null;
             /** Has Options */
@@ -4162,6 +4193,25 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * VersaoNoAr
+         * @description O commit que este processo está servindo, e quando foi publicado.
+         */
+        VersaoNoAr: {
+            /**
+             * Construido Em
+             * @description Quando o deploy desta versão começou, em UTC (ISO 8601); null fora do deploy.
+             * @example 2026-12-09T16:17:00Z
+             */
+            construido_em?: string | null;
+            /**
+             * Sha
+             * @description Commit inteiro (40 hexadecimais), ou "desconhecido" fora do deploy.
+             * @example 0123456789abcdef0123456789abcdef01234567
+             * @example desconhecido
+             */
+            sha: string;
         };
         /**
          * VersaoPublicadaDoJogo
@@ -7139,6 +7189,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    versao_api_versao_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersaoNoAr"];
                 };
             };
         };

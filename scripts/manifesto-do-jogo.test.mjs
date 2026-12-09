@@ -5,6 +5,9 @@ import { spawnSync } from 'node:child_process'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
+  alternativasDoManifesto,
+  avisoDasAlternativas,
+  lerAlternativasAceitas,
   conferirManifesto,
   operacoesDoRecorte,
   resumoDoManifesto,
@@ -146,7 +149,9 @@ describe('linha de comando', () => {
   afterEach(() => {
     while (pastas.length) rmSync(pastas.pop(), { recursive: true, force: true })
   })
-  const rodar = (conteudo, args = ['--id', ID, '--versao', VERSAO]) => {
+  const rodar = (conteudo, args = ['--id', ID, '--versao', VERSAO]) =>
+    executar(conteudo, args).status
+  const executar = (conteudo, args) => {
     const pasta = mkdtempSync(join(tmpdir(), 'manifesto-'))
     pastas.push(pasta)
     mkdirSync(pasta, { recursive: true })
@@ -156,7 +161,7 @@ describe('linha de comando', () => {
     return spawnSync(process.execPath, [script, pasta, ...args], {
       encoding: 'utf8',
       env: { ...process.env, GITHUB_STEP_SUMMARY: '' },
-    }).status
+    })
   }
 
   it('sai 0 válido, 0 ausente, 1 inválido, 2 sem argumentos', () => {
@@ -164,5 +169,54 @@ describe('linha de comando', () => {
     expect(rodar(undefined)).toBe(0)
     expect(rodar(JSON.stringify({ ...valido(), alternativas: 'texto' }))).toBe(1)
     expect(rodar(JSON.stringify(valido()), [])).toBe(2)
+  })
+
+  const base = ['--id', ID, '--versao', VERSAO]
+  it('tipo de alternativa divergente do cadastro: avisa e publica (#183)', () => {
+    const texto = JSON.stringify({ ...valido(), alternativas: ['numerica', 'texto'] })
+    const r = executar(texto, [...base, '--alternativas-aceitas', 'numerica'])
+    expect(r.status).toBe(0)
+    expect(r.stdout).toMatch(/::warning title=Tipo de alternativa::/)
+  })
+  it('controle negativo: igual ao cadastro (ou ao padrão), sem aviso', () => {
+    const r = executar(JSON.stringify(valido()), base)
+    expect(r.status).toBe(0)
+    expect(r.stdout).not.toMatch(/Tipo de alternativa/)
+  })
+  it('input de alternativas_aceitas desconhecido: uso errado (2)', () => {
+    expect(rodar(JSON.stringify(valido()), [...base, '--alternativas-aceitas', 'libras'])).toBe(2)
+  })
+})
+
+describe('tipo de alternativa: manifesto x cadastro (#183)', () => {
+  it('lerAlternativasAceitas: vazio é o padrão, ordem e repetição não importam', () => {
+    expect(lerAlternativasAceitas(undefined)).toEqual(['numerica'])
+    expect(lerAlternativasAceitas(' ')).toEqual(['numerica'])
+    expect(lerAlternativasAceitas('texto, numerica,texto')).toEqual(['numerica', 'texto'])
+    expect(lerAlternativasAceitas('numerica,libras')).toBeNull()
+  })
+  it('alternativasDoManifesto: forma antiga, lista e ausente', () => {
+    expect(alternativasDoManifesto({ alternativas: 'numerica' })).toEqual(['numerica'])
+    expect(alternativasDoManifesto({ alternativas: ['texto', 'numerica'] })).toEqual([
+      'numerica',
+      'texto',
+    ])
+    expect(alternativasDoManifesto({})).toBeNull()
+    expect(alternativasDoManifesto(null)).toBeNull()
+  })
+  it('avisoDasAlternativas: só quando divergem', () => {
+    expect(
+      avisoDasAlternativas({ manifesto: { alternativas: 'numerica' }, aceitas: ['numerica'] })
+    ).toBeNull()
+    expect(avisoDasAlternativas({ manifesto: {}, aceitas: ['texto'] })).toBeNull()
+    expect(
+      avisoDasAlternativas({ manifesto: { alternativas: ['texto'] }, aceitas: ['numerica'] })
+    ).toMatch(/\["texto"\].*\["numerica"\]/)
+    expect(
+      avisoDasAlternativas({
+        manifesto: { alternativas: ['texto', 'numerica'] },
+        aceitas: ['numerica', 'texto'],
+      })
+    ).toBeNull()
   })
 })
