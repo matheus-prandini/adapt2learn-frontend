@@ -203,7 +203,7 @@ export default function Questionnaire() {
           loading={sending}
           disabled={sessao === null}
         >
-          {sending ? 'Enviando…' : 'Enviar feedback'}
+          {sending ? 'Enviando…' : 'Enviar'}
         </Button>
       </form>
     </AppShell>
