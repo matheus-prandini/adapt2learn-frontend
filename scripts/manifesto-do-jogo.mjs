@@ -49,6 +49,8 @@ const CONFERIDAS = new Set([
   'minLength',
   'maxLength',
   'uniqueItems',
+  'minimum',
+  'maximum',
 ])
 
 const tipoDe = valor => (valor === null ? 'null' : Array.isArray(valor) ? 'array' : typeof valor)
@@ -98,6 +100,14 @@ export function validarPeloEsquema(valor, esquema, onde = '') {
   }
   if (esquema.enum !== undefined && !esquema.enum.some(e => iguais(e, valor))) {
     erros.push(`${lugar}: ${JSON.stringify(valor)} não está entre ${JSON.stringify(esquema.enum)}`)
+  }
+  if (tipo === 'number') {
+    if (esquema.minimum !== undefined && valor < esquema.minimum) {
+      erros.push(`${lugar}: menor que ${esquema.minimum}`)
+    }
+    if (esquema.maximum !== undefined && valor > esquema.maximum) {
+      erros.push(`${lugar}: maior que ${esquema.maximum}`)
+    }
   }
   if (tipo === 'string') {
     const tamanho = [...valor].length
@@ -172,6 +182,26 @@ export function operacoesDoRecorte(openapi) {
 }
 
 /**
+ * `ia.agentes[].id` repetido (ADR 0015): o JSON Schema não expressa unicidade
+ * por chave, e o backend confere à parte (`scripts/esquema_do_jogo.py`).
+ * @param {unknown} manifesto
+ * @returns {string[]}
+ */
+export function idsRepetidosDaIa(manifesto) {
+  const agentes = /** @type {any} */ (manifesto)?.ia?.agentes
+  if (!Array.isArray(agentes)) return []
+  const vistos = new Set()
+  const erros = []
+  agentes.forEach((agente, i) => {
+    const id = agente && typeof agente === 'object' ? agente.id : undefined
+    if (typeof id !== 'string') return
+    if (vistos.has(id)) erros.push(`ia.agentes[${i}].id: ${JSON.stringify(id)} repetido`)
+    vistos.add(id)
+  })
+  return erros
+}
+
+/**
  * Confere o manifesto de uma versão.
  * @param {{ texto: string | null, esquema: object, recorte: object, gameId: string, versao: string }} entrada
  *   `texto` null = a versão não traz manifesto.
@@ -186,6 +216,7 @@ export function conferirManifesto({ texto, esquema, recorte, gameId, versao }) {
     return { situacao: 'invalido', erros: [`${NOME_DO_MANIFESTO} não é JSON válido: ${e.message}`] }
   }
   const erros = validarPeloEsquema(manifesto, /** @type {any} */ (esquema))
+  erros.push(...idsRepetidosDaIa(manifesto))
   if (tipoDe(manifesto) === 'object') {
     const ops = operacoesDoRecorte(recorte)
     if (ops.size === 0) erros.push('recorte dos jogos vazio ou ilegível')

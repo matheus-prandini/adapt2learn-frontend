@@ -144,6 +144,54 @@ describe('manifesto da versão (#162, ADR 0012 passo 4)', () => {
   })
 })
 
+describe('seção ia do manifesto (#186, ADR 0015 passo 1)', () => {
+  const comIa = agentes => ({
+    ...valido(),
+    operacoes: [...valido().operacoes, 'POST /api/jogos/{game_id}/ia/{agente}'],
+    ia: { agentes },
+  })
+  const agente = (extra = {}) => ({ id: 'tutor-01', instrucoes: 'Ajude com frações.', ...extra })
+
+  it('personagem completo e a rota da IA no recorte: válido', () => {
+    const r = conferir(
+      comIa([agente({ max_tokens: 4096, resposta_de_recusa: 'Vamos voltar ao jogo.' })])
+    )
+    expect(r).toEqual({ situacao: 'valido', erros: [] })
+  })
+
+  it('max_tokens fora de 1..4096 ou fracionário recusa', () => {
+    expect(conferir(comIa([agente({ max_tokens: 0 })])).erros.join('\n')).toMatch(
+      /max_tokens: menor que 1/
+    )
+    expect(conferir(comIa([agente({ max_tokens: 4097 })])).erros.join('\n')).toMatch(
+      /max_tokens: maior que 4096/
+    )
+    expect(conferir(comIa([agente({ max_tokens: 1.5 })])).situacao).toBe('invalido')
+  })
+
+  it('id fora do formato, campo a mais, sem instruções ou lista vazia recusa', () => {
+    expect(conferir(comIa([agente({ id: 'Tutor' })])).situacao).toBe('invalido')
+    expect(conferir(comIa([agente({ chave: 'x' })])).erros.join('\n')).toMatch(
+      /chave: campo não previsto/
+    )
+    expect(conferir(comIa([{ id: 'tutor' }])).erros.join('\n')).toMatch(/falta o campo instrucoes/)
+    expect(conferir(comIa([])).situacao).toBe('invalido')
+  })
+
+  it('id de personagem repetido recusa (o esquema sozinho não pega)', () => {
+    const repetidos = comIa([agente(), agente({ instrucoes: 'Outro.' })])
+    expect(validarPeloEsquema(repetidos, esquema)).toEqual([])
+    expect(conferir(repetidos).erros).toEqual(['ia.agentes[1].id: "tutor-01" repetido'])
+  })
+
+  it('o validador sabe minimum e maximum, e recusa palavra que não conhece', () => {
+    expect(validarPeloEsquema(5, { type: 'integer', minimum: 1, maximum: 4 })).toEqual([
+      '(raiz): maior que 4',
+    ])
+    expect(validarPeloEsquema(1, { exclusiveMinimum: 0 })[0]).toMatch(/não suportada/)
+  })
+})
+
 describe('linha de comando', () => {
   const pastas = []
   afterEach(() => {
