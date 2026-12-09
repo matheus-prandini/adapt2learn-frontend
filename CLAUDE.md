@@ -383,6 +383,13 @@ passe.
   jogos passa**; enquanto ela não passa (a produção ainda serve os jogos pelo
   Hosting, cujos estáticos ficam na frente do rewrite), republica o Hosting com
   os apelidos, como antes da #81.
+- `.github/workflows/observar_rede_dos_jogos.yml` — abre jogos pedidos na
+  **homologação** como o aluno sintético e escreve no resumo o que cada um
+  pediu à API (método, caminho normalizado, status; sem corpo, query nem uid),
+  bloqueando `/api/` fora da homologação e host da produção (adapt2learn#401).
+  Só manual, sem veredito; config própria (`playwright.observar.config.js`,
+  `e2e/observar/*.obs.js`), fora do E2E do lote. Ausência de chamada não prova
+  código morto.
 - `.github/workflows/copiar_versoes_ativas.yml` — copia a versão ativa de
   **todos** os jogos para `public/games/<id>/<versao>/`, numa execução (#84,
   pré-requisito do passo 4 da adapt2learn#184). Só manual. Os inputs são

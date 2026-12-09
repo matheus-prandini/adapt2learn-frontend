@@ -1,0 +1,206 @@
+/**
+ * Regras do observador de rede dos jogos (adapt2learn#401). Puro, sem
+ * Playwright: o teste de observação (`e2e/observar/rede-dos-jogos.obs.js`) só
+ * liga estas funções aos eventos da página.
+ *
+ * A pergunta da #401: dois jogos têm `/api/logs` e `/api/rankings` no binário,
+ * rotas que a plataforma não serve. O jogo chama de fato, ou é código morto?
+ * A resposta sai abrindo o jogo na homologação como aluno sintético e anotando
+ * o que ele pede à API: só método, caminho normalizado e status. Nada de corpo,
+ * de query string nem de identificador (o caminho passa pelo mesmo normalizador
+ * do medidor, e os valores da sessão viram `{param}`).
+ *
+ * Toda requisição a `/api/` fora da origem da homologação é **bloqueada** antes
+ * de sair: um jogo com o host da produção embutido não pode escrever lá a
+ * partir de um teste. Ela fica anotada como `bloqueada`.
+ */
+import { conferirComContrato, normalizarCaminho } from '../medir-caminhos-dos-jogos.mjs'
+
+/** Host que é da produção: nada sai para lá, nem fora de `/api/`. */
+const HOST_DA_PRODUCAO = /adapt2learn-api/i
+
+/**
+ * Os jogos pedidos, por id inteiro ou começo do id, achados na lista de
+ * `GET /api/games`. Um prefixo que casa com mais de um jogo é erro: o
+ * observador não escolhe por quem pediu.
+ * @param {unknown} lista
+ * @param {string[]} pedidos
+ * @returns {{ achados: { pedido: string, id: string, caminho: string }[], faltando: string[], ambiguos: string[] }}
+ */
+export function jogosPedidos(lista, pedidos) {
+  const jogos = (Array.isArray(lista) ? lista : [])
+    .map(g => ({
+      id: String(g?.id ?? g?._id ?? ''),
+      caminho: typeof g?.caminho === 'string' && g.caminho ? g.caminho : g?.path,
+    }))
+    .filter(g => /^[A-Za-z0-9]{1,64}$/.test(g.id) && typeof g.caminho === 'string')
+  const achados = []
+  const faltando = []
+  const ambiguos = []
+  for (const bruto of pedidos) {
+    const pedido = String(bruto).trim()
+    if (!pedido) continue
+    const casam = jogos.filter(g => g.id === pedido || g.id.startsWith(pedido))
+    const exato = casam.find(g => g.id === pedido)
+    if (exato) achados.push({ pedido, id: exato.id, caminho: exato.caminho })
+    else if (casam.length === 1)
+      achados.push({ pedido, id: casam[0].id, caminho: casam[0].caminho })
+    else if (casam.length === 0) faltando.push(pedido)
+    else ambiguos.push(pedido)
+  }
+  return { achados, faltando, ambiguos }
+}
+
+/** Lê a lista de pedidos do input (`a,b c`). */
+export function listaDoInput(texto) {
+  return String(texto ?? '')
+    .split(/[\s,;]+/)
+    .map(s => s.trim())
+    .filter(Boolean)
+}
+
+/**
+ * `true` quando a requisição não pode sair: `/api/` em outra origem que não a
+ * da homologação, ou qualquer coisa para um host da produção.
+ * @param {string} url
+ * @param {string} origemDaHomologacao ex.: `https://x.web.app`
+ */
+export function deveBloquear(url, origemDaHomologacao) {
+  let u
+  try {
+    u = new URL(url)
+  } catch {
+    return false
+  }
+  if (HOST_DA_PRODUCAO.test(u.hostname)) return true
+  return u.pathname.startsWith('/api/') && u.origin !== new URL(origemDaHomologacao).origin
+}
+
+/**
+ * Tira os valores da sessão (uid, escola) do caminho antes de normalizar. O
+ * normalizador já troca id longo por `{param}`, e isto garante o resto.
+ * @param {string} caminho
+ * @param {string[]} sensiveis
+ */
+function semValoresDaSessao(caminho, sensiveis) {
+  return caminho
+    .split('/')
+    .map(seg => {
+      let s = seg
+      try {
+        s = decodeURIComponent(seg)
+      } catch {
+        // segmento com % solto: compara como veio
+      }
+      return sensiveis.some(v => v && s === v) ? '{param}' : seg
+    })
+    .join('/')
+}
+
+/**
+ * Uma requisição vista, ou `null` quando não é da API.
+ * @param {string} url
+ * @param {string} metodo
+ * @param {string} origemDaHomologacao
+ * @param {string[]} [sensiveis] valores que nunca saem (uid, escola da conta)
+ * @returns {{ metodo: string, caminho: string, via: 'homologacao' | 'bloqueada' } | null}
+ */
+export function registroDaRequisicao(url, metodo, origemDaHomologacao, sensiveis = []) {
+  let u
+  try {
+    u = new URL(url)
+  } catch {
+    return null
+  }
+  if (!u.pathname.startsWith('/api/')) return null
+  const caminho = normalizarCaminho(semValoresDaSessao(u.pathname, sensiveis))
+  if (!caminho) return null
+  return {
+    metodo: String(metodo || 'GET').toUpperCase(),
+    caminho,
+    via: deveBloquear(url, origemDaHomologacao) ? 'bloqueada' : 'homologacao',
+  }
+}
+
+/**
+ * Junta os registros de um jogo: uma linha por método e caminho, com quantas
+ * vezes, os status vistos e a conferência com o contrato.
+ * @param {{ metodo: string, caminho: string, via: string, status?: number | string }[]} registros
+ * @param {string[][]} rotas `rotasDoContrato(openapi)`
+ */
+export function agregar(registros, rotas = []) {
+  /** @type {Map<string, { metodo: string, caminho: string, via: string, vezes: number, status: Set<string> }>} */
+  const porChave = new Map()
+  for (const r of registros) {
+    const chave = `${r.metodo} ${r.caminho} ${r.via}`
+    const item = porChave.get(chave) ?? {
+      metodo: r.metodo,
+      caminho: r.caminho,
+      via: r.via,
+      vezes: 0,
+      status: new Set(),
+    }
+    item.vezes += 1
+    item.status.add(r.status === undefined ? 'sem resposta' : String(r.status))
+    porChave.set(chave, item)
+  }
+  return [...porChave.values()]
+    .sort((a, b) =>
+      a.caminho === b.caminho ? (a.metodo < b.metodo ? -1 : 1) : a.caminho < b.caminho ? -1 : 1
+    )
+    .map(i => ({
+      metodo: i.metodo,
+      caminho: i.caminho,
+      via: i.via,
+      vezes: i.vezes,
+      status: [...i.status].sort(),
+      contrato: conferirComContrato(i.caminho, rotas).contrato,
+    }))
+}
+
+/** Caminhos que a #401 procura. */
+export const PROCURADOS = Object.freeze(['/api/logs', '/api/rankings', '/api/users'])
+
+/** `true` quando o caminho é um dos procurados ou fica debaixo de um deles. */
+export function ehProcurado(caminho) {
+  return PROCURADOS.some(p => caminho === p || caminho.startsWith(`${p}/`))
+}
+
+/**
+ * O resumo em Markdown (resumo do run, log público): id do jogo, método,
+ * caminho, via, vezes, status e contrato. Nada de dado de aluno.
+ * @param {{ id: string, segundos: number, carregou: boolean, linhas: ReturnType<typeof agregar> }[]} jogos
+ */
+export function relatorio(jogos) {
+  const saida = ['## Rede dos jogos na homologação (adapt2learn#401)', '']
+  saida.push(
+    'Só método, caminho normalizado e status. Ausência de chamada num tempo de observação **não prova** código morto: a chamada pode depender de uma fase ou de um botão que o observador não alcança.',
+    ''
+  )
+  for (const j of jogos) {
+    const procurados = j.linhas.filter(l => ehProcurado(l.caminho))
+    saida.push(`### ${j.id}`, '')
+    saida.push(
+      `Observado por ${j.segundos} s. Canvas do jogo ${j.carregou ? 'apareceu' : '**não apareceu**'}. ` +
+        (procurados.length
+          ? `**Chamou ${[...new Set(procurados.map(l => l.caminho))].join(', ')}.**`
+          : 'Nenhuma chamada a /api/logs, /api/rankings ou /api/users.'),
+      ''
+    )
+    if (j.linhas.length === 0) {
+      saida.push('Nenhuma chamada à API.', '')
+      continue
+    }
+    saida.push(
+      '| método | caminho | via | vezes | status | contrato |',
+      '| --- | --- | --- | --- | --- | --- |'
+    )
+    for (const l of j.linhas) {
+      saida.push(
+        `| ${l.metodo} | \`${l.caminho}\` | ${l.via} | ${l.vezes} | ${l.status.join(', ')} | ${l.contrato} |`
+      )
+    }
+    saida.push('')
+  }
+  return saida.join('\n')
+}

@@ -1,0 +1,120 @@
+// Observador de rede dos jogos (adapt2learn#401). NÃO é teste de regressão:
+// não entra no job de E2E do lote (a config padrão só pega *.spec.js) e roda
+// pelo workflow manual observar_rede_dos_jogos.yml, com a config
+// playwright.observar.config.js.
+//
+// O aluno sintético entra, a lista de GET /api/games dá o caminho de cada jogo
+// pedido, e o jogo abre com os seis parâmetros do contrato. Durante a
+// observação o canvas recebe um clique e Enter a cada 10 s, para passar de
+// tela de título. Cada requisição a /api/ vira método + caminho normalizado +
+// status (regras em scripts/e2e/rede-dos-jogos.mjs). Nada de corpo, de query
+// nem de uid sai no log ou no resumo.
+//
+// Requisição a /api/ fora da origem da homologação, ou a host da produção, é
+// abortada antes de sair e anotada como "bloqueada".
+import { appendFileSync, readFileSync } from 'node:fs'
+import { expect, test } from '@playwright/test'
+import { entrar } from '../apoio.js'
+import { rotasDoContrato } from '../../scripts/medir-caminhos-dos-jogos.mjs'
+import {
+  agregar,
+  deveBloquear,
+  jogosPedidos,
+  listaDoInput,
+  registroDaRequisicao,
+  relatorio,
+} from '../../scripts/e2e/rede-dos-jogos.mjs'
+
+const PEDIDOS = listaDoInput(process.env.OBSERVAR_JOGOS)
+const SEGUNDOS = Math.min(Math.max(Number(process.env.OBSERVAR_SEGUNDOS) || 90, 15), 300)
+
+test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) => {
+  expect(PEDIDOS.length, 'OBSERVAR_JOGOS vazio: diga quais jogos observar').toBeGreaterThan(0)
+  test.setTimeout((SEGUNDOS + 60) * 1000 * PEDIDOS.length + 120_000)
+  const origem = new URL(baseURL).origin
+  const rotas = rotasDoContrato(JSON.parse(readFileSync('contrato/openapi.json', 'utf8')))
+
+  /** @type {{ metodo: string, caminho: string, via: string, status?: number | string }[] | null} */
+  let registrosDoJogo = null
+  const sensiveis = []
+  const porRequisicao = new Map()
+
+  await page.route('**/*', rota => {
+    const url = rota.request().url()
+    if (deveBloquear(url, origem)) return rota.abort('blockedbyclient')
+    return rota.continue()
+  })
+  page.on('request', req => {
+    if (!registrosDoJogo) return
+    const r = registroDaRequisicao(req.url(), req.method(), origem, sensiveis)
+    if (!r) return
+    registrosDoJogo.push(r)
+    porRequisicao.set(req, r)
+  })
+  page.on('response', resp => {
+    const r = porRequisicao.get(resp.request())
+    if (r) r.status = resp.status()
+  })
+  page.on('requestfailed', req => {
+    const r = porRequisicao.get(req)
+    if (r && r.status === undefined) r.status = r.via === 'bloqueada' ? 'bloqueada' : 'falhou'
+  })
+
+  // O perfil fica só em memória: uid e escola vão para a URL do jogo (como na
+  // plataforma) e para a lista do que nunca sai no resumo.
+  const respostaDoMe = page.waitForResponse(
+    r => new URL(r.url()).pathname === '/api/me' && r.request().method() === 'GET' && r.ok()
+  )
+  await entrar(page, 'aluno')
+  const perfil = await (await respostaDoMe).json()
+  sensiveis.push(String(perfil?.uid ?? ''), String(perfil?.school_id ?? ''))
+  expect(perfil?.uid, 'o /me não trouxe o perfil do aluno').toBeTruthy()
+
+  const listaDeJogos = page.waitForResponse(
+    r => new URL(r.url()).pathname === '/api/games' && r.request().method() === 'GET'
+  )
+  await page.getByText('Jogar agora').click()
+  const { achados, faltando, ambiguos } = jogosPedidos(await (await listaDeJogos).json(), PEDIDOS)
+  expect(ambiguos, 'começo de id que casa com mais de um jogo').toEqual([])
+  expect(faltando, 'jogos que não estão na lista do aluno sintético').toEqual([])
+
+  const resultados = []
+  for (const jogo of achados) {
+    registrosDoJogo = []
+    const qs = new URLSearchParams({
+      user_id: String(perfil.uid),
+      school_id: String(perfil.school_id ?? ''),
+      game_id: jogo.id,
+      discipline: 'Matemática',
+      subarea: 'Números',
+      session_number: '1',
+    })
+    await page.goto(`/${jogo.caminho.replace(/\/+$/, '')}/?${qs}`, {
+      waitUntil: 'domcontentloaded',
+    })
+    const canvas = page.locator('canvas').first()
+    const carregou = await canvas
+      .waitFor({ state: 'visible', timeout: 45_000 })
+      .then(() => true)
+      .catch(() => false)
+    const fim = Date.now() + SEGUNDOS * 1000
+    while (Date.now() < fim) {
+      await page.waitForTimeout(Math.min(10_000, Math.max(0, fim - Date.now())))
+      if (carregou && Date.now() < fim) {
+        await canvas.click({ timeout: 5_000 }).catch(() => {})
+        await page.keyboard.press('Enter').catch(() => {})
+      }
+    }
+    resultados.push({
+      id: jogo.id,
+      segundos: SEGUNDOS,
+      carregou,
+      linhas: agregar(registrosDoJogo, rotas),
+    })
+    registrosDoJogo = null
+  }
+
+  const md = relatorio(resultados)
+  console.log(md)
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`)
+})

@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest'
+import {
+  agregar,
+  deveBloquear,
+  ehProcurado,
+  jogosPedidos,
+  listaDoInput,
+  registroDaRequisicao,
+  relatorio,
+} from './rede-dos-jogos.mjs'
+
+const ORIGEM = 'https://homolog-sintetica.web.app'
+const LISTA = [
+  { id: 'AbcDef111', path: 'games/AbcDef111', caminho: 'games/AbcDef111/v2' },
+  { id: 'AbcXyz222', path: 'games/AbcXyz222' },
+  { id: 'Zzz999', path: 'games/Zzz999', caminho: null },
+  { id: 'com-hifen', path: 'games/com-hifen' },
+]
+
+describe('jogosPedidos', () => {
+  it('acha por id inteiro e por começo único, preferindo o caminho versionado', () => {
+    const r = jogosPedidos(LISTA, ['AbcDef111', 'Zzz'])
+    expect(r.achados).toEqual([
+      { pedido: 'AbcDef111', id: 'AbcDef111', caminho: 'games/AbcDef111/v2' },
+      { pedido: 'Zzz', id: 'Zzz999', caminho: 'games/Zzz999' },
+    ])
+    expect(r.faltando).toEqual([])
+  })
+
+  it('separa o que falta e o começo que casa com mais de um jogo', () => {
+    const r = jogosPedidos(LISTA, ['Abc', 'Nada', 'com-hifen'])
+    expect(r.ambiguos).toEqual(['Abc'])
+    expect(r.faltando).toEqual(['Nada', 'com-hifen'])
+    expect(r.achados).toEqual([])
+  })
+
+  it('lista que não é array não quebra', () => {
+    expect(jogosPedidos({ items: [] }, ['x']).faltando).toEqual(['x'])
+  })
+})
+
+describe('listaDoInput', () => {
+  it('aceita vírgula, espaço e ponto e vírgula', () => {
+    expect(listaDoInput(' a, b c;d ')).toEqual(['a', 'b', 'c', 'd'])
+    expect(listaDoInput(undefined)).toEqual([])
+  })
+})
+
+describe('deveBloquear', () => {
+  it('deixa a API da própria homologação e o que não é API', () => {
+    expect(deveBloquear(`${ORIGEM}/api/games`, ORIGEM)).toBe(false)
+    expect(deveBloquear('https://cdn.exemplo.com/x.js', ORIGEM)).toBe(false)
+  })
+
+  it('bloqueia /api/ em outra origem e qualquer host da produção', () => {
+    expect(deveBloquear('https://servico-abc.a.run.app/api/rankings', ORIGEM)).toBe(true)
+    expect(deveBloquear('https://adapt2learn-api.web.app/qualquer', ORIGEM)).toBe(true)
+  })
+
+  it('URL inválida não bloqueia nem quebra', () => {
+    expect(deveBloquear('não é url', ORIGEM)).toBe(false)
+  })
+})
+
+describe('registroDaRequisicao', () => {
+  it('guarda método e caminho normalizado, sem query', () => {
+    expect(registroDaRequisicao(`${ORIGEM}/api/rankings?user_id=u1`, 'post', ORIGEM)).toEqual({
+      metodo: 'POST',
+      caminho: '/api/rankings',
+      via: 'homologacao',
+    })
+  })
+
+  it('troca os valores da sessão por {param}, mesmo curtos', () => {
+    const r = registroDaRequisicao(`${ORIGEM}/api/users/uidcurto/logs`, 'GET', ORIGEM, ['uidcurto'])
+    expect(r.caminho).toBe('/api/users/{param}/logs')
+  })
+
+  it('marca como bloqueada a chamada fora da homologação', () => {
+    expect(registroDaRequisicao('https://x.a.run.app/api/logs', 'POST', ORIGEM).via).toBe(
+      'bloqueada'
+    )
+  })
+
+  it('ignora o que não é API', () => {
+    expect(registroDaRequisicao(`${ORIGEM}/games/x/Build/a.data`, 'GET', ORIGEM)).toBeNull()
+    expect(registroDaRequisicao('lixo', 'GET', ORIGEM)).toBeNull()
+  })
+})
+
+describe('agregar e relatorio', () => {
+  const rotas = [['games'], ['rankings-nao']]
+  const linhas = agregar(
+    [
+      { metodo: 'GET', caminho: '/api/games', via: 'homologacao', status: 200 },
+      { metodo: 'GET', caminho: '/api/games', via: 'homologacao', status: 200 },
+      { metodo: 'POST', caminho: '/api/rankings', via: 'homologacao', status: 404 },
+      { metodo: 'POST', caminho: '/api/logs', via: 'bloqueada' },
+    ],
+    rotas
+  )
+
+  it('uma linha por método, caminho e via, com vezes, status e contrato', () => {
+    expect(linhas).toEqual([
+      {
+        metodo: 'GET',
+        caminho: '/api/games',
+        via: 'homologacao',
+        vezes: 2,
+        status: ['200'],
+        contrato: 'confere',
+      },
+      {
+        metodo: 'POST',
+        caminho: '/api/logs',
+        via: 'bloqueada',
+        vezes: 1,
+        status: ['sem resposta'],
+        contrato: 'fora',
+      },
+      {
+        metodo: 'POST',
+        caminho: '/api/rankings',
+        via: 'homologacao',
+        vezes: 1,
+        status: ['404'],
+        contrato: 'fora',
+      },
+    ])
+  })
+
+  it('o resumo diz quais procurados o jogo chamou', () => {
+    const md = relatorio([
+      { id: 'J1', segundos: 60, carregou: true, linhas },
+      { id: 'J2', segundos: 60, carregou: false, linhas: [] },
+    ])
+    expect(md).toContain('**Chamou /api/logs, /api/rankings.**')
+    expect(md).toContain('| POST | `/api/rankings` | homologacao | 1 | 404 | fora |')
+    expect(md).toContain('Canvas do jogo **não apareceu**')
+    expect(md).toContain('Nenhuma chamada à API.')
+    expect(md).toContain('não prova')
+  })
+
+  it('ehProcurado pega o caminho e o que fica debaixo dele', () => {
+    expect(ehProcurado('/api/users/{param}')).toBe(true)
+    expect(ehProcurado('/api/logsx')).toBe(false)
+    expect(ehProcurado('/api/games')).toBe(false)
+  })
+})
