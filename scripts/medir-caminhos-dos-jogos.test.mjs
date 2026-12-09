@@ -7,6 +7,13 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   CLASSES_DA_ENTRADA,
+  METODO_NAO_INFERIDO,
+  agregarCaminhos,
+  caminhosDaApi,
+  juntarCaminhos,
+  metodoDaChamada,
+  normalizarCaminho,
+  relatorioDosCaminhos,
   chamadasComHost,
   classificarBinario,
   classificarTexto,
@@ -371,5 +378,174 @@ describe('medirJogo + relatorioDaEntrada: as quatro classes com binário sintét
 
   it('o relatório geral leva a seção da entrada', () => {
     expect(relatorio(quatroJogos())).toContain('## Por onde os jogos chamam a API (ADR 0011)')
+  })
+})
+
+describe('caminhos da API por jogo (#161, ADR 0012)', () => {
+  describe('normalizarCaminho', () => {
+    it('número, uuid, hex longo e id do Firestore viram {param}', () => {
+      expect(normalizarCaminho('/api/sessions/42/answers')).toBe('/api/sessions/{param}/answers')
+      expect(normalizarCaminho('/api/games/123e4567-e89b-12d3-a456-426614174000')).toBe(
+        '/api/games/{param}'
+      )
+      expect(normalizarCaminho('/api/x/0123456789abcdef01')).toBe('/api/x/{param}')
+      expect(normalizarCaminho('/api/games/aB3dE5gH7jK9mN1pQ3sT/deploys')).toBe(
+        '/api/games/{param}/deploys'
+      )
+      expect(normalizarCaminho('/api/games/{game_id}')).toBe('/api/games/{param}')
+    })
+
+    it('nome de rota fica, mesmo longo, se não tiver dígito', () => {
+      expect(normalizarCaminho('/api/word-challenges/responses')).toBe(
+        '/api/word-challenges/responses'
+      )
+      expect(normalizarCaminho('/api/igplato/answer')).toBe('/api/igplato/answer')
+    })
+
+    it('tira query, fragmento, ponto final e barra repetida', () => {
+      expect(normalizarCaminho('/api/word-challenges/next?game_id=x')).toBe(
+        '/api/word-challenges/next'
+      )
+      expect(normalizarCaminho('/api//user_responses#a')).toBe('/api/user_responses')
+      expect(normalizarCaminho('/api/puzzles.')).toBe('/api/puzzles')
+    })
+
+    it('termina em / quando o jogo completa em runtime: marca com …', () => {
+      expect(normalizarCaminho('/api/sessions/')).toBe('/api/sessions/…')
+      expect(normalizarCaminho('/api/')).toBe('/api/…')
+    })
+
+    it('controle negativo: o que não começa com /api/ não é caminho da API', () => {
+      for (const bruto of ['/apis/x', '/home/api/x', 'api/x', '/games/x/api/y', '/API/x']) {
+        expect(normalizarCaminho(bruto)).toBeNull()
+      }
+    })
+  })
+
+  describe('metodoDaChamada', () => {
+    it('method explícito depois do caminho', () => {
+      expect(metodoDaChamada('fetch("', '", { method: "POST", body })')).toBe('POST')
+      expect(metodoDaChamada('fetch(`', "`, {headers: {}, method:'delete'})")).toBe('DELETE')
+    })
+
+    it('.post( / .get( logo antes do caminho', () => {
+      expect(metodoDaChamada('axios.post("', '", dados)')).toBe('POST')
+      expect(metodoDaChamada('$.get(', ')')).toBe('GET')
+    })
+
+    it('fetch sem method é GET', () => {
+      expect(metodoDaChamada('fetch("', '").then(r => r.json())')).toBe('GET')
+    })
+
+    it('o method da chamada vizinha não conta', () => {
+      expect(metodoDaChamada('fetch("', '"); fetch("/api/x", { method: "POST" })')).toBe('GET')
+      expect(metodoDaChamada('fetch("', '") , fetch("/api/x", { method: "POST" })')).toBe('GET')
+      expect(
+        metodoDaChamada('var u = "', '"\n var v = "/api/x"; post({ method: "PUT" })')
+      ).toBeNull()
+    })
+
+    it('sem pista, não inventa', () => {
+      expect(metodoDaChamada('var u = "', '";')).toBeNull()
+      expect(metodoDaChamada('', '')).toBeNull()
+    })
+  })
+
+  describe('caminhosDaApi', () => {
+    it('acha caminho solto e depois de host, com o método do texto', () => {
+      const js = `fetch("/api/word-challenges/list") , fetch("/api/user_responses", { method: "POST", body: b });
+        fetch("https://api-x.a.run.app/api/word-challenges/next?game_id=1");
+        var base = "/api/sessions/";`
+      expect(caminhosDaApi(js)).toEqual([
+        { caminho: '/api/word-challenges/list', metodo: 'GET' },
+        { caminho: '/api/user_responses', metodo: 'POST' },
+        { caminho: '/api/word-challenges/next', metodo: 'GET' },
+        { caminho: '/api/sessions/…', metodo: null },
+      ])
+    })
+
+    it('no binário não infere método, mesmo com pista em volta', () => {
+      const bin = 'POST\u0000/api/user_responses\u0000method:"POST"\u0000/api/igplato/answer\u0000'
+      expect(caminhosDaApi(bin, { binario: true })).toEqual([
+        { caminho: '/api/user_responses', metodo: null },
+        { caminho: '/api/igplato/answer', metodo: null },
+      ])
+    })
+
+    it('controle negativo: parecido com caminho, mas não é /api/ no começo', () => {
+      const texto = '"/home/user/api/x" "/apis/y" "x/api/z" "/games/j/api/w" "/API/k"'
+      expect(caminhosDaApi(texto)).toEqual([])
+      expect(caminhosDaApi(texto, { binario: true })).toEqual([])
+    })
+  })
+
+  it('juntarCaminhos: um por caminho, métodos em ordem fixa, vazio = não inferido', () => {
+    expect(
+      juntarCaminhos([
+        { caminho: '/api/b', metodo: null },
+        { caminho: '/api/a', metodo: 'POST' },
+        { caminho: '/api/a', metodo: 'GET' },
+        { caminho: '/api/a', metodo: null },
+      ])
+    ).toEqual([
+      { caminho: '/api/a', metodos: ['GET', 'POST'] },
+      { caminho: '/api/b', metodos: [] },
+    ])
+  })
+
+  it('agregarCaminhos: caminho → quantos jogos, mais jogos primeiro', () => {
+    const resultados = [
+      {
+        id: 'j1',
+        caminhos: [
+          { caminho: '/api/x', metodos: ['GET'] },
+          { caminho: '/api/y', metodos: [] },
+        ],
+      },
+      { id: 'j2', caminhos: [{ caminho: '/api/y', metodos: ['POST'] }] },
+      { id: 'j3', caminhos: [] },
+    ]
+    expect(agregarCaminhos(resultados)).toEqual([
+      { caminho: '/api/y', metodos: ['POST'], jogos: 2 },
+      { caminho: '/api/x', metodos: ['GET'], jogos: 1 },
+    ])
+  })
+
+  it('medirJogo lê o binário comprimido e o texto, e o relatório agrega', () => {
+    const raiz = pastaTemp()
+    jogo(raiz, 'jogoA', {
+      'index.html': '<script>fetch("/api/word-challenges/next?game_id=x")</script>',
+      'Build/jogo.data.gz': gzipSync(
+        Buffer.from('\u0000/api/user_responses\u0000/api/sessions/7\u0000', 'latin1')
+      ),
+    })
+    jogo(raiz, 'jogoB', {
+      'Build/jogo.wasm.br': brotliCompressSync(
+        Buffer.from('xx/api/user_responses\u0000', 'latin1')
+      ),
+      'index.html': '<p>sem api</p>',
+    })
+    jogo(raiz, 'jogoC', { 'index.html': '<p>nada</p>' })
+    const resultados = medirTodos(raiz)
+    expect(resultados.find(r => r.id === 'jogoA').caminhos).toEqual([
+      { caminho: '/api/sessions/{param}', metodos: [] },
+      { caminho: '/api/user_responses', metodos: [] },
+      { caminho: '/api/word-challenges/next', metodos: ['GET'] },
+    ])
+    // "xx/api/..." no binário tem letra colada antes: não conta.
+    expect(resultados.find(r => r.id === 'jogoB').caminhos).toEqual([])
+
+    const texto = relatorioDosCaminhos(resultados)
+    expect(texto).toContain('| `/api/word-challenges/next` | GET | 1 |')
+    expect(texto).toContain(`| \`/api/user_responses\` | ${METODO_NAO_INFERIDO} | 1 |`)
+    expect(texto).toContain('- **jogoA**:')
+    expect(texto).toContain('Jogos sem caminho: 2 (jogoB, jogoC).')
+    expect(relatorio(resultados)).toContain('## Caminhos da API nos jogos (ADR 0012)')
+  })
+
+  it('sem caminho nenhum, diz isso em vez de uma tabela vazia', () => {
+    expect(relatorioDosCaminhos([{ id: 'j', caminhos: [] }])).toContain(
+      'Nenhum caminho `/api/…` achado nos jogos.'
+    )
   })
 })
