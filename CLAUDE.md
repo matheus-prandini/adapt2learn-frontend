@@ -340,16 +340,25 @@ passe.
 - **E2E da homologação** (front #82) — job `e2e (homologação)` do
   `deploy_homologacao.yml`, depois do deploy: Playwright (`@playwright/test`
   fixado, só Chromium, 1 worker) abre a homologação como aluno e professor
-  sintéticos da semente do backend, em cinco fluxos (`e2e/*.spec.js`): aluno até
+  sintéticos da semente do backend (`e2e/*.spec.js`): aluno até
   o jogo (os seis parâmetros na URL), professor na área de criação, aluno
   barrado em `/creation`, `/admin` e `/turma`, professor que cria turma e
   aluno que entra com o código (#129; no mesmo teste, o aluno sem escola entra
   pela primeira vez por ele e vê a grade sem recarregar, #136, conta
   `aluno-sem-escola`, que o smoke do backend devolve ao estado da semente), e aluno da escola com oferta restrita
-  que só vê os jogos dela (#132, conta `aluno.oferta.sintetico`, mesma senha do aluno). Cada execução deixa uma turma `E2E <run>`
+  que só vê os jogos dela (#132, conta `aluno.oferta.sintetico`, mesma senha do aluno). Mais três, com as contas
+  `coordenacao.sintetica` e `admin.sintetico`: a coordenação vê a equipe em
+  "Minha escola", convida um e-mail sintético único por execução e remove o
+  convite (#130); o admin da plataforma, em Administração → Escolas, vê a
+  ativação da `escola-sintetica-piloto` recusada sem termos, registra os termos
+  e a ativa (#131; a semente devolve essa escola a Piloto sem termos, e sem isso
+  o teste falha dizendo que é preciso semear); e a guarda de papel da
+  coordenação (entra em `/turma`, `/turmas` e `/escola`, não em `/creation` nem
+  `/admin`) e do professor (sem "Minha escola", barrado em `/escola`, #133). Cada execução deixa uma turma `E2E <run>`
   na escola sintética: não há rota para desativar turma, e a limpeza é do backend. **Como ligar:** no environment
-  `homologacao` deste repositório, os secrets `HOMOLOG_SENHA_ALUNO` e
-  `HOMOLOG_SENHA_PROFESSOR` (as senhas da semente) e a variable de repositório
+  `homologacao` deste repositório, os secrets `HOMOLOG_SENHA_ALUNO`,
+  `HOMOLOG_SENHA_PROFESSOR`, `HOMOLOG_SENHA_COORDENACAO` e `HOMOLOG_SENHA_ADMIN`
+  (as senhas da semente) e a variable de repositório
   `STAGING_E2E=on`. Opcionais: `STAGING_E2E_URL` (padrão
   `https://<projeto>.web.app`) e `STAGING_E2E_JOGO_ID` (jogo real publicado
   lá, id alfanumérico; o da semente tem hífen e a `serveGame` recusa). **Sem
@@ -357,7 +366,7 @@ passe.
   do campo de senha, e o repositório é público; em falha sobem só os `.png`.
   O disparo manual da produção avisa (sem bloquear) quando o E2E não passou
   naquele sha. Fora do `ci.yml` de propósito, e o vitest não carrega `e2e/`.
-  Na mão: `E2E_BASE_URL=… E2E_ALUNO_SENHA=… E2E_PROFESSOR_SENHA=… npx playwright test`.
+  Na mão: `E2E_BASE_URL=… E2E_ALUNO_SENHA=… E2E_PROFESSOR_SENHA=… E2E_COORDENACAO_SENHA=… E2E_ADMIN_SENHA=… npx playwright test`.
 - `.github/workflows/deploy_game.yml` — publica a versão de **um** jogo
   (`workflow_dispatch`, recebe `game_id` e `version`).
 - `.github/workflows/copiar_versoes_ativas.yml` — copia a versão ativa de
