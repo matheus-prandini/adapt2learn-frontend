@@ -323,13 +323,21 @@ passe.
   inicial do aluno: entrada **e** modulepreload do `build/index.html`, ver
   `scripts/carga-inicial.mjs`; medir só o chunk de entrada engana). Dispara em **`pull_request`
   (qualquer base)** e manualmente.
-- `.github/workflows/sync_deploy.yml` — testa, builda e publica no Firebase Hosting de **produção**. **Por enquanto, só
-  pelo Run workflow do Matheus** (adapt2learn#275, temporário até a
-  homologação estabilizar); o disparo avisa no run se a homologação não está
-  nesta versão. Com a variable `PRODUCAO_AGENDADA=on` volta o agendamento de
-  07:17 BRT (repescagem 07:47), depois da produção do backend, só se a `main`
-  mudou desde o último deploy bom e se a homologação já está nesta versão
-  (`scripts/o-que-publicar.mjs`, adapt2learn#222). Agente nenhum dispara
+- `.github/workflows/sync_deploy.yml` — testa, builda e publica no Firebase Hosting de **produção**, **só a partir de
+  uma tag da homologação conferida** (#181, ADR 0013 do backend, passo 4b).
+  O Run workflow pede `tag` (`homolog-AAAA-MM-DD.N`, criada pelo job
+  `tag (homologação)`), e o primeiro job (`scripts/promover-por-tag.mjs`)
+  recusa antes de qualquer build se: o nome não tem o formato, a tag não é
+  anotada, a mensagem não cita `run_id` e `backend_sha`, o run citado não é um
+  `deploy_homologacao.yml` verde com E2E verde no sha da tag, ou o backend em
+  produção (`GET /api/versao`) não está no `backend_sha` nem num descendente
+  dele (comparação na API do backend com o secret opcional
+  `BACKEND_LEITURA_TOKEN`; sem ele, só a igualdade vale). O checkout e o
+  build são do sha da tag, nunca da ponta da `main`, e o `<meta name="version">`
+  sai com ele (`A2L_VERSAO_SHA`). **Por enquanto, só pelo Run workflow do
+  Matheus** (adapt2learn#275); com a variable `PRODUCAO_AGENDADA=on` volta o
+  agendamento de 07:17 BRT (repescagem 07:47), que pega a tag mais nova e só
+  publica se o site ainda não serve aquele sha. Agente nenhum dispara
   produção. **Trava dos jogos** (#184 passo 4): antes do build, o
   `scripts/trava-dos-jogos.mjs` bloqueia o deploy se algum jogo não tem a
   versão ativa copiada (`.publicada`) ou se ela não abre pelo site (a
@@ -382,8 +390,7 @@ passe.
   lá, id alfanumérico; o da semente tem hífen e a `serveGame` recusa). **Sem
   trace, sem vídeo e sem relatório HTML**: o retrato da página guarda o valor
   do campo de senha, e o repositório é público; em falha sobem só os `.png`.
-  O disparo manual da produção avisa (sem bloquear) quando o E2E não passou
-  naquele sha. Fora do `ci.yml` de propósito, e o vitest não carrega `e2e/`.
+  A produção só aceita uma tag cujo run teve o E2E verde (#181). Fora do `ci.yml` de propósito, e o vitest não carrega `e2e/`.
   Na mão: `E2E_BASE_URL=… E2E_ALUNO_SENHA=… E2E_PROFESSOR_SENHA=… E2E_COORDENACAO_SENHA=… E2E_ADMIN_SENHA=… npx playwright test`.
 - `.github/workflows/deploy_game.yml` — publica a versão de **um** jogo
   (`workflow_dispatch`, recebe `game_id` e `version`) no bucket: a pasta

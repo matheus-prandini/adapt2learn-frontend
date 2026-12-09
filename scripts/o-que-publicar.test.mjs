@@ -2,10 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
   JOB_DE_DEPLOY,
-  JOB_DO_E2E,
-  avisoDoE2E,
-  avisoDoManual,
-  producaoAgendadaLigada,
   haNovidade,
   publica,
   soDocumentacao,
@@ -14,7 +10,6 @@ import {
 
 const mapa = m => (antes, depois) => m[`${antes}..${depois}`] ?? null
 const CODIGO = mapa({ 'a..b': ['src/App.jsx', 'docs/x.md'], 'h..b': ['src/App.jsx'] })
-const HOMOLOGACAO_SO_DOCS = mapa({ 'a..b': ['src/App.jsx'], 'h..b': ['README.md'] })
 const DOCS = mapa({ 'a..b': ['docs/x.md', 'README.md'], 'h..b': ['README.md'] })
 
 const agendado = extra =>
@@ -49,21 +44,6 @@ describe('publica', () => {
   it('sem deploy bom conhecido publica', () => {
     expect(agendado({ ultimoBom: null }).publicar).toBe(true)
   })
-
-  it('produção espera a homologação estar na mesma versão', () => {
-    const base = { exigeHomologacao: true, homologacaoConfigurada: true }
-    expect(agendado({ ...base, ultimoBomHomologacao: 'b' }).publicar).toBe(true)
-    // homologação atrás só em documentação: mesma versão de código
-    expect(
-      agendado({ ...base, ultimoBomHomologacao: 'h', arquivosEntre: HOMOLOGACAO_SO_DOCS }).publicar
-    ).toBe(true)
-    expect(agendado({ ...base, ultimoBomHomologacao: 'h' }).publicar).toBe(false)
-    expect(agendado({ ...base, ultimoBomHomologacao: null }).publicar).toBe(false)
-  })
-
-  it('sem homologação configurada, a produção não espera por ela', () => {
-    expect(agendado({ exigeHomologacao: true, homologacaoConfigurada: false }).publicar).toBe(true)
-  })
 })
 
 describe('haNovidade e soDocumentacao', () => {
@@ -94,7 +74,8 @@ describe('os workflows de deploy (adapt2learn#222)', async () => {
 
   it('produção 1x/dia, depois da produção do backend (06:17 BRT + repescagem)', () => {
     expect(crons(producao)).toEqual(['17 10 * * *', '47 10 * * *'])
-    expect(producao).toContain('node scripts/o-que-publicar.mjs --exige-homologacao')
+    // Desde a #181 a produção decide pela tag (scripts/promover-por-tag.mjs).
+    expect(producao).toContain('run: node scripts/promover-por-tag.mjs')
   })
 
   it('homologação 2x/dia, com repescagem', () => {
@@ -111,7 +92,7 @@ describe('os workflows de deploy (adapt2learn#222)', async () => {
   })
 
   it('o deploy só roda quando o passo de decisão manda', () => {
-    expect(producao).toContain("needs.mudou.outputs.publicar == 'true'")
+    expect(producao).toContain("needs.tag.outputs.publicar == 'true'")
     expect(homologacao).toContain("needs.mudou.outputs.publicar == 'true'")
   })
 })
@@ -163,117 +144,6 @@ describe('ultimoDeployBomDas (conta o job de deploy, não a execução)', () => 
   })
 })
 
-describe('produção agendada desligada até a homologação estabilizar (adapt2learn#275)', () => {
-  it('controle negativo: agendado com código novo e homologação em dia não publica', () => {
-    const decisao = agendado({
-      exigeHomologacao: true,
-      homologacaoConfigurada: true,
-      ultimoBomHomologacao: 'b',
-      agendadoLigado: false,
-    })
-    expect(decisao.publicar).toBe(false)
-    expect(decisao.motivo).toMatch(/desligado/)
-  })
-
-  it('com a variable ligada volta a regra da #222', () => {
-    expect(
-      agendado({
-        exigeHomologacao: true,
-        homologacaoConfigurada: true,
-        ultimoBomHomologacao: 'b',
-        agendadoLigado: true,
-      }).publicar
-    ).toBe(true)
-  })
-
-  it('manual publica mesmo desligado', () => {
-    expect(
-      publica({
-        evento: 'workflow_dispatch',
-        ponta: 'b',
-        ultimoBom: 'b',
-        arquivosEntre: CODIGO,
-        agendadoLigado: false,
-      }).publicar
-    ).toBe(true)
-  })
-
-  it.each([
-    ['on', true],
-    ['ON', true],
-    [' on ', true],
-    ['', false],
-    [undefined, false],
-    ['off', false],
-    ['true', false],
-    ['1', false],
-  ])('PRODUCAO_AGENDADA=%j liga? %s', (valor, ligada) => {
-    expect(producaoAgendadaLigada(valor)).toBe(ligada)
-  })
-
-  it('a variable chega ao script da produção', () => {
-    const yml = readFileSync('.github/workflows/sync_deploy.yml', 'utf8')
-    expect(yml).toMatch(/PRODUCAO_AGENDADA: \$\{\{ vars\.PRODUCAO_AGENDADA \}\}/)
-  })
-})
-
-describe('avisoDoManual', () => {
-  const base = { ponta: 'b', arquivosEntre: CODIGO, homologacaoConfigurada: true }
-  it('homologação nesta versão: sem aviso', () => {
-    expect(avisoDoManual({ ...base, ultimoBomHomologacao: 'b' })).toBe(null)
-    expect(
-      avisoDoManual({ ...base, ultimoBomHomologacao: 'h', arquivosEntre: HOMOLOGACAO_SO_DOCS })
-    ).toBe(null)
-  })
-  it('homologação atrás ou sem deploy bom: avisa', () => {
-    expect(avisoDoManual({ ...base, ultimoBomHomologacao: 'h' })).toMatch(/homologação/)
-    expect(avisoDoManual({ ...base, ultimoBomHomologacao: null })).toMatch(/homologação/)
-  })
-  it('homologação não configurada: sem aviso', () => {
-    expect(avisoDoManual({ ...base, homologacaoConfigurada: false })).toBe(null)
-  })
-})
-
-// front #82: o disparo manual da produção avisa quando o E2E da homologação
-// não passou nesta versão. Aviso, não bloqueio.
-describe('avisoDoE2E', () => {
-  const base = { ponta: 'b', arquivosEntre: CODIGO, e2eLigado: true }
-  it('E2E passou nesta versão (ou só doc mudou desde então): sem aviso', () => {
-    expect(avisoDoE2E({ ...base, ultimoE2EBom: 'b' })).toBe(null)
-    expect(avisoDoE2E({ ...base, ultimoE2EBom: 'h', arquivosEntre: HOMOLOGACAO_SO_DOCS })).toBe(
-      null
-    )
-  })
-  it('E2E atrás, falho ou nunca passou: avisa', () => {
-    expect(avisoDoE2E({ ...base, ultimoE2EBom: 'h' })).toMatch(/E2E da homologação/)
-    expect(avisoDoE2E({ ...base, ultimoE2EBom: null })).toMatch(/E2E da homologação/)
-  })
-  it('E2E desligado: sem aviso', () => {
-    expect(avisoDoE2E({ ...base, e2eLigado: false, ultimoE2EBom: null })).toBe(null)
-  })
-  it('o aviso não traz o sha inteiro', () => {
-    const sha = 'f'.repeat(40)
-    expect(avisoDoE2E({ ...base, ponta: sha, ultimoE2EBom: null })).not.toContain(sha)
-  })
-  it('o nome do job bate com o do workflow, e ele é contado pelo ultimoDeployBomDas', () => {
-    const yml = readFileSync('.github/workflows/deploy_homologacao.yml', 'utf8')
-    expect(yml).toContain(`name: ${JOB_DO_E2E}`)
-    expect(
-      ultimoDeployBomDas(
-        [
-          { sha: 'x', jobs: [{ name: JOB_DO_E2E, conclusion: 'failure' }] },
-          { sha: 'y', jobs: [{ name: JOB_DO_E2E, conclusion: 'success' }] },
-        ],
-        JOB_DO_E2E
-      )
-    ).toBe('y')
-  })
-  it('a variable chega ao script da produção', () => {
-    const yml = readFileSync('.github/workflows/sync_deploy.yml', 'utf8')
-    expect(yml).toMatch(/STAGING_E2E: \$\{\{ vars\.STAGING_E2E \}\}/)
-  })
-})
-
 describe('lote por dispatch na homologação (adapt2learn#292)', () => {
   const yml = readFileSync('.github/workflows/deploy_homologacao.yml', 'utf8')
   it('o input lote existe e vira evento agendado para o script', () => {
@@ -286,5 +156,6 @@ describe('lote por dispatch na homologação (adapt2learn#292)', () => {
     const producao = readFileSync('.github/workflows/sync_deploy.yml', 'utf8')
     expect(producao).not.toMatch(/inputs\.lote/)
     expect(producao).toMatch(/EVENTO: \$\{\{ github\.event_name \}\}/)
+    expect(producao).toMatch(/PRODUCAO_AGENDADA: \$\{\{ vars\.PRODUCAO_AGENDADA \}\}/)
   })
 })
