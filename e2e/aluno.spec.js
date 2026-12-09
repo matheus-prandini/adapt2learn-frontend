@@ -45,6 +45,7 @@ test.describe('aluno até o jogo', () => {
     const aberturaDoJogo = page.waitForResponse(
       r =>
         r.request().isNavigationRequest() &&
+        r.frame() === page.mainFrame() &&
         new URL(r.url()).pathname.startsWith(`/games/${jogo.id}/`),
       { timeout: 60_000 }
     )
@@ -75,7 +76,9 @@ test.describe('aluno até o jogo', () => {
 
     const resposta = await aberturaDoJogo
     expect(resposta.status(), 'a página do jogo respondeu com erro').toBeLessThan(400)
-    expect(problemasDaUrlDoJogo(page.url(), jogo.id)).toEqual([])
+    // A URL da própria navegação, não page.url(): a resposta chega antes de a
+    // navegação efetivar, e page.url() ainda pode ser o /warmup (front #120).
+    expect(problemasDaUrlDoJogo(resposta.url(), jogo.id)).toEqual([])
 
     const alternativas = exemplos.flatMap(e => alternativasNoJson(e))
     const comTexto = alternativas.filter(a => !alternativaNumerica(a))
