@@ -4011,7 +4011,7 @@ export interface components {
             /** Role */
             role: string;
             /** School Id */
-            school_id: string;
+            school_id?: string;
             /** Turma */
             turma?: components["schemas"]["TurmaDoAluno"];
             /** Uid */

@@ -6106,8 +6106,7 @@
           "role",
           "mail",
           "birth_date",
-          "grade_level",
-          "school_id"
+          "grade_level"
         ],
         "title": "UserPublic",
         "type": "object"
