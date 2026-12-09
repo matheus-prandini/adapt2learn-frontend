@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { descreverGerador, linhaDoGerador } from './geradorDoDocumento'
+import { CONVITE_A_REVISAR, descreverGerador, linhaDoGerador } from './geradorDoDocumento'
 
-describe('descreverGerador (adapt2learn#285)', () => {
+describe('descreverGerador (adapt2learn#285, #155)', () => {
   it('documento antigo ou em processamento, sem os campos, mostra "—"', () => {
-    expect(descreverGerador({})).toEqual({ rotulo: '—', motivo: null })
-    expect(descreverGerador(undefined)).toEqual({ rotulo: '—', motivo: null })
-    expect(descreverGerador(null)).toEqual({ rotulo: '—', motivo: null })
-    expect(linhaDoGerador({ filename: 'a.pdf' })).toBe('Gerador: —')
+    expect(descreverGerador({})).toEqual({ rotulo: '—', motivo: null, revisar: false })
+    expect(descreverGerador(undefined)).toEqual({ rotulo: '—', motivo: null, revisar: false })
+    expect(descreverGerador(null)).toEqual({ rotulo: '—', motivo: null, revisar: false })
+    expect(linhaDoGerador({ filename: 'a.pdf' })).toBe('Origem das questões: —')
   })
 
   it('valor desconhecido ou de outro tipo também vira "—"', () => {
@@ -15,39 +15,51 @@ describe('descreverGerador (adapt2learn#285)', () => {
     expect(descreverGerador({ gerador: 'toString' }).rotulo).toBe('—')
   })
 
-  it('pedagógico não mostra motivo, mesmo se vier um', () => {
+  it('a partir do conteúdo não mostra motivo nem pede revisão, mesmo se vier um motivo', () => {
     expect(
       descreverGerador({ gerador: 'pedagogico', motivo_do_legado: 'falha_no_modelo' })
-    ).toEqual({ rotulo: 'Pedagógico', motivo: null })
+    ).toEqual({ rotulo: 'Questões geradas a partir do conteúdo', motivo: null, revisar: false })
+    expect(linhaDoGerador({ gerador: 'pedagogico' })).toBe('Questões geradas a partir do conteúdo.')
   })
 
   it('traduz os seis códigos de motivo', () => {
     const esperado = {
-      sem_trechos_pedagogicos: 'o texto não rendeu trechos de conteúdo',
-      sem_planos_de_questao: 'não saiu nenhum plano de questão do conteúdo',
-      todas_reprovadas_na_validacao: 'todas as questões foram reprovadas na conferência automática',
-      falha_no_modelo: 'o serviço de IA falhou',
-      falha_na_geracao_pedagogica: 'o gerador pedagógico falhou',
-      erro_inesperado: 'erro inesperado',
+      sem_trechos_pedagogicos: 'o modo principal não achou trechos de conteúdo no texto',
+      sem_planos_de_questao: 'o modo principal não conseguiu planejar questões',
+      todas_reprovadas_na_validacao: 'nenhuma passou na conferência do modo principal',
+      falha_no_modelo: 'o serviço de IA falhou no modo principal',
+      falha_na_geracao_pedagogica: 'o modo principal falhou',
+      erro_inesperado: 'o modo principal teve um erro inesperado',
     }
     for (const [codigo, texto] of Object.entries(esperado)) {
       expect(descreverGerador({ gerador: 'legado', motivo_do_legado: codigo })).toEqual({
-        rotulo: 'Gerador antigo',
+        rotulo: 'Questões geradas pelo modo simples',
         motivo: texto,
+        revisar: true,
       })
     }
   })
 
-  it('misto mostra o motivo também', () => {
-    expect(linhaDoGerador({ gerador: 'misto', motivo_do_legado: 'falha_no_modelo' })).toBe(
-      'Gerador: Misto (pedagógico e antigo) (o serviço de IA falhou)'
+  it('modo simples por reprovação: a frase pedida na #155, com o convite a revisar', () => {
+    expect(
+      linhaDoGerador({ gerador: 'legado', motivo_do_legado: 'todas_reprovadas_na_validacao' })
+    ).toBe(
+      'Questões geradas pelo modo simples: nenhuma passou na conferência do modo principal. Vale revisar as questões.'
     )
   })
 
-  it('legado sem motivo mostra só o gerador', () => {
-    expect(linhaDoGerador({ gerador: 'legado' })).toBe('Gerador: Gerador antigo')
+  it('misto mostra o motivo e também pede revisão', () => {
+    expect(linhaDoGerador({ gerador: 'misto', motivo_do_legado: 'falha_no_modelo' })).toBe(
+      `Parte das questões geradas pelo modo simples: o serviço de IA falhou no modo principal. ${CONVITE_A_REVISAR}`
+    )
+  })
+
+  it('modo simples sem motivo ainda pede revisão', () => {
+    expect(linhaDoGerador({ gerador: 'legado' })).toBe(
+      'Questões geradas pelo modo simples. Vale revisar as questões.'
+    )
     expect(linhaDoGerador({ gerador: 'legado', motivo_do_legado: '' })).toBe(
-      'Gerador: Gerador antigo'
+      'Questões geradas pelo modo simples. Vale revisar as questões.'
     )
   })
 
@@ -55,9 +67,21 @@ describe('descreverGerador (adapt2learn#285)', () => {
     expect(
       descreverGerador({ gerador: 'legado', motivo_do_legado: 'codigo_que_ainda_nao_existe' })
         .motivo
-    ).toBe('motivo não informado')
+    ).toBe('o modo principal não conseguiu gerar')
     expect(descreverGerador({ gerador: 'legado', motivo_do_legado: 'constructor' }).motivo).toBe(
-      'motivo não informado'
+      'o modo principal não conseguiu gerar'
     )
+  })
+
+  it('nenhuma linha usa o jargão antigo', () => {
+    const docs = [
+      { gerador: 'pedagogico' },
+      { gerador: 'legado', motivo_do_legado: 'falha_na_geracao_pedagogica' },
+      { gerador: 'misto', motivo_do_legado: 'sem_trechos_pedagogicos' },
+      {},
+    ]
+    for (const d of docs) {
+      expect(linhaDoGerador(d)).not.toMatch(/Gerador|antigo|[Pp]edag[óo]gic|legado/)
+    }
   })
 })

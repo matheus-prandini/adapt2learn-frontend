@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { toast } from 'react-toastify'
 import {
   LuChartColumn,
@@ -8,11 +9,13 @@ import {
   LuSettings,
   LuActivity,
   LuUserCheck,
+  LuListChecks,
   LuSchool,
+  LuSparkles,
 } from 'react-icons/lu'
 import { listGamesWithIcons } from '../api/games'
 import { useProfile } from '../auth/ProfileContext'
-import { AppShell, PageHead, Tabs } from '../components/ui'
+import { AppShell, PageHead, Tabs, Alert, Loader } from '../components/ui'
 import PersonalizationPanel from '../components/PersonalizationPanel'
 import MetricsTab from './admin/MetricsTab'
 import StudentsTab from './admin/StudentsTab'
@@ -22,8 +25,12 @@ import { useAcessoAoCatalogo } from '../auth/useAcessoAoCatalogo'
 import AdaptacaoTab from './admin/AdaptacaoTab'
 import ProfessoresTab from './admin/ProfessoresTab'
 import EquipeTab from './admin/EquipeTab'
+import EscolasTab from './admin/EscolasTab'
+import CustoDeIaTab from './admin/CustoDeIaTab'
+import { veCustoDeIa } from '../utils/custoDeIa'
 import { escolaInicial } from './admin/escolaInicial'
 import { useEscolas } from '../hooks/useEscolas'
+import { abaInicial, abasVisiveis } from '../auth/abasDoAdmin'
 
 const ADMIN_TABS = [
   { id: 'metrics', label: 'Métricas', icon: <LuChartColumn size={16} /> },
@@ -34,6 +41,9 @@ const ADMIN_TABS = [
   { id: 'adaptacao', label: 'Adaptação', icon: <LuActivity size={16} /> },
   { id: 'professores', label: 'Professores', icon: <LuUserCheck size={16} /> },
   { id: 'equipe', label: 'Equipe', icon: <LuSchool size={16} /> },
+  { id: 'escolas', label: 'Escolas', icon: <LuListChecks size={16} /> },
+  // Só para a marca platform_admin (front #124, ABAS_DA_PLATAFORMA); a API recusa os demais.
+  { id: 'custo-ia', label: 'Custo de IA', icon: <LuSparkles size={16} /> },
 ]
 
 /**
@@ -45,12 +55,31 @@ const ADMIN_TABS = [
  * visto pela primeira vez.
  */
 export default function Admin() {
-  const [activeTab, setActiveTab] = useState('metrics')
-  const [visited, setVisited] = useState(() => new Set(['metrics']))
+  const catalogo = useAcessoAoCatalogo()
+  // #141: cada conta vê só as abas que a API abre para ela, e o endereço
+  // (?aba=) abre uma aba direto. Aba escondida cai na primeira visível, com aviso.
+  // useLocation/useNavigate, e não useSearchParams: esses dois já estão no
+  // bundle do aluno, e useSearchParams puxaria ~0,9 kB a mais para ele.
+  const { search } = useLocation()
+  const navigate = useNavigate()
+  const inicio = abaInicial({
+    pedida: new URLSearchParams(search).get('aba'),
+    marca: catalogo.marca,
+  })
+  const itens = useMemo(() => {
+    const visiveis = abasVisiveis(catalogo.marca)
+    return ADMIN_TABS.filter(t => visiveis.includes(t.id))
+  }, [catalogo.marca])
+
+  const [escolhida, setEscolhida] = useState(/** @type {string | null} */ (null))
+  const activeTab = escolhida && itens.some(t => t.id === escolhida) ? escolhida : inicio.aba
+  const [visited, setVisited] = useState(() => new Set())
+  const visitadas = visited.has(activeTab) ? visited : new Set(visited).add(activeTab)
 
   const selectTab = id => {
-    setActiveTab(id)
+    setEscolhida(id)
     setVisited(prev => (prev.has(id) ? prev : new Set(prev).add(id)))
+    navigate({ search: `?aba=${encodeURIComponent(id)}` }, { replace: true })
   }
 
   const { profile } = useProfile()
@@ -60,7 +89,6 @@ export default function Admin() {
   useEffect(() => {
     if (!selectedSchool && escolas.length) setSelectedSchool(escolaInicial(profile, escolas))
   }, [escolas, profile, selectedSchool])
-  const catalogo = useAcessoAoCatalogo()
   const [sessionGameNames, setSessionGameNames] = useState([])
 
   const [games, setGames] = useState([])
@@ -84,7 +112,7 @@ export default function Admin() {
   }, [])
 
   const panel = (id, node) =>
-    visited.has(id) ? (
+    visitadas.has(id) ? (
       <div key={id} hidden={activeTab !== id}>
         {node}
       </div>
@@ -103,14 +131,29 @@ export default function Admin() {
         subtitle="Métricas de uso, alunos, sessões, jogos e configuração do estudo adaptativo."
       />
 
-      <Tabs
-        className="a2l-anim-in a2l-delay-1"
-        value={activeTab}
-        onChange={selectTab}
-        items={ADMIN_TABS}
-      />
+      {inicio.esperar && !escolhida ? (
+        <Loader label="Conferindo o acesso…" />
+      ) : (
+        <>
+          {inicio.aviso && !escolhida && (
+            <Alert tone="info" style={{ marginBottom: 16 }}>
+              {inicio.aviso}
+            </Alert>
+          )}
+          <Tabs
+            className="a2l-anim-in a2l-delay-1"
+            value={activeTab}
+            onChange={selectTab}
+            items={itens}
+          />
+        </>
+      )}
 
-      <div style={{ paddingTop: 26 }} className="a2l-anim-in a2l-delay-2">
+      <div
+        style={{ paddingTop: 26 }}
+        className="a2l-anim-in a2l-delay-2"
+        hidden={inicio.esperar && !escolhida}
+      >
         {panel('metrics', <MetricsTab games={games} />)}
         {panel(
           'students',
@@ -140,6 +183,8 @@ export default function Admin() {
         {panel('adaptacao', <AdaptacaoTab />)}
         {panel('professores', <ProfessoresTab />)}
         {panel('equipe', <EquipeTab school={selectedSchool} onSchoolChange={setSelectedSchool} />)}
+        {panel('escolas', <EscolasTab />)}
+        {veCustoDeIa(profile) && panel('custo-ia', <CustoDeIaTab />)}
       </div>
     </AppShell>
   )

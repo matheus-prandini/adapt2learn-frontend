@@ -3,9 +3,10 @@
 // (`erros_seguidos_para_destaque`): o número fica num lugar só, lá.
 
 /**
- * @typedef {{ skill: string, acertos: number, tentativas: number }} Habilidade
+ * @typedef {{ skill: string, descricao?: string | null, acertos: number, tentativas: number }} Habilidade
  * @typedef {{ alunoId: string, nome: string, jogou: boolean, tempoRespondendoMs: number,
- *   tentativas: number, habilidades: Habilidade[], travadoEm: { skill: string, errosSeguidos: number }[] }} Aluno
+ *   tentativas: number, habilidades: Habilidade[],
+ *   travadoEm: { skill: string, descricao?: string | null, errosSeguidos: number }[] }} Aluno
  */
 
 /** Percentual inteiro de acerto, ou null sem tentativa. */
@@ -54,6 +55,7 @@ export function destaques({ alunos, errosParaDestaque }) {
           alunoId: a.alunoId,
           nome: nomeDoAluno(a),
           skill: t.skill,
+          descricao: t.descricao ?? null,
           errosSeguidos: t.errosSeguidos,
         })
       }
@@ -89,4 +91,23 @@ export function estadoDoPainel({ carregando, erro, painel } = {}) {
   if (painel.alunos.length === 0) return 'sem-alunos'
   if (painel.jogaram === 0) return 'ninguem-jogou'
   return 'ok'
+}
+
+/**
+ * Como a habilidade aparece (front #137, adapt2learn#355): com descrição, ela
+ * é o texto principal e o código BNCC vai menor ao lado; sem descrição (null
+ * ou backend antigo), só o código, como antes. `completo` é o texto inteiro,
+ * para o `title`, porque a tela corta a descrição em duas linhas.
+ * @param {{ skill?: unknown, descricao?: unknown } | null | undefined} h
+ * @returns {{ principal: string, codigo: string, completo: string }}
+ */
+export function rotuloDaHabilidade(h) {
+  const skill = typeof h?.skill === 'string' ? h.skill.trim() : ''
+  const desc = typeof h?.descricao === 'string' ? h.descricao.trim() : ''
+  if (!desc || desc === skill) return { principal: skill, codigo: '', completo: skill }
+  return {
+    principal: desc,
+    codigo: skill,
+    completo: skill ? `${desc} · ${skill}` : desc,
+  }
 }

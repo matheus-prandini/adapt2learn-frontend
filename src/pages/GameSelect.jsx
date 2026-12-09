@@ -11,6 +11,9 @@ import { pastaDoJogoResponde } from '../utils/sondaDoJogo'
 import { useProfile } from '../auth/ProfileContext'
 import { listWordChallengesForSchool } from '../api/wordChallengesApi'
 import { lerOfertaDaEscola } from '../api/ofertaDaEscolaApi'
+import { apoioDaEscolha } from '../utils/errosDaEscolha'
+import { EXPLICACAO_SEM_ESCOLA, situacaoDaTurma } from '../utils/entradaNaTurma'
+import EntrarNaTurma from '../components/EntrarNaTurma'
 import {
   buildContentCatalog,
   getGameId,
@@ -29,7 +32,7 @@ import {
 } from '../components/ui'
 
 export default function GameSelect() {
-  const { profile } = useProfile()
+  const { profile, refresh } = useProfile()
   const schoolId = profile?.school_id
   const [docsList, setDocsList] = useState([])
   const [gamesList, setGamesList] = useState([])
@@ -41,6 +44,10 @@ export default function GameSelect() {
   const [subarea, setSubarea] = useState('')
   const [loading, setLoading] = useState(true)
   const [loadingSession, setLoadingSession] = useState(false)
+  // #140: o erro só aparece depois de o aluno agir (sair de um campo vazio
+  // ou tentar iniciar), nunca na abertura.
+  const [tocados, setTocados] = useState({ disciplina: false, subarea: false })
+  const [tentouIniciar, setTentouIniciar] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
 
@@ -53,6 +60,10 @@ export default function GameSelect() {
       return undefined
     }
     let cancelled = false
+    // A escola pode chegar depois (aluno sem escola que entrou pelo código, #136):
+    // o Loader volta enquanto a grade carrega, em vez de uma lista vazia.
+    setLoading(true)
+    setError('')
     ;(async () => {
       try {
         // Quatro chamadas independentes: em paralelo, não em fila. A oferta
@@ -114,6 +125,16 @@ export default function GameSelect() {
   }, [discipline, subarea, subareaOptions])
 
   if (loading) return <Loader label="Carregando os jogos…" />
+  if (situacaoDaTurma(profile) === 'sem-escola') {
+    // #136: o código da turma define a escola. Aceito o código, o perfil é
+    // recarregado, o school_id chega e a grade de jogos carrega aqui mesmo.
+    return (
+      <AppShell width="md" back="/">
+        <PageHead title="Escolha um jogo" />
+        <EntrarNaTurma aoEntrar={refresh} explicacao={EXPLICACAO_SEM_ESCOLA} focarAoAbrir />
+      </AppShell>
+    )
+  }
   if (!schoolId) {
     return (
       <AppShell width="md" back="/">
@@ -144,6 +165,10 @@ export default function GameSelect() {
   }
 
   const onStart = async () => {
+    if (selectedGame?.has_options && (!discipline || !subarea)) {
+      setTentouIniciar(true)
+      return
+    }
     setLoadingSession(true)
     // Escolhe o caminho antes de criar a sessão, para não deixar sessão órfã: a
     // versão da escola (`caminho`) quando está publicada, senão o apelido.
@@ -200,9 +225,18 @@ export default function GameSelect() {
   const handleDisciplineChange = value => {
     setDiscipline(value)
     setSubarea('')
+    // Subárea nova começa sem erro: o aluno ainda não teve chance de escolher.
+    setTocados(t => ({ ...t, subarea: false }))
+  }
+
+  const trocarJogo = () => {
+    setSelectedGame(null)
+    setTocados({ disciplina: false, subarea: false })
+    setTentouIniciar(false)
   }
 
   const missingOptions = selectedGame?.has_options && (!discipline || !subarea)
+  const apoio = apoioDaEscolha({ disciplina: discipline, subarea, tocados, tentouIniciar })
 
   return (
     <AppShell width="lg" back="/" backLabel="Painel">
@@ -290,12 +324,7 @@ export default function GameSelect() {
                 : 'Tudo pronto — é só começar.'
             }
             action={
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<LuRepeat size={15} />}
-                onClick={() => setSelectedGame(null)}
-              >
+              <Button variant="ghost" size="sm" icon={<LuRepeat size={15} />} onClick={trocarJogo}>
                 Trocar jogo
               </Button>
             }
@@ -310,11 +339,14 @@ export default function GameSelect() {
                   <Field
                     label="Disciplina"
                     required
-                    error={!discipline ? 'Selecione uma disciplina.' : ''}
+                    error={apoio.disciplina.erro}
+                    hint={apoio.disciplina.ajuda}
+                    anunciarErro
                   >
                     <select
                       value={discipline}
                       onChange={e => handleDisciplineChange(e.target.value)}
+                      onBlur={() => setTocados(t => ({ ...t, disciplina: true }))}
                       disabled={loading}
                       required
                     >
@@ -330,11 +362,14 @@ export default function GameSelect() {
                   <Field
                     label="Subárea"
                     required
-                    error={discipline && !subarea ? 'Selecione uma subárea.' : ''}
+                    error={apoio.subarea.erro}
+                    hint={apoio.subarea.ajuda}
+                    anunciarErro
                   >
                     <select
                       value={subarea}
                       onChange={e => setSubarea(e.target.value)}
+                      onBlur={() => setTocados(t => ({ ...t, subarea: true }))}
                       disabled={!discipline || loading}
                       required
                     >

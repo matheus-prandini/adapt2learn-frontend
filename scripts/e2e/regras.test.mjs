@@ -6,6 +6,12 @@ import {
   jogoParaOFluxo,
   problemasDaUrlDoJogo,
   motivoDoLoginQueFalhou,
+  PREFIXO_DA_TURMA_DO_E2E,
+  codigoDoRotulo,
+  codigoErradoPara,
+  nomeDaTurmaDoE2E,
+  jogosPermitidosPelaOferta,
+  problemasDaListaPelaOferta,
 } from './regras.mjs'
 
 const BASE = 'https://homologacao.exemplo.org'
@@ -152,5 +158,51 @@ describe('motivoDoLoginQueFalhou (front #110)', () => {
     const m = motivoDoLoginQueFalhou('aluno', 'a'.repeat(500))
     expect(m.length).toBe('login de aluno falhou: '.length + 201)
     expect(m.endsWith('…')).toBe(true)
+  })
+})
+
+describe('turma do E2E (front #129)', () => {
+  test('nome com o id do run, ou com a hora quando roda na mão', () => {
+    expect(nomeDaTurmaDoE2E('48195702633')).toBe('E2E 48195702633')
+    expect(nomeDaTurmaDoE2E(undefined, 1700000000000)).toBe('E2E local-1700000000000')
+    expect(nomeDaTurmaDoE2E('abc; drop', 5)).toBe('E2E local-5')
+    expect(nomeDaTurmaDoE2E('48195702633').startsWith(PREFIXO_DA_TURMA_DO_E2E)).toBe(true)
+    expect(nomeDaTurmaDoE2E('9'.repeat(30)).length).toBeLessThanOrEqual(80)
+  })
+
+  test('o código sai do rótulo acessível do cartão', () => {
+    expect(codigoDoRotulo('Código 0 4 8 2 1 3')).toBe('048213')
+    expect(codigoDoRotulo('Código 1 2 3')).toBeNull()
+    expect(codigoDoRotulo(null)).toBeNull()
+  })
+
+  test('o código errado difere só no último dígito, e 9 vira 0', () => {
+    expect(codigoErradoPara('048213')).toBe('048214')
+    expect(codigoErradoPara('123459')).toBe('123450')
+    expect(codigoErradoPara('048213')).not.toBe('048213')
+    expect(() => codigoErradoPara('12')).toThrow()
+  })
+})
+
+describe('oferta da escola (front #132)', () => {
+  test('só restrita com lista de jogos restringe', () => {
+    expect(jogosPermitidosPelaOferta({ restrita: true, jogos: ['AbC123'] })).toEqual(['AbC123'])
+    expect(jogosPermitidosPelaOferta({ restrita: true, jogos: null })).toBeNull()
+    expect(jogosPermitidosPelaOferta({ restrita: false, jogos: ['AbC123'] })).toBeNull()
+    expect(jogosPermitidosPelaOferta(null)).toBeNull()
+  })
+
+  test('lista dentro da oferta não tem problema', () => {
+    expect(problemasDaListaPelaOferta([{ id: 'AbC123' }], ['AbC123'])).toEqual([])
+    expect(problemasDaListaPelaOferta([{ _id: 'AbC123' }], ['AbC123'])).toEqual([])
+  })
+
+  test('jogo fora da oferta e lista vazia são problemas', () => {
+    expect(problemasDaListaPelaOferta([{ id: 'AbC123' }, { id: 'Fora9' }], ['AbC123'])).toEqual([
+      'jogo fora da oferta na lista: Fora9',
+    ])
+    expect(problemasDaListaPelaOferta([], ['AbC123'])).toEqual(['a lista de jogos veio vazia'])
+    expect(problemasDaListaPelaOferta([], null)).toEqual(['a lista de jogos veio vazia'])
+    expect(problemasDaListaPelaOferta('nada', null)).toEqual(['a lista de jogos veio vazia'])
   })
 })

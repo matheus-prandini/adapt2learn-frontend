@@ -1,6 +1,7 @@
 // src/pages/Register.js
 import React, { useState } from 'react'
-import { useNavigate, Link } from 'react-router'
+import { useNavigate } from 'react-router'
+import LinkInterno from '../components/LinkInterno'
 import { auth, googleProvider } from '../firebase'
 import { signInWithPopup, createUserWithEmailAndPassword, signOut } from 'firebase/auth'
 import { FcGoogle } from 'react-icons/fc'
@@ -339,7 +340,7 @@ export default function Register() {
             color: 'var(--a2l-ink-500)',
           }}
         >
-          Já tem conta? <Link to="/login">Entre aqui</Link>
+          Já tem conta? <LinkInterno to="/login">Entre aqui</LinkInterno>
         </p>
       </Card>
     </AuthShell>

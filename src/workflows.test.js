@@ -309,3 +309,18 @@ describe('copiar_versoes_ativas.yml', () => {
     expect(yaml).toContain('node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" $MODO')
   })
 })
+
+describe('faixa de homologação (#154)', () => {
+  it('só o deploy da homologação define VITE_AMBIENTE, e com o valor da faixa', () => {
+    const definem = WORKFLOWS.filter(([, yaml]) => /\bVITE_AMBIENTE\s*:/.test(yaml)).map(
+      ([nome]) => nome
+    )
+    expect(definem).toEqual(['deploy_homologacao.yml'])
+    const [, yaml] = WORKFLOWS.find(([nome]) => nome === 'deploy_homologacao.yml')
+    expect(yaml).toMatch(/^\s+VITE_AMBIENTE: homologacao\s*$/m)
+  })
+  it('o deploy de produção não define VITE_AMBIENTE', () => {
+    const [, yaml] = WORKFLOWS.find(([nome]) => nome === 'sync_deploy.yml')
+    expect(yaml).not.toMatch(/VITE_AMBIENTE/)
+  })
+})

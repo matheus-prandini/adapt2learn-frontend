@@ -81,6 +81,9 @@ jobs:
       VITE_FIREBASE_PROJECT_ID: ${{ vars.STAGING_FIREBASE_PROJECT_ID }}
       VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.STAGING_FIREBASE_STORAGE_BUCKET }}
       VITE_API_BASE_URL: ${{ vars.STAGING_API_BASE_URL }}
+      # Faixa "Homologação · dado sintético · versão" no topo (front #154). Só
+      # este workflow define a variável: o build de produção nunca mostra a faixa.
+      VITE_AMBIENTE: homologacao
 
     steps:
       - uses: actions/checkout@v7

@@ -39,17 +39,37 @@ export function segundosDeResposta(valor) {
   return n !== null && Number.isFinite(n) && n >= 0 ? n : null
 }
 
+const UMA_CASA = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+
 /**
- * Tempo de uma questão para a tela: "4.2s", ou "—" quando não há tempo válido.
- * @param {unknown} valor
+ * Segundos para o aluno ler, no formato da escola (front #149): abaixo de
+ * 10 s, até uma casa com vírgula ("4,5 s"); abaixo de 60 s, inteiro ("13 s");
+ * a partir de 60 s, "1 min 05 s". `null` (sem tempo válido) vira "—".
+ * @param {number | null} segundos
  */
-export function tempoDaQuestao(valor) {
-  const s = segundosDeResposta(valor)
-  return s === null ? '—' : `${s.toFixed(1)}s`
+export function segundosParaLer(segundos) {
+  if (segundos === null || !Number.isFinite(segundos) || segundos < 0) return '—'
+  if (segundos < 10) {
+    const r = Math.round(segundos * 10) / 10
+    if (r < 10) return `${UMA_CASA.format(r)} s`
+  }
+  const inteiro = Math.round(segundos)
+  if (inteiro < 60) return `${inteiro} s`
+  const min = Math.floor(inteiro / 60)
+  const seg = String(inteiro % 60).padStart(2, '0')
+  return `${min} min ${seg} s`
 }
 
 /**
- * Tempo médio só das questões com tempo válido: "3.50s", ou "—" se nenhuma
+ * Tempo de uma questão para a tela: "4,2 s", ou "—" quando não há tempo válido.
+ * @param {unknown} valor
+ */
+export function tempoDaQuestao(valor) {
+  return segundosParaLer(segundosDeResposta(valor))
+}
+
+/**
+ * Tempo médio só das questões com tempo válido: "13 s", ou "—" se nenhuma
  * tem. Questão sem tempo não entra na conta (nem como zero).
  * @param {Array<{ time_to_answer?: unknown }>} questoes
  */
@@ -58,6 +78,27 @@ export function tempoMedio(questoes) {
     .map(q => segundosDeResposta(q?.time_to_answer))
     .filter(s => s !== null)
   if (validos.length === 0) return '—'
-  const media = validos.reduce((a, b) => a + b, 0) / validos.length
-  return `${media.toFixed(2)}s`
+  return segundosParaLer(validos.reduce((a, b) => a + b, 0) / validos.length)
+}
+
+const PORCENTAGEM = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+
+/**
+ * O acerto para o aluno (front #149): "7 de 10", a porcentagem com vírgula
+ * quando há casa ("66,7%"), a fração para o anel (0–100) e a frase que o
+ * leitor de tela lê. Sem questão: "0 de 0" e "0%".
+ * @param {number} acertos
+ * @param {number} total
+ */
+export function acertosParaLer(acertos, total) {
+  const t = Number.isInteger(total) && total > 0 ? total : 0
+  const a = Number.isInteger(acertos) && acertos > 0 ? Math.min(acertos, t) : 0
+  const valor = t > 0 ? (a / t) * 100 : 0
+  const pct = Math.round(valor * 10) / 10
+  return {
+    texto: `${a} de ${t}`,
+    porcentagem: `${PORCENTAGEM.format(pct)}%`,
+    valor: pct,
+    leitura: `Você acertou ${a} de ${t} ${t === 1 ? 'questão' : 'questões'}`,
+  }
 }

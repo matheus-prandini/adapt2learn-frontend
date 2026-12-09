@@ -109,3 +109,73 @@ export function motivoDoLoginQueFalhou(quem, textoDoAlerta, conta = {}) {
   if (texto.length > LIMITE_DO_TEXTO) texto = `${texto.slice(0, LIMITE_DO_TEXTO)}…`
   return `login de ${papel} falhou: ${texto || '(alerta sem texto)'}`
 }
+
+// --- Turma e código (front #129) ---
+
+/** Prefixo das turmas que o E2E cria: é por ele que a limpeza as acha. */
+export const PREFIXO_DA_TURMA_DO_E2E = 'E2E '
+
+/**
+ * Nome único por execução: o id do run do Actions, ou a hora quando roda na
+ * mão. Fica dentro do limite de 80 caracteres do nome de turma.
+ * @param {string | undefined} idDoRun
+ * @param {number} [agora]
+ */
+export function nomeDaTurmaDoE2E(idDoRun, agora = Date.now()) {
+  const sufixo = /^[0-9]{1,30}$/.test(String(idDoRun ?? '')) ? String(idDoRun) : `local-${agora}`
+  return `${PREFIXO_DA_TURMA_DO_E2E}${sufixo}`
+}
+
+/**
+ * O código de 6 dígitos a partir do rótulo acessível do cartão
+ * ("Código 0 4 8 2 1 3"). `null` quando não há código de 6 dígitos.
+ * @param {unknown} rotulo
+ */
+export function codigoDoRotulo(rotulo) {
+  if (typeof rotulo !== 'string') return null
+  const digitos = rotulo.replace(/\D/g, '')
+  return /^[0-9]{6}$/.test(digitos) ? digitos : null
+}
+
+/**
+ * Um código de 6 dígitos diferente do certo: o último dígito avança um (9 vira
+ * 0). Não é garantia de que nenhuma outra turma da homologação o tenha, mas a
+ * chance é de uma em um milhão por turma ativa.
+ * @param {string} certo
+ */
+export function codigoErradoPara(certo) {
+  if (!/^[0-9]{6}$/.test(certo)) throw new Error('código certo inválido')
+  const ultimo = (Number(certo[5]) + 1) % 10
+  return `${certo.slice(0, 5)}${ultimo}`
+}
+
+// --- Oferta da escola (front #132) ---
+
+/**
+ * Os ids de jogo que a oferta permite, da resposta crua de
+ * `GET /api/escola/oferta`. `null` quando a oferta não restringe jogos
+ * (`restrita` falso, ou `jogos` nulo): aí qualquer jogo vale.
+ * @param {unknown} bruta
+ * @returns {string[] | null}
+ */
+export function jogosPermitidosPelaOferta(bruta) {
+  const o = bruta && typeof bruta === 'object' ? /** @type {Record<string, unknown>} */ (bruta) : {}
+  if (o.restrita !== true || !Array.isArray(o.jogos)) return null
+  return o.jogos.map(j => String(j))
+}
+
+/**
+ * O que está errado na lista de jogos do aluno diante da oferta: lista vazia,
+ * ou jogo fora dela. Lista vazia é problema mesmo sem restrição, porque o
+ * aluno ficaria sem nada para jogar.
+ * @param {unknown} lista resposta de `GET /api/games`
+ * @param {string[] | null} permitidos
+ * @returns {string[]}
+ */
+export function problemasDaListaPelaOferta(lista, permitidos) {
+  const ids = (Array.isArray(lista) ? lista : []).map(g => String(g?.id ?? g?._id ?? ''))
+  if (ids.length === 0) return ['a lista de jogos veio vazia']
+  if (permitidos === null) return []
+  const ok = new Set(permitidos)
+  return ids.filter(id => !ok.has(id)).map(id => `jogo fora da oferta na lista: ${id}`)
+}

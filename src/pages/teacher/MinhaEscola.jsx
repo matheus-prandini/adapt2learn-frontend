@@ -19,6 +19,10 @@ import {
 } from '../../utils/convites'
 import ProfessoresTab from '../admin/ProfessoresTab'
 import EquipeDaCoordenacao from './EquipeDaCoordenacao'
+import TermosDaCoordenacao from './TermosDaCoordenacao'
+import OfertaDaCoordenacao from './OfertaDaCoordenacao'
+import MetaDaEscola from './MetaDaEscola'
+import { modoDaSecao } from '../../utils/ofertaDaCoordenacao'
 import { coordenacaoVeEquipe } from '../../utils/equipeDaEscola'
 import SectionTitle from '../admin/SectionTitle'
 import {
@@ -61,6 +65,20 @@ export default function MinhaEscola() {
                 ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
             }
           />
+        </Card>
+      )}
+      {/* "O que os alunos veem" (front #145): oferta e meta semanal, só para a coordenação. */}
+      {modoDaSecao(profile, false) !== 'oculta' && (
+        <>
+          <Card style={{ marginBottom: 20 }}>
+            <OfertaDaCoordenacao profile={profile} />
+          </Card>
+          <MetaDaEscola />
+        </>
+      )}
+      {coordenacaoVeEquipe(profile) && (
+        <Card style={{ marginBottom: 20 }}>
+          <TermosDaCoordenacao />
         </Card>
       )}
       <Card id="professores-pendentes" style={{ marginBottom: 20 }}>

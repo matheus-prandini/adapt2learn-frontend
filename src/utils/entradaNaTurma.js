@@ -41,3 +41,39 @@ export function mensagemDaEntrada(erro) {
       return 'Não deu para entrar agora. Tente de novo.'
   }
 }
+
+// --- Onde o código aparece (front #136, adapt2learn#354) ---
+
+export const EXPLICACAO_SEM_ESCOLA =
+  'Para ver os jogos da sua escola, digite o código que o professor mostrou na lousa.'
+
+/**
+ * A turma do aluno no /me (`turma: { class_id, nome } | null`, adapt2learn#354).
+ * `null` quando o campo não veio (backend antes da #354), veio null ou veio
+ * sem nome: aí o painel fica como antes, com o código aberto.
+ * @param {unknown} perfil
+ * @returns {{ classId: string, nome: string } | null}
+ */
+export function turmaDoPerfil(perfil) {
+  const t = /** @type {any} */ (perfil)?.turma
+  if (!t || typeof t !== 'object') return null
+  const nome = typeof t.nome === 'string' ? t.nome.trim() : ''
+  if (!nome) return null
+  return { classId: typeof t.class_id === 'string' ? t.class_id : '', nome }
+}
+
+/**
+ * O que a tela mostra para o aluno sobre a turma:
+ * - `sem-escola`: perfil sem `school_id`. Em /jogos, o código no lugar do aviso.
+ * - `com-turma`: o painel diz "Você está na turma X" e recolhe o código.
+ * - `sem-turma`: o painel mostra o código aberto, como antes da #136.
+ * Quem não é aluno fica `nao-aluno`: o backend recusa o código para os outros.
+ * @param {unknown} perfil
+ * @returns {'nao-aluno' | 'sem-escola' | 'sem-turma' | 'com-turma'}
+ */
+export function situacaoDaTurma(perfil) {
+  const p = /** @type {any} */ (perfil)
+  if (!p || p.role !== 'student') return 'nao-aluno'
+  if (typeof p.school_id !== 'string' || p.school_id.trim() === '') return 'sem-escola'
+  return turmaDoPerfil(p) ? 'com-turma' : 'sem-turma'
+}

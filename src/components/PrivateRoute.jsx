@@ -2,6 +2,7 @@ import React from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { LuRefreshCw, LuLogOut } from 'react-icons/lu'
 import { useProfile } from '../auth/ProfileContext'
+import { estadoAoBarrar } from '../utils/orientacaoDaEquipe'
 import { Loader, Card, Alert, Button, AuthShell } from './ui'
 
 /**
@@ -40,7 +41,11 @@ export default function PrivateRoute({ roles, children }) {
     )
   }
 
-  if (roles && !roles.includes(profile?.role)) return <Navigate to="/" replace />
+  // Barrado por papel: volta ao painel com um aviso (front #150), sem dizer
+  // qual papel faltou. Quem recusa de fato continua sendo a API.
+  if (roles && !roles.includes(profile?.role)) {
+    return <Navigate to="/" replace state={estadoAoBarrar()} />
+  }
 
   return children
 }

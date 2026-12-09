@@ -5,6 +5,10 @@ import { LuMessageSquareHeart, LuSend, LuPartyPopper, LuArrowLeft } from 'react-
 import { AppShell, Card, Button, Alert, PageHead } from '../components/ui'
 import { apiJson, jsonBody } from '../api/httpClient'
 import { numeroDaSessao } from '../utils/numeroDaSessao'
+import { trechosParaLer } from '../utils/leituraEmVozAlta'
+import { useLeituraEmVozAlta } from '../hooks/useLeituraEmVozAlta'
+import { useProfile } from '../auth/ProfileContext'
+import BotaoOuvir from '../components/BotaoOuvir'
 
 const QUESTIONS = [
   {
@@ -28,6 +32,8 @@ export default function Questionnaire() {
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const { profile } = useProfile()
+  const leitura = useLeituraEmVozAlta(Boolean(profile))
 
   // null quando a URL não traz uma sessão válida: sem sessão, o feedback não tem
   // a que se ligar, e antes era gravado na sessão 0 (#88).
@@ -138,6 +144,14 @@ export default function Questionnaire() {
               >
                 <span style={{ color: 'var(--a2l-brand-600)' }}>{qi + 1}.</span> {q.text}
               </legend>
+              {leitura.visivel && (
+                <BotaoOuvir
+                  trechos={trechosParaLer(q.text, q.options)}
+                  voz={leitura.voz}
+                  rotulo="Ouvir a pergunta"
+                  style={{ marginBottom: 14 }}
+                />
+              )}
               <div className="a2l-stack" style={{ gap: 9 }}>
                 {q.options.map(opt => (
                   <label
@@ -189,7 +203,7 @@ export default function Questionnaire() {
           loading={sending}
           disabled={sessao === null}
         >
-          {sending ? 'Enviando…' : 'Enviar feedback'}
+          {sending ? 'Enviando…' : 'Enviar'}
         </Button>
       </form>
     </AppShell>
