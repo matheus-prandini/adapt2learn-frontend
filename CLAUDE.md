@@ -19,11 +19,11 @@ plataforma inteira: é a camada por onde as pessoas entram.
 
 Três públicos, com necessidades opostas, na mesma base de código:
 
-| público                 | o que faz aqui                                                                    | o que isso exige                                                                                                                |
-| ----------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Aluno**               | login, seleção de jogo, aquecimento, questionário, relatório                      | primeiro paint rápido em escola com internet ruim; páginas _eager_; alternativa **numérica**; nada que dependa de leitura longa |
-| **Professor**           | `/creation`: upload de documentos, geração de exemplos, banco de word-challenges  | tolerância a erro de digitação e acento; retorno visível de operação demorada                                                   |
-| **Pesquisador / admin** | `/admin`: alocação, ativação de onda, banco de palavras, métricas, personalização | não contaminar braço de estudo; carregado _lazy_, para não entrar no bundle do aluno                                            |
+| público                 | o que faz aqui                                                                    | o que isso exige                                                                                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Aluno**               | login, seleção de jogo, aquecimento, questionário, relatório                      | primeiro paint rápido em escola com internet ruim; páginas _eager_; alternativa do **tipo que o jogo declara** (hoje, numérica); nada que dependa de leitura longa |
+| **Professor**           | `/creation`: upload de documentos, geração de exemplos, banco de word-challenges  | tolerância a erro de digitação e acento; retorno visível de operação demorada                                                                                      |
+| **Pesquisador / admin** | `/admin`: alocação, ativação de onda, banco de palavras, métricas, personalização | não contaminar braço de estudo; carregado _lazy_, para não entrar no bundle do aluno                                                                               |
 
 **O público do aluno é a restrição que manda em tudo.** São **menores**, em dois
 estudos em campo:
@@ -34,9 +34,12 @@ estudos em campo:
 
 Duas regras saem disso, e nenhuma é preferência de estilo:
 
-1. **As alternativas são numéricas.** Os jogos não renderizam texto em
-   alternativa. Uma alternativa com texto **não aparece — silenciosamente, sem
-   erro** — e o item vira pergunta sem resposta visível na tela do aluno.
+1. **A alternativa tem de ser do tipo que o jogo declara**
+   (`alternativas_aceitas`, ADR 0014 do backend). Os jogos de hoje declaram só
+   numérica: para eles, uma alternativa com texto **não aparece —
+   silenciosamente, sem erro** — e o item vira pergunta sem resposta visível na
+   tela do aluno. Gerar item com alternativa em texto ainda espera decisão do
+   Matheus (passo 5 da ADR 0014).
 2. **Dado de aluno é dado de menor.** Nada de nome, data de nascimento ou uid em
    log, comentário, fixture de teste ou mensagem de commit. Sintético sempre.
 
