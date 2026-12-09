@@ -36,6 +36,7 @@ describe('lerOfertaDaEscola (adapt2learn#291)', () => {
       disciplinas: ['Matemática'],
       subareas: null,
       leituraEmVozAlta: false,
+      recursosLigados: [],
     })
   })
 

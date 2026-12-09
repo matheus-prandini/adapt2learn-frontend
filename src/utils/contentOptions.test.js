@@ -288,6 +288,7 @@ describe('oferta da escola (adapt2learn#291)', () => {
         disciplinas: ['Matemática'],
         subareas: null,
         leituraEmVozAlta: false,
+        recursosLigados: [],
       })
     })
     it('leitura em voz alta (#348): só true liga, com ou sem restrição', () => {

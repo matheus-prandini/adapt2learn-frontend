@@ -168,6 +168,20 @@
             ],
             "title": "Orcamento Ia Usd Mes"
           },
+          "recursos": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recursos"
+          },
           "termos": {
             "anyOf": [
               {
@@ -1472,6 +1486,14 @@
               }
             ],
             "title": "Orcamento Ia Usd Mes"
+          },
+          "recursos": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "default": {},
+            "title": "Recursos",
+            "type": "object"
           },
           "termos": {
             "anyOf": [
@@ -3898,6 +3920,14 @@
             "title": "Leitura Em Voz Alta",
             "type": "boolean"
           },
+          "recursos_ligados": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Recursos Ligados",
+            "type": "array"
+          },
           "restrita": {
             "default": false,
             "title": "Restrita",
@@ -6230,6 +6260,13 @@
             "title": "Platform Admin",
             "type": "boolean"
           },
+          "recursos_ligados": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recursos Ligados",
+            "type": "array"
+          },
           "role": {
             "title": "Role",
             "type": "string"
@@ -8530,7 +8567,10 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Recupera N exemplos, priorizando nunca vistos e incluindo adaptive a partir da 2ª sessão do jogo"
+        "summary": "Recupera N exemplos, priorizando nunca vistos e incluindo adaptive a partir da 2ª sessão do jogo",
+        "tags": [
+          "jogo"
+        ]
       },
       "post": {
         "operationId": "post_examples_api_examples_post",

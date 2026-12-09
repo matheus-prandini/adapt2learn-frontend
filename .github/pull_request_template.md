@@ -51,6 +51,9 @@ npm run typecheck: <saída>
 
 <!-- "nada muda", com a prova, ou o que muda (tela do fluxo do aluno = gatilho 1) -->
 
+**Visível às escolas? Qual recurso desliga?**
+<!-- "não" (nada aparece na tela), ou o nome (app/core/recursos_conhecidos.py, no backend) que `recursoLigado` (src/utils/recursos.js) confere para esconder a tela até o recurso ser ligado escola a escola (#182, adapt2learn#415) -->
+
 ### 7. Rollback
 
 <!-- como desfazer -->

@@ -512,6 +512,12 @@ proteção: `pages/admin/AdaptacaoTab.jsx` (618 linhas),
   `GameSelect` corta o catálogo inteiro com `opcoesDaOferta`. Sem a rota
   (backend antigo, 404 ou 5xx), a tela segue **sem restrição**, nunca com
   lista vazia.
+- **Tela nova entra desligada** (adapt2learn#415, front #182): só aparece na
+  escola com o recurso ligado, por `recursoLigado(nome, fonte)`
+  (`utils/recursos.js`), com a fonte sendo a oferta normalizada (aluno,
+  `recursosLigados`) ou o `/me` (equipe, `recursos_ligados`). Sem a chave, com
+  erro ou com outro nome: desligado. Os nomes válidos são os de
+  `app/core/recursos_conhecidos.py`, no backend.
 - **`PersonalizationPanel.jsx` tem valores do piloto fixos no estado inicial**
   (`subarea: 'Geometria Plana'`, `activeSince: '2026-01-01'`). São defaults de
   formulário, não configuração do sistema — a config real vem de
