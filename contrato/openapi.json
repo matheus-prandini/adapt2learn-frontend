@@ -312,8 +312,16 @@
       },
       "AnaliseCustomizada": {
         "additionalProperties": true,
-        "description": "`POST /events/game/custom`.\n\nAs chaves de `results` são montadas pelo pedido (`count_<campo>`,\n`avg_<campo>`...), e o valor pode ser número, `null` ou uma mensagem de\noperação não suportada: por isso `Dict[str, Any]`.",
+        "description": "`POST /events/game/custom`.\n\n`resultados` tem uma entrada por operação, na ordem pedida, e é o que não\ncolide (#390). `results` é o dicionário de antes: a chave é sempre\n`<operação>_<último pedaço do campo>` (`count_acertou`), e duas operações\ncom a mesma chave guardam só a última. O valor pode ser número, `null` ou\numa mensagem de operação não suportada: por isso `Dict[str, Any]`.",
         "properties": {
+          "resultados": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ResultadoDaOperacao"
+            },
+            "title": "Resultados",
+            "type": "array"
+          },
           "results": {
             "additionalProperties": true,
             "title": "Results",
@@ -5006,6 +5014,41 @@
         "title": "RespostasDeAquecimentoSalvas",
         "type": "object"
       },
+      "ResultadoDaOperacao": {
+        "additionalProperties": true,
+        "description": "Uma operação de `POST /events/game/custom`, na ordem do pedido (#390).\n\n`campo`, `operacao` e `condicao` voltam como vieram, para quem lê saber de\nqual operação é cada valor. `valor` pode ser número, `null` (campo sem\nvalor nos eventos, ou média sem nenhum valor que case) ou a mensagem de\noperação não suportada.",
+        "properties": {
+          "campo": {
+            "title": "Campo",
+            "type": "string"
+          },
+          "condicao": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condicao"
+          },
+          "operacao": {
+            "title": "Operacao",
+            "type": "string"
+          },
+          "valor": {
+            "title": "Valor"
+          }
+        },
+        "required": [
+          "campo",
+          "operacao"
+        ],
+        "title": "ResultadoDaOperacao",
+        "type": "object"
+      },
       "RosterDoEstudo": {
         "additionalProperties": true,
         "description": "`GET /study/participants`.",
@@ -8048,7 +8091,10 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Log Game Event"
+        "summary": "Log Game Event",
+        "tags": [
+          "jogo"
+        ]
       }
     },
     "/api/events/game/custom": {
@@ -8854,7 +8900,10 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Registra a resposta a um item GERADO pelo jogo (numeracia). Aluno autenticado."
+        "summary": "Registra a resposta a um item GERADO pelo jogo (numeracia). Aluno autenticado.",
+        "tags": [
+          "jogo"
+        ]
       }
     },
     "/api/me": {
@@ -9413,7 +9462,10 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Gera puzzles de pesos determinísticos a partir de uma pergunta e resposta"
+        "summary": "Gera puzzles de pesos determinísticos a partir de uma pergunta e resposta",
+        "tags": [
+          "jogo"
+        ]
       }
     },
     "/api/questionnaire": {
@@ -10653,7 +10705,10 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Qual bloco o aluno deve jogar agora (sondagem ou treino). Aluno autenticado."
+        "summary": "Qual bloco o aluno deve jogar agora (sondagem ou treino). Aluno autenticado.",
+        "tags": [
+          "jogo"
+        ]
       }
     },
     "/api/study/word-bank": {
@@ -10946,7 +11001,10 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Save User Responses"
+        "summary": "Save User Responses",
+        "tags": [
+          "jogo"
+        ]
       }
     },
     "/api/users": {
@@ -11361,7 +11419,10 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Recupera um ou N desafios palavra–imagem para o jogo (limit=1 retorna objeto)"
+        "summary": "Recupera um ou N desafios palavra–imagem para o jogo (limit=1 retorna objeto)",
+        "tags": [
+          "jogo"
+        ]
       },
       "post": {
         "operationId": "create_word_challenges_api_word_challenges_post",
@@ -11582,7 +11643,10 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Sorteia um desafio palavra–imagem e devolve o puzzle de letras embaralhado"
+        "summary": "Sorteia um desafio palavra–imagem e devolve o puzzle de letras embaralhado",
+        "tags": [
+          "jogo"
+        ]
       }
     },
     "/api/word-challenges/responses": {
@@ -11625,7 +11689,10 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Registra que o usuário viu/respondeu um desafio palavra–imagem"
+        "summary": "Registra que o usuário viu/respondeu um desafio palavra–imagem",
+        "tags": [
+          "jogo"
+        ]
       }
     }
   }
