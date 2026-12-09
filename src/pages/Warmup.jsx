@@ -9,6 +9,9 @@ import { apiJson, jsonBody } from '../api/httpClient'
 import { parametrosDoJogo, urlDoJogo } from '../utils/urlDoJogo'
 import { numeroDaSessao } from '../utils/numeroDaSessao'
 import { acoesDoAquecimento, enunciadoDoExemplo } from '../utils/acoesDoAquecimento'
+import { trechosParaLer } from '../utils/leituraEmVozAlta'
+import { useLeituraEmVozAlta, pararLeitura } from '../hooks/useLeituraEmVozAlta'
+import BotaoOuvir from '../components/BotaoOuvir'
 
 export default function Warmup() {
   const { profile } = useProfile()
@@ -18,6 +21,7 @@ export default function Warmup() {
   const [error, setError] = useState('')
   const [falhouAoGravar, setFalhouAoGravar] = useState(false)
   const { search } = useLocation()
+  const leitura = useLeituraEmVozAlta(Boolean(profile))
 
   // parâmetros da URL
   const params = new URLSearchParams(search)
@@ -48,6 +52,7 @@ export default function Warmup() {
       toast.error('Não foi possível abrir o jogo. Volte e escolha o jogo de novo.')
       return
     }
+    pararLeitura()
     window.location.href = url
   }
 
@@ -162,6 +167,13 @@ export default function Warmup() {
                 >
                   {example.question}
                 </p>
+                {leitura.visivel && (
+                  <BotaoOuvir
+                    trechos={trechosParaLer(enunciado)}
+                    voz={leitura.voz}
+                    style={{ marginTop: 14 }}
+                  />
+                )}
               </div>
             </div>
           </Card>

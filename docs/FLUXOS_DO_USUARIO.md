@@ -1,96 +1,176 @@
-# Fluxos do usuário: levantamento de 08/12/2026
+# Fluxos do usuário: jornadas de 09/12/2026
 
-Levantamento pedido na #45: como cada público anda pela plataforma hoje, onde
-o caminho tropeça e o que vale mudar. Derivado do código da `main` em
-08/12/2026, não de teste com usuário: cada ponto cita o arquivo e a linha de
-onde saiu. Proposta aqui é candidata, não decisão; a que valer vira issue
-própria com `triagem`.
+Mapa de como cada público anda pela plataforma, passo a passo, onde o caminho
+tropeça e o que já tem teste de ponta a ponta (E2E). Atualiza o levantamento de
+08/12 (#45), agora com as telas que entraram depois: turma e código, Minha
+escola, equipe, contrato da escola e oferta.
 
-## 1. Aluno
+**Com as capturas de cada tela:** artifact "Jornadas do Adapt2Learn" (link na
+thread do projeto). As telas são da `main` de 09/12, rodando localmente com o
+Firebase e a API simulados e **só dado sintético**. O que depende do conteúdo do
+backend (quais jogos, palavras, imagens) não está representado com fidelidade.
 
-```
-/login ─► / (painel) ─► /select ─► /warmup ─► jogo (bundle externo) ─► /report ─► /questionnaire ─► /
-  │                         │         └── pulado no grupo3 ou se o jogo não tem aquecimento
-  └── /register             └── escolhe jogo → disciplina → subárea → "Iniciar jogo"
-```
+Atrito aqui é candidato, não decisão: o produto prioriza, e o que valer vira
+issue própria com `triagem`.
 
-| passo        | tela                | o que acontece                                                                                                                          |
-| ------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| cadastro     | `Register.jsx`      | nome, e-mail, senha, data de nascimento, papel, escola (texto livre com sugestões) e série (obrigatória para aluno)                     |
-| entrada      | `Login.jsx`         | Google ou e-mail; sem cadastro no backend (404) desloga e manda ao registro; volta para a rota que pediu (ex.: `/report` vindo do jogo) |
-| painel       | `Dashboard.jsx`     | cartão "Jogar agora" leva a `/select`                                                                                                   |
-| seleção      | `GameSelect.jsx`    | escolhe jogo, disciplina e subárea; cria a sessão e segue para o aquecimento ou direto ao jogo (`:162`)                                 |
-| aquecimento  | `Warmup.jsx`        | mostra um exemplo, grava e abre o jogo por navegação completa (`urlDoJogo`)                                                             |
-| relatório    | `Report.jsx`        | aberto pelo jogo com `session_number`; sem sessão mostra aviso e "Voltar ao painel"                                                     |
-| questionário | `Questionnaire.jsx` | três perguntas; sem sessão válida não envia                                                                                             |
+## O que mudou desde 08/12
 
-### Pontos de atrito
+- **A1** (erro do Firebase em inglês) está resolvido: senha errada mostra
+  "E-mail ou senha incorretos.".
+- **A2** (aquecimento sem saída quando não grava) está resolvido em
+  `acoesDoAquecimento`.
+- **A4** (escola em texto livre) tem agora o código da turma como saída, mas o
+  cadastro continua pedindo a escola (ver AL8) e o aluno sem escola não é
+  levado até o código (ver AL2).
+- **A5** (relatório só pelo jogo) segue aberto (AL7).
 
-**A1. Erro de login e de cadastro sai em inglês, em texto técnico.**
-`Login.jsx:54` e `:70` montam `'Erro ao entrar: ' + err.message`, e
-`Register.jsx:70` e `:104` mostram `err.message` direto. Quando o erro vem do
-Firebase Auth (senha errada, e-mail já usado, senha curta, popup fechado),
-`err.message` é a frase do SDK, do tipo `Firebase: Error (auth/…)`. Para um
-aluno menor, numa tela que ele precisa vencer sozinho, isso é bloqueio, não
-detalhe. É o primeiro passo de todo fluxo.
+## Aluno
 
-**A2. Falha ao salvar o aquecimento deixa o aluno sem saída.**
-Quando o exemplo não carrega, a tela oferece "Pular aquecimento e jogar"
-(`Warmup.jsx:126`). Quando o exemplo carrega mas o `POST /warmup_responses`
-falha, só aparece um toast com a mensagem crua (`Warmup.jsx:104`) e o botão
-continua "Concluir e jogar", que tenta gravar de novo. Com a rede caindo, o
-aluno fica preso antes do jogo.
-
-**A3. Mensagem crua do backend em toast.** `GameSelect.jsx:183` concatena
-`'Erro ao iniciar sessão: ' + err.message`. O `mapApiError` já traduz os
-status comuns, mas qualquer `detail` do backend chega ao aluno como veio.
-
-**A4. A escola é texto livre.** `Register.jsx:188` usa um `datalist`: a
-sugestão ajuda, mas nada impede digitar "E.E. Messias" e criar outra escola.
-O conserto estrutural é o código de turma (backend #122, front #34); até lá,
-vale saber que um erro de digitação no cadastro tira o aluno do catálogo da
-escola dele (ver o aviso de "nenhum conteúdo" em `GameSelect.jsx:355`).
-
-**A5. O relatório só se abre pelo jogo.** O painel não tem caminho para o
-relatório da última sessão: `Report.jsx` exige `session_number` na URL, e só o
-jogo a monta. Fechar a aba do jogo antes de ele redirecionar perde o
-relatório daquela sessão para o aluno. É decisão de produto (o que o aluno
-deve rever, e quando), não bug.
-
-## 2. Professor
+_criança ou adolescente, muitas vezes no tablet ou no Chromebook da escola, com internet ruim._
 
 ```
-/ ─► /creation ─┬─ Documentos: enviar PDF → gerar exemplos (polling) → revisar/remover
-                └─ Desafios de palavra: definir contexto → criar → lista (polling)
+login → painel → (código da turma) → escolher jogo → disciplina e subárea → aquecimento → jogo → relatório → questionário
 ```
 
-Professor recém-cadastrado entra como `teacher_pending` e vê um aviso no
-painel (`Dashboard.jsx:18`) até um admin aprovar na aba Professores.
+**Esforço:** 6 toques do painel até o jogo (Começar, jogo, disciplina, subárea, Iniciar jogo, Concluir e jogar). Disciplina e subárea se escolhem sozinhas quando só há uma opção.
 
-**P1. Mesma classe do A3.** `DocumentsSection.jsx:171` e `:197` mostram
-`err.message` em toast. Menos grave que no aluno (o público lê o técnico), mas
-sem padrão.
+| #   | tela                 | o que acontece                                                                                                           | atrito   |
+| --- | -------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------- |
+| 1   | Entrada              | Google ou e-mail. A aba de e-mail fica a um toque.                                                                       |          |
+| 2   | Senha errada         | A mensagem já sai em português ("E-mail ou senha incorretos."). O atrito A1 do levantamento de 08/12 está resolvido.     |          |
+| 3   | Cadastro             | Nome, e-mail, senha duas vezes, data de nascimento, papel, série e escola em texto livre com sugestões.                  | AL8      |
+| 4   | Painel               | Jogar agora domina a tela. Meta da semana aparece quando a escola liga a meta. O cartão do código da turma fica embaixo. | AL1      |
+| 5   | Código errado        | Erro curto, em vermelho, logo abaixo do campo.                                                                           |          |
+| 6   | Código certo         | "Pronto! Você está na turma 6º A." O cartão continua no painel depois disso.                                             | AL1      |
+| 7   | Aluno sem escola     | Quem se cadastrou com escola digitada errada chega aqui ao tocar em Jogar agora.                                         | AL2      |
+| 8   | Escolher jogo        | Grade de jogos da escola, já filtrada pela oferta da escola.                                                             |          |
+| 9   | Preparar sessão      | Disciplina e subárea. O campo já abre em vermelho, antes de qualquer toque.                                              | AL3      |
+| 10  | Pronto para iniciar  | Com as duas escolhidas, o botão acende.                                                                                  |          |
+| 11  | Aquecimento          | Um enunciado para ler e um botão. O aluno não responde nada aqui.                                                        | AL5      |
+| 12  | Jogo                 | Navegação completa para o bundle externo, com os seis parâmetros na URL (aqui, um jogo de mentira que mostra a query).   |          |
+| 13  | Relatório            | Aberto pelo jogo no fim. Chama a IA para o diagnóstico. Precisão, tempo médio, pontos de evolução e questões.            | AL6, AL7 |
+| 14  | Relatório sem sessão | Quem abre /report sem a sessão na URL só tem "Voltar ao painel".                                                         | AL7      |
+| 15  | Questionário         | Três perguntas fixas e sugestão livre.                                                                                   | AL9      |
+| 16  | No celular (390 px)  | O topo aperta: o nome quebra em duas linhas ao lado do sair.                                                             | AL10     |
+| 17  | Jogos no celular     | Duas colunas, nomes quebram bem.                                                                                         |          |
 
-**P2. Texto do react-dropzone em inglês.** `NewGameForm.jsx:32`, `:50` e
-`GameDetails.jsx:49` mostram `errors[0].message` da biblioteca, que vem em
-inglês ("File type must be …").
+## Professor
 
-## 3. Admin e pesquisador
+_professor aprovado da escola._
 
-`/admin` tem seis abas (`Admin.jsx`): Métricas, Alunos, Sessões, Jogos,
-Adaptação e Professores; o deploy de jogo vive em `/admin/games/new` e
-`/admin/games/:id`. Os fluxos sensíveis (ativação de onda, alocação, banco de
-palavras) já têm confirmação por frase e estado de acesso por papel
-(`acessoRestrito.js`). Nada novo a relatar aqui neste passe.
+```
+painel → Turmas e códigos → criar turma → gerar código → projetar · Minha turma → escolher turma → painel · Área de criação → contexto → documentos ou palavras · Administração
+```
 
-## Propostas, em ordem
+**Esforço:** Criar uma turma pronta para os alunos leva 2 passos (nome e Criar turma): a turma já nasce com código. Projetar é opcional.
 
-| #   | proposta                                                                            | critério de aceite                                                                                                                                                                                                                                                                                                                                                                                             | custo               |
-| --- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| 1   | **Traduzir erro do Firebase Auth** (A1) num módulo puro, usado por Login e Register | cada código comum (`auth/invalid-credential`, `auth/wrong-password`, `auth/user-not-found`, `auth/email-already-in-use`, `auth/weak-password`, `auth/invalid-email`, `auth/popup-closed-by-user`, `auth/too-many-requests`, `auth/network-request-failed`) vira frase curta em português; código desconhecido vira frase genérica, nunca o texto do SDK; teste sem DOM cobre cada código e o controle negativo | pequeno             |
-| 2   | **Saída quando o aquecimento não grava** (A2)                                       | depois de uma falha de gravação, a tela mostra "Pular aquecimento e jogar" além de tentar de novo; teste do módulo que decide o estado                                                                                                                                                                                                                                                                         | pequeno             |
-| 3   | Padrão único para erro em toast (A3, P1, P2)                                        | nenhum `toast.error` concatena `err.message` cru; dropzone em português                                                                                                                                                                                                                                                                                                                                        | médio, várias telas |
-| 4   | Caminho do painel ao último relatório (A5)                                          | decisão de produto antes                                                                                                                                                                                                                                                                                                                                                                                       | depende da rota     |
+| #   | tela                        | o que acontece                                                                                                                                                                                    | atrito |
+| --- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1   | Antes da aprovação          | Professor recém-cadastrado vê o aviso de espera. Não diz quem aprova nem quanto demora.                                                                                                           | PR0    |
+| 2   | Painel                      | Jogar agora, Minha turma, Turmas e códigos, Área de criação e Administração.                                                                                                                      |        |
+| 3   | Minhas turmas               | Formulário de turma nova no topo e um cartão por turma com o código grande.                                                                                                                       |        |
+| 4   | Turma criada                | No backend real, a turma já nasce com código (POST /classes gera o código). Nesta captura ela aparece sem código porque a API simulada não devolvia um: é efeito da simulação, não da plataforma. |        |
+| 5   | Trocar código               | Para turma que já tem código, uma confirmação explica que o anterior deixa de valer. Bom.                                                                                                         |        |
+| 6   | Código gerado               | Código de 6 dígitos com validade.                                                                                                                                                                 |        |
+| 7   | Projetar                    | Tela cheia para a lousa. Bom.                                                                                                                                                                     |        |
+| 8   | Minha turma                 | Com duas turmas ou mais, a tela abre vazia até escolher uma no seletor.                                                                                                                           | PR2    |
+| 9   | Painel da turma             | Quem jogou, quem precisa de ajuda, acerto por habilidade e meta da semana.                                                                                                                        | PR3    |
+| 10  | Área de criação: documentos | O contexto (jogo, disciplina, subárea) vem antes de tudo. Cada documento mostra o gerador.                                                                                                        | PR4    |
+| 11  | Questões do documento       | Raciocínio, fórmula, solução e alternativas. A fórmula sai como JSON. Só dá para excluir a questão, não corrigir.                                                                                 | PR5    |
+| 12  | Desafios de palavras        | Com o contexto escolhido, a lista aparece e dá para criar à mão ou com IA.                                                                                                                        |        |
+| 13  | Administração: métricas     | Abre zerado até tocar em Aplicar. As datas aparecem no formato americano (mês/dia).                                                                                                               | PR6    |
+| 14  | Administração: alunos       | Lista de alunos da escola.                                                                                                                                                                        |        |
+| 15  | Abas trancadas              | Das 9 abas, 4 mostram só um cadeado para o professor (Personalização, Professores, Equipe, Escolas), e Adaptação abre pela metade.                                                                | PR7    |
+| 16  | Escolas, trancada           | "Só o administrador da plataforma vê o cadastro das escolas."                                                                                                                                     | PR7    |
 
-A 1 e a 2 são as de maior alcance pelo menor custo: tocam o primeiro e o
-último passo antes do jogo, que todo aluno atravessa.
+## Coordenação da escola
+
+_school_admin: aprova professores, convida por e-mail, acompanha turmas._
+
+```
+painel → Minha escola (equipe, contrato, pendentes, convites) · Minha turma (inclui a meta semanal da escola) · Turmas e códigos
+```
+
+**Esforço:** Convidar é 1 campo e 1 botão. Remover convite é 2 toques com confirmação.
+
+| #   | tela             | o que acontece                                                                                       | atrito |
+| --- | ---------------- | ---------------------------------------------------------------------------------------------------- | ------ |
+| 1   | Painel           | Minha turma, Turmas e códigos e Minha escola. O texto de Minha escola fala só de aprovar e convidar. | CO1    |
+| 2   | Minha escola     | Equipe, contrato da escola (só leitura), professores pendentes e convites, numa página só.           | CO2    |
+| 3   | Convite enviado  | Aviso "Convite registrado." e o e-mail entra no topo da lista, com a validade.                       |        |
+| 4   | Remover convite  | Confirmação diz o que acontece. Bom.                                                                 |        |
+| 5   | Convite removido | Some da lista, com aviso.                                                                            |        |
+| 6   | Fora do alcance  | Coordenação que abre /creation ou /admin volta ao painel sem nenhuma explicação.                     | CO4    |
+
+## Admin da plataforma
+
+_equipe Adapt2Learn com a marca platform_admin._
+
+```
+painel → Administração (9 abas) → Escolas: registrar termos → ativar · Equipe: promover a coordenação · Professores: aprovar
+```
+
+**Esforço:** Ativar uma escola nova leva 2 diálogos (termos, depois ativar), cada um com motivo para a auditoria.
+
+| #   | tela              | o que acontece                                                                                      | atrito |
+| --- | ----------------- | --------------------------------------------------------------------------------------------------- | ------ |
+| 1   | Painel            | Os mesmos cartões do professor e da coordenação juntos.                                             |        |
+| 2   | Escolas           | Situação, contrato e aviso por escola, com o que falta.                                             | AD1    |
+| 3   | Ativar sem termos | O botão Ativar fica ligado mesmo com termos pendentes. O diálogo avisa que vai ser recusado.        | AD2    |
+| 4   | Recusa do backend | A recusa lista os nomes técnicos dos campos (versao_contrato; assinado_em; aviso_aos_responsaveis). | AD1    |
+| 5   | Registrar termos  | Versão, data, aviso aos responsáveis e motivo.                                                      |        |
+| 6   | Escola ativa      | Situação muda para Ativa.                                                                           |        |
+| 7   | Equipe            | Escolhe a escola, vê a equipe com e-mail e promove a coordenação. Pendentes ficam em outra aba.     | AD3    |
+| 8   | Professores       | Aprovar, aprovar como coordenação ou manter como aluno, com motivo obrigatório.                     | AD3    |
+| 9   | Adaptação         | Plano de controle do estudo (ondas, alocação). Fora do escopo do E2E: mexe em braço de estudo.      |        |
+
+## Atritos, do mais grave ao mais leve
+
+"Decisão" depende de escolha de produto ou de pesquisa, não de conserto.
+
+| #    | peso    | o que atrapalha                                                                                                                                                                                                                                                                                                                              | onde                                            |
+| ---- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| AL2  | alto    | Beco sem saída: "Seu perfil não tem uma escola vinculada. Fale com o administrador." A saída existe (o código da turma no painel define a escola), mas a mensagem não aponta para ela.                                                                                                                                                       | `GameSelect.jsx, ramo !schoolId`                |
+| AL1  | médio   | O cartão "Código da turma" fica no painel para sempre, e o painel não diz em qual turma o aluno está. O aluno não sabe se já entrou. O /me não traz a turma.                                                                                                                                                                                 | `Dashboard.jsx (EntrarNaTurma para todo aluno)` |
+| AL3  | médio   | "Selecione uma disciplina." aparece em vermelho antes de o aluno tocar em nada. A tela começa dizendo que ele errou.                                                                                                                                                                                                                         | `GameSelect.jsx, Field error={!discipline ? …}` |
+| AL8  | médio   | O cadastro pede escola em texto livre, e a sugestão escolhida grava o id ("escola-aurora"), não o nome. Agora que o código da turma define a escola, o cadastro pede a mesma coisa de dois jeitos. Também pede data de nascimento de menor.                                                                                                  | `Register.jsx (datalist com value=id)`          |
+| CO2  | médio   | Aprovar professor pede motivo escrito antes de liberar o botão, e a coluna Escola mostra o id cru. A meta semanal da escola mora em Minha turma, não em Minha escola. Oferta da escola e versão de jogo por escola não têm tela: a oferta só muda pelo admin da plataforma via API, e PUT /escola/jogos/{id} não é chamado por nenhuma tela. | `MinhaEscola.jsx, PainelDaTurma.jsx:117`        |
+| PR3  | médio   | Habilidade aparece só como código BNCC (EF06MA07). O professor precisa saber o código de cor para entender onde a turma travou.                                                                                                                                                                                                              | `PainelDaTurma.jsx`                             |
+| PR5  | médio   | A questão gerada mostra a fórmula como JSON e só permite excluir. O professor não corrige enunciado nem alternativa.                                                                                                                                                                                                                         | `DocumentsSection.jsx`                          |
+| PR6  | médio   | Métricas abre zerado até Aplicar, e o seletor de data mostra mês/dia/ano: o LocalizationProvider não recebe adapterLocale pt-br. "0.0%" com ponto.                                                                                                                                                                                           | `MetricsTab.jsx:47`                             |
+| PR7  | médio   | Professor vê 9 abas e 4 delas só têm um cadeado. As abas poderiam sumir para quem não tem acesso (a API continua recusando).                                                                                                                                                                                                                 | `Admin.jsx ADMIN_TABS fixo`                     |
+| AL5  | decisão | O aquecimento é só leitura: não há resposta, e "Concluir e jogar" passa sem interação. Se a ideia é ativar o raciocínio, falta o aluno fazer algo. É decisão de produto e de pesquisa.                                                                                                                                                       | `Warmup.jsx`                                    |
+| AL7  | decisão | O relatório só abre pelo fim do jogo (A5 de 08/12, ainda aberto). Fechar a aba do jogo perde o relatório.                                                                                                                                                                                                                                    | `Report.jsx`                                    |
+| AD1  | baixo   | A lista e a recusa mostram nomes de campo do banco ("Falta: versao_contrato; assinado_em; aviso_aos_responsaveis").                                                                                                                                                                                                                          | `EscolasTab.jsx e o 409 do backend`             |
+| AD2  | baixo   | Ativar fica ligado com termos pendentes, e o caminho é dois diálogos separados. Registrar termos poderia oferecer "e ativar".                                                                                                                                                                                                                | `EscolasTab.jsx`                                |
+| AD3  | baixo   | Aprovar professor fica na aba Professores e promover a coordenação na aba Equipe. Uma pessoa da escola aparece em duas abas.                                                                                                                                                                                                                 | `Admin.jsx`                                     |
+| AL10 | baixo   | No celular o topo aperta e o nome quebra em duas linhas.                                                                                                                                                                                                                                                                                     | `AppShell`                                      |
+| AL6  | baixo   | Tempo médio sai como "13.07s" (ponto, duas casas, sem espaço). "Precisão" é palavra técnica para um aluno.                                                                                                                                                                                                                                   | `relatorioDoAluno.js tempoMedio (toFixed(2))`   |
+| AL9  | baixo   | O questionário pergunta "Você gostou das atividades matemáticas?" mesmo depois de um jogo de palavras, e o botão diz "Enviar feedback".                                                                                                                                                                                                      | `Questionnaire.jsx QUESTIONS`                   |
+| CO1  | baixo   | O cartão "Minha escola" diz "Aprove professores e convide professores por e-mail", mas a tela também tem equipe e contrato.                                                                                                                                                                                                                  | `Dashboard.jsx`                                 |
+| CO4  | baixo   | Quem abre uma rota sem papel volta ao painel em silêncio. Sem um aviso, parece link quebrado.                                                                                                                                                                                                                                                | `PrivateRoute.jsx`                              |
+| PR0  | baixo   | O aviso de espera não diz quem aprova (a coordenação da escola) nem o que fazer se demorar.                                                                                                                                                                                                                                                  | `Dashboard.jsx`                                 |
+| PR2  | baixo   | Minha turma abre vazia quando há duas turmas ou mais (só escolhe sozinha com uma).                                                                                                                                                                                                                                                           | `PainelDaTurma.jsx:59`                          |
+| PR4  | baixo   | "Gerador: Pedagógico" e "Gerador antigo (todas as questões foram reprovadas na conferência automática)" são termos internos.                                                                                                                                                                                                                 | `geradorDoDocumento.js`                         |
+
+## Testes de ponta a ponta
+
+Rodam na homologação depois do deploy, só com contas sintéticas (job `e2e (homologação)` do `deploy_homologacao.yml`). Os novos dependem de adapt2learn#353 (contas de coordenação e de admin, escola em piloto e escola com oferta na semente), menos o da turma.
+
+| fluxo                                                                                             | público     | situação  | onde                                       |
+| ------------------------------------------------------------------------------------------------- | ----------- | --------- | ------------------------------------------ |
+| Aluno: login, jogo, aquecimento e jogo aberto com os 6 parâmetros                                 | aluno       | existe    | `e2e/aluno.spec.js`                        |
+| Professor: área de criação lista desafios de palavras                                             | professor   | existe    | `e2e/professor.spec.js`                    |
+| Aluno barrado em /creation, /admin e /turma                                                       | aluno       | existe    | `e2e/guarda-de-papel.spec.js`              |
+| Professor cria turma e gera código; aluno entra com código errado e depois com o certo            | professor   | novo      | #129                                       |
+| Coordenação abre Minha escola, vê a equipe, convida e remove um convite                           | coordenacao | novo      | #130                                       |
+| Admin registra os termos de uma escola em piloto e ativa; sem termos, a ativação é recusada       | admin       | novo      | #131                                       |
+| A oferta da escola filtra os jogos que o aluno vê                                                 | aluno       | novo      | #132                                       |
+| Coordenação barrada em /creation e /admin; professor pendente vê o aviso e não entra em /creation | coordenacao | novo      | #133                                       |
+| Relatório do aluno no fim do jogo                                                                 | aluno       | só anotar | chama a IA: precisa de orçamento combinado |
+| Enviar documento e gerar exemplos; gerar palavras com IA                                          | professor   | só anotar | chama a IA: precisa de orçamento combinado |
+| Adaptação, ondas e alocação de estudo                                                             | admin       | fora      | mexe em braço de estudo: não entra em E2E  |
+
+## Os testes ajudam a pensar a experiência?
+
+Em parte. O teste só confere que o caminho funciona. Quem diz se o caminho é bom é o mapa: escrever cada passo expõe passo demais, beco sem saída e mensagem confusa. O teste entra depois, para o caminho bom não quebrar.

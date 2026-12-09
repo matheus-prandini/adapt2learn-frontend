@@ -6,6 +6,8 @@ Nenhum dado de aluno aqui: nada de nome, data de nascimento, uid ou e-mail.
 
 ## O que muda e por quê
 
+**Valor:** <para quem> — <o que a pessoa ganha ou o que isto destrava para ela> <!-- princípio 12 do CLAUDE.md do backend -->
+
 Fecha #<issue>. <!-- rótulo pronto-para-implementar posto por quem? -->
 
 ## Autoauditoria

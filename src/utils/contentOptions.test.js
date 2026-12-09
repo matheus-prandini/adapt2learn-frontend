@@ -282,7 +282,30 @@ describe('oferta da escola (adapt2learn#291)', () => {
     it('restrita: lista vira lista (sem vazios), o resto vira null (= tudo)', () => {
       expect(
         normalizarOferta({ restrita: true, disciplinas: ['Matemática', '', 3], subareas: 'x' })
-      ).toEqual({ restrita: true, jogos: null, disciplinas: ['Matemática'], subareas: null })
+      ).toEqual({
+        restrita: true,
+        jogos: null,
+        disciplinas: ['Matemática'],
+        subareas: null,
+        leituraEmVozAlta: false,
+      })
+    })
+    it('leitura em voz alta (#348): só true liga, com ou sem restrição', () => {
+      expect(SEM_RESTRICAO.leituraEmVozAlta).toBe(false)
+      expect(normalizarOferta({ restrita: false, leitura_em_voz_alta: true })).toEqual({
+        ...SEM_RESTRICAO,
+        leituraEmVozAlta: true,
+      })
+      expect(
+        normalizarOferta({ restrita: true, disciplinas: ['A'], leitura_em_voz_alta: true })
+          .leituraEmVozAlta
+      ).toBe(true)
+      // campo ausente (backend antes da #348) ou diferente de true: desligado
+      expect(normalizarOferta({ restrita: false })).toBe(SEM_RESTRICAO)
+      expect(normalizarOferta({ restrita: false, leitura_em_voz_alta: 'true' })).toBe(SEM_RESTRICAO)
+      expect(normalizarOferta({ restrita: true, leitura_em_voz_alta: 1 }).leituraEmVozAlta).toBe(
+        false
+      )
     })
   })
 

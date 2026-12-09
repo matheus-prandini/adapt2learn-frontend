@@ -100,10 +100,38 @@ export interface paths {
         /**
          * Painel Da Turma
          * @description Quem jogou, tempo respondendo, acerto por habilidade e travas da semana (#150).
+         *
+         *     Cada habilidade vem com o texto curto do catálogo ao lado do código (#355).
          */
         get: operations["painel_da_turma_api_classes__class_id__painel_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/{class_id}/sugestao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ideias de atividade por IA para a habilidade em que a turma travou (#349)
+         * @description Até 3 ideias de atividade, geradas por IA a partir de números da turma.
+         *
+         *     Quem pode é quem vê o painel (``exigir_turma``). Escola com estudo: 409.
+         *     Só agregado vai para a IA (``ResumoDaHabilidade``), e a habilidade precisa
+         *     ser um código válido presente no painel (senão 422, sem chamar a IA). Uma
+         *     sugestão por turma, habilidade e semana fica em cache; "outras ideias" no
+         *     máximo 2 vezes por semana (429 depois).
+         */
+        post: operations["sugerir_atividade_api_classes__class_id__sugestao_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -238,6 +266,24 @@ export interface paths {
         get?: never;
         /** A escola do token escolhe a versão publicada e se o jogo fica ativo */
         put: operations["escolher_versao_do_jogo_api_escola_jogos__game_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/escola/leitura-em-voz-alta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Se a escola do token mostra o botão Ouvir do enunciado */
+        get: operations["ler_leitura_em_voz_alta_api_escola_leitura_em_voz_alta_get"];
+        /** O school_admin liga ou desliga a leitura em voz alta da própria escola */
+        put: operations["gravar_leitura_em_voz_alta_api_escola_leitura_em_voz_alta_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1498,6 +1544,8 @@ export interface components {
         AcertoNaHabilidade: {
             /** Acertos */
             acertos: number;
+            /** Descricao */
+            descricao?: string | null;
             /** Skill */
             skill: string;
             /** Tentativas */
@@ -1535,12 +1583,16 @@ export interface components {
         AlteracaoDeEscola: {
             /** Estado */
             estado?: ("ativa" | "piloto" | "encerrada") | null;
+            /** Leitura Em Voz Alta */
+            leitura_em_voz_alta?: boolean | null;
             /** Motivo */
             motivo: string;
             /** Nome */
             nome?: string | null;
             /** Oferta */
             oferta?: string[] | null;
+            /** Orcamento Ia Usd Mes */
+            orcamento_ia_usd_mes?: number | null;
             termos?: components["schemas"]["PedidoDeTermos"] | null;
         };
         /** AlunoNaPrevia */
@@ -1856,6 +1908,16 @@ export interface components {
              * @description AAAA-MM, no calendário de America/Sao_Paulo.
              */
             mes: string;
+            /**
+             * Orcamento Usd
+             * @description Orçamento mensal de IA da escola hoje (#345); nulo sem orçamento.
+             */
+            orcamento_usd?: number | null;
+            /**
+             * Percentual Usado
+             * @description 100 * custo_usd / orcamento_usd, com uma casa; nulo sem orçamento.
+             */
+            percentual_usado?: number | null;
             por_categoria: components["schemas"]["CustoPorCategoria"];
             /**
              * School Id
@@ -2022,12 +2084,16 @@ export interface components {
             estudo_id?: string | null;
             /** Id */
             id: string;
+            /** Leitura Em Voz Alta */
+            leitura_em_voz_alta?: boolean | null;
             /** Meta Semanal Minutos */
             meta_semanal_minutos?: number | null;
             /** Nome */
             nome: string;
             /** Oferta */
             oferta: string[];
+            /** Orcamento Ia Usd Mes */
+            orcamento_ia_usd_mes?: number | null;
             termos?: components["schemas"]["TermosRegistrados"] | null;
             /**
              * Termos Pendentes
@@ -2427,6 +2493,18 @@ export interface components {
             upload_url: string;
         };
         /**
+         * IdeiaDeAtividade
+         * @description Uma ideia de atividade sugerida pela IA (#349): para o professor revisar.
+         */
+        IdeiaDeAtividade: {
+            /** Material */
+            material: string;
+            /** Passos */
+            passos: string[];
+            /** Titulo */
+            titulo: string;
+        };
+        /**
          * ItemDoBancoDePalavras
          * @description Uma palavra com banda e sondagem. Não classificada vem com `classified: false`.
          */
@@ -2572,6 +2650,17 @@ export interface components {
             most_played: components["schemas"]["JogoMaisJogado"][];
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * LeituraEmVozAlta
+         * @description Se o aluno da escola do token tem o botão "Ouvir".
+         */
+        LeituraEmVozAlta: {
+            /**
+             * Ligada
+             * @description O valor que vale para o aluno, já com o padrão aplicado.
+             */
+            ligada: boolean;
         };
         /** LetterPuzzleModel */
         LetterPuzzleModel: {
@@ -2785,6 +2874,8 @@ export interface components {
              * @default []
              */
             oferta?: string[];
+            /** Orcamento Ia Usd Mes */
+            orcamento_ia_usd_mes?: number | null;
             termos?: components["schemas"]["PedidoDeTermos"] | null;
         };
         /** NovaTurma */
@@ -2806,6 +2897,11 @@ export interface components {
             disciplinas?: string[] | null;
             /** Jogos */
             jogos?: string[] | null;
+            /**
+             * Leitura Em Voz Alta
+             * @default false
+             */
+            leitura_em_voz_alta?: boolean;
             /**
              * Restrita
              * @default false
@@ -2919,6 +3015,17 @@ export interface components {
             codigo: string;
         };
         /**
+         * PedidoDeLeitura
+         * @description O pedido de ``PUT``. Estrito: ``"true"`` e ``1`` não viram booleano.
+         */
+        PedidoDeLeitura: {
+            /**
+             * Ligada
+             * @description true mostra o botão Ouvir; false esconde.
+             */
+            ligada: boolean;
+        };
+        /**
          * PedidoDeMeta
          * @description O pedido de ``PUT``: ``minutos`` é obrigatório (``null`` para desligar).
          *
@@ -2931,6 +3038,22 @@ export interface components {
              * @example 60
              */
             minutos: number | null;
+        };
+        /**
+         * PedidoDeSugestao
+         * @description A habilidade (código do jogo, como no painel) e se são "outras ideias".
+         */
+        PedidoDeSugestao: {
+            /**
+             * Habilidade
+             * @example adicao
+             */
+            habilidade: string;
+            /**
+             * Outras Ideias
+             * @default false
+             */
+            outras_ideias?: boolean;
         };
         /**
          * PedidoDeTermos
@@ -3605,6 +3728,38 @@ export interface components {
             probe: boolean;
         };
         /**
+         * SugestaoDeAtividade
+         * @description Até 3 ideias de atividade para a habilidade em que a turma travou (#349).
+         *
+         *     ``rotulo`` é sempre "Gerada por IA. Revise antes de usar.": a saída é para
+         *     o professor, nunca para o aluno. ``do_cache`` diz se a resposta veio da
+         *     sugestão já gerada na semana (sem gasto de IA). ``outras_ideias_restantes``
+         *     é quantas vezes ainda dá para pedir "outras ideias" nesta semana.
+         */
+        SugestaoDeAtividade: {
+            /** Class Id */
+            class_id: string;
+            /** Do Cache */
+            do_cache: boolean;
+            /**
+             * Gerada Em
+             * Format: date-time
+             */
+            gerada_em: string;
+            /** Habilidade */
+            habilidade: string;
+            /** Ideias */
+            ideias: components["schemas"]["IdeiaDeAtividade"][];
+            /** Outras Ideias Restantes */
+            outras_ideias_restantes: number;
+            /** Rotulo */
+            rotulo: string;
+            /** Semana */
+            semana: string;
+            /** Versao Do Prompt */
+            versao_do_prompt: string;
+        };
+        /**
          * TermosDaMinhaEscola
          * @description O que a coordenação vê do registro da própria escola (#333): versão e data.
          *
@@ -3657,6 +3812,8 @@ export interface components {
          * @description Habilidade em que o aluno terminou a semana errando seguidamente.
          */
         Travado: {
+            /** Descricao */
+            descricao?: string | null;
             /** Erros Seguidos */
             erros_seguidos: number;
             /** Skill */
@@ -3695,6 +3852,16 @@ export interface components {
             school_id?: string | null;
             /** Serie */
             serie?: string | null;
+        };
+        /**
+         * TurmaDoAluno
+         * @description A turma do próprio aluno em ``GET /me`` (#354): só id e nome, nada da equipe.
+         */
+        TurmaDoAluno: {
+            /** Class Id */
+            class_id: string;
+            /** Nome */
+            nome: string;
         };
         /** UploadResponse */
         UploadResponse: {
@@ -3737,6 +3904,8 @@ export interface components {
             role: string;
             /** School Id */
             school_id: string;
+            /** Turma */
+            turma?: components["schemas"]["TurmaDoAluno"];
             /** Uid */
             uid: string;
         };
@@ -4220,6 +4389,41 @@ export interface operations {
             };
         };
     };
+    sugerir_atividade_api_classes__class_id__sugestao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeSugestao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SugestaoDeAtividade"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_documents_api_documents_get: {
         parameters: {
             query?: never;
@@ -4414,6 +4618,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JogoDaEscola"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ler_leitura_em_voz_alta_api_escola_leitura_em_voz_alta_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeituraEmVozAlta"];
+                };
+            };
+        };
+    };
+    gravar_leitura_em_voz_alta_api_escola_leitura_em_voz_alta_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeLeitura"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeituraEmVozAlta"];
                 };
             };
             /** @description Validation Error */

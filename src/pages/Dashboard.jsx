@@ -1,6 +1,6 @@
 // src/pages/Dashboard.js
 import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import {
   LuGamepad2,
   LuPencilRuler,
@@ -24,11 +24,13 @@ import {
   Progress,
 } from '../components/ui'
 import { useProfile } from '../auth/ProfileContext'
+import { TEXTO_DE_ESPERA, avisoAoBarrar } from '../utils/orientacaoDaEquipe'
 import { meuProgressoNaMeta } from '../api/metaSemanalApi'
 import { barraDaMeta } from '../utils/metaSemanal'
 import { podeVerPainelDaTurma } from '../auth/papeisDoPainel'
 import { podeGerirEscola } from '../auth/papeisDaEscola'
 import EntrarNaTurma from '../components/EntrarNaTurma'
+import { EXPLICACAO_SEM_ESCOLA, situacaoDaTurma, turmaDoPerfil } from '../utils/entradaNaTurma'
 
 const ROLE_LABEL = {
   student: 'Aluno(a)',
@@ -63,7 +65,16 @@ function useMetaDoAluno(ehAluno) {
 export default function Dashboard() {
   // Perfil e sessão vêm do ProfileProvider; o PrivateRoute já garantiu ambos.
   const { profile, displayName, isTeacher, isPendingTeacher, signOut, refresh } = useProfile()
+  const [trocandoDeTurma, setTrocandoDeTurma] = useState(false)
+  const situacaoTurma = situacaoDaTurma(profile)
   const navigate = useNavigate()
+  const location = useLocation()
+  // O aviso de quem foi barrado por papel aparece uma vez: guardado aqui e
+  // tirado do histórico, para não voltar num F5 (front #150).
+  const [aviso] = useState(() => avisoAoBarrar(location.state))
+  useEffect(() => {
+    if (aviso) navigate('.', { replace: true, state: null })
+  }, [aviso, navigate])
   const meta = useMetaDoAluno(profile?.role === 'student')
 
   const firstName = (displayName || 'Amigo').split(' ')[0]
@@ -96,6 +107,12 @@ export default function Dashboard() {
         title={`Olá, ${firstName}!`}
         subtitle="Escolha por onde continuar hoje."
       />
+
+      {aviso && (
+        <Alert tone="info" style={{ marginBottom: 16 }}>
+          {aviso}
+        </Alert>
+      )}
 
       {/* Ação principal: jogar. Ocupa a largura toda e domina a hierarquia. */}
       <Card
@@ -151,13 +168,48 @@ export default function Dashboard() {
 
       {/* Entrar na turma com o código do professor (#34). Só conta de aluno:
           o backend recusa as outras. Ao entrar, o perfil é recarregado, porque
-          a escola do aluno passa a ser a da turma. */}
-      {profile?.role === 'student' && <EntrarNaTurma aoEntrar={refresh} />}
+          a escola do aluno passa a ser a da turma. Com a turma no /me (#136,
+          adapt2learn#354), o painel diz qual é, e o código fica atrás de
+          "Trocar de turma"; sem o campo, o cartão fica aberto como antes. */}
+      {situacaoTurma === 'com-turma' && !trocandoDeTurma && (
+        <Card className="a2l-anim-in a2l-delay-2" style={{ marginBottom: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <span className="a2l-icon-chip a2l-icon-chip--brand" aria-hidden="true">
+              <LuUsers size={20} />
+            </span>
+            <p
+              style={{
+                flex: '1 1 180px',
+                fontSize: 'var(--a2l-text-lg)',
+                fontWeight: 600,
+                color: 'var(--a2l-ink-900)',
+              }}
+            >
+              Você está na turma {turmaDoPerfil(profile)?.nome}
+            </p>
+            <Button
+              variant="secondary"
+              onClick={() => setTrocandoDeTurma(true)}
+              style={{ minHeight: 44 }}
+            >
+              Trocar de turma
+            </Button>
+          </div>
+        </Card>
+      )}
+      {(situacaoTurma === 'sem-turma' ||
+        situacaoTurma === 'sem-escola' ||
+        (situacaoTurma === 'com-turma' && trocandoDeTurma)) && (
+        <EntrarNaTurma
+          aoEntrar={refresh}
+          explicacao={situacaoTurma === 'sem-escola' ? EXPLICACAO_SEM_ESCOLA : ''}
+          focarAoAbrir={trocandoDeTurma}
+        />
+      )}
 
       {isPendingTeacher && (
         <Alert tone="info" className="a2l-anim-in a2l-delay-2">
-          Seu cadastro de professor(a) está em aprovação. Enquanto isso, a área de criação fica
-          fechada. Você recebe acesso assim que a equipe confirmar.
+          {TEXTO_DE_ESPERA}
         </Alert>
       )}
 

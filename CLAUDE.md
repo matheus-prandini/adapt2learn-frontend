@@ -92,6 +92,14 @@ Matheus. Uma thread na nuvem tem só este repositório.
 | **Arquitetura**             | os dois                           | arquiteto de soluções — desenha a forma, não escreve código                                                                       |
 | **Pesquisa** _(antecipada)_ | `adapt2learn`, camada de pesquisa | critério de aceite é resultado de estudo, não CI verde                                                                            |
 
+**Tudo o que o time faz gera valor para o cliente** (Matheus, 09/12/2026;
+princípio 12 do `CLAUDE.md` do backend). Aluno, professor, coordenação,
+escola ou pesquisador: toda issue e toda PR diz, em **uma linha**, que valor
+entrega e para quem (`**Valor:** <para quem> — <o quê>`). Refatoração, teste,
+infra e decisão de arquitetura entram pelo que destravam ou protegem para o
+cliente. Se não dá para escrever a linha, a issue não está pronta: volta como
+pergunta.
+
 **Issue nova entra com `triagem`, e bug não espera o Matheus.** A cada rodada
 de revisão de PRs (30 min), o QA varre **toda issue aberta sem
 `pronto-para-implementar`** dos dois repositórios, e não só as com `triagem`:
@@ -328,9 +336,11 @@ passe.
 - **E2E da homologação** (front #82) — job `e2e (homologação)` do
   `deploy_homologacao.yml`, depois do deploy: Playwright (`@playwright/test`
   fixado, só Chromium, 1 worker) abre a homologação como aluno e professor
-  sintéticos da semente do backend, em três fluxos (`e2e/*.spec.js`): aluno até
-  o jogo (os seis parâmetros na URL), professor na área de criação, e aluno
-  barrado em `/creation`, `/admin` e `/turma`. **Como ligar:** no environment
+  sintéticos da semente do backend, em quatro fluxos (`e2e/*.spec.js`): aluno até
+  o jogo (os seis parâmetros na URL), professor na área de criação, aluno
+  barrado em `/creation`, `/admin` e `/turma`, e professor que cria turma e
+  aluno que entra com o código (#129). Cada execução deixa uma turma `E2E <run>`
+  na escola sintética: não há rota para desativar turma, e a limpeza é do backend. **Como ligar:** no environment
   `homologacao` deste repositório, os secrets `HOMOLOG_SENHA_ALUNO` e
   `HOMOLOG_SENHA_PROFESSOR` (as senhas da semente) e a variable de repositório
   `STAGING_E2E=on`. Opcionais: `STAGING_E2E_URL` (padrão
