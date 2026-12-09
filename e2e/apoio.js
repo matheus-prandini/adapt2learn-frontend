@@ -32,6 +32,18 @@ export const CONTAS = {
     senha: process.env.E2E_PROFESSOR_SENHA || '',
     senhaEm: 'E2E_PROFESSOR_SENHA',
   },
+  // Coordenação (school_admin) da escola sintética (front #130/#133, adapt2learn#353).
+  coordenacao: {
+    email: process.env.E2E_COORDENACAO_EMAIL || `coordenacao.sintetica@${DOMINIO}`,
+    senha: process.env.E2E_COORDENACAO_SENHA || '',
+    senhaEm: 'E2E_COORDENACAO_SENHA',
+  },
+  // Admin da plataforma: papel admin com a marca platform_admin (front #131).
+  admin: {
+    email: process.env.E2E_ADMIN_EMAIL || `admin.sintetico@${DOMINIO}`,
+    senha: process.env.E2E_ADMIN_SENHA || '',
+    senhaEm: 'E2E_ADMIN_SENHA',
+  },
 }
 
 /** Recusa conta fora do domínio sintético: o E2E nunca entra como gente real. */

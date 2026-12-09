@@ -232,6 +232,8 @@ describe('deploy_homologacao.yml: job e2e (homologação)', () => {
   test('as senhas só entram por secrets, no env', () => {
     expect(job).toContain('E2E_ALUNO_SENHA: ${{ secrets.HOMOLOG_SENHA_ALUNO }}')
     expect(job).toContain('E2E_PROFESSOR_SENHA: ${{ secrets.HOMOLOG_SENHA_PROFESSOR }}')
+    expect(job).toContain('E2E_COORDENACAO_SENHA: ${{ secrets.HOMOLOG_SENHA_COORDENACAO }}')
+    expect(job).toContain('E2E_ADMIN_SENHA: ${{ secrets.HOMOLOG_SENHA_ADMIN }}')
     expect(job).not.toMatch(/echo[^\n]*\$\{?E2E_\w*SENHA/)
   })
 

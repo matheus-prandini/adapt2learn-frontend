@@ -10,6 +10,8 @@ import {
   codigoDoRotulo,
   codigoErradoPara,
   nomeDaTurmaDoE2E,
+  emailDoConviteDoE2E,
+  ontemNoCampoDeData,
   jogosPermitidosPelaOferta,
   problemasDaListaPelaOferta,
 } from './regras.mjs'
@@ -204,5 +206,21 @@ describe('oferta da escola (front #132)', () => {
     expect(problemasDaListaPelaOferta([], ['AbC123'])).toEqual(['a lista de jogos veio vazia'])
     expect(problemasDaListaPelaOferta([], null)).toEqual(['a lista de jogos veio vazia'])
     expect(problemasDaListaPelaOferta('nada', null)).toEqual(['a lista de jogos veio vazia'])
+  })
+})
+
+describe('convite e escola em piloto do E2E', () => {
+  test('o e-mail do convite é sintético e único por execução', () => {
+    expect(emailDoConviteDoE2E('48195702633')).toBe(
+      'convite.e2e.48195702633@homologacao.example.com'
+    )
+    expect(emailDoConviteDoE2E(undefined, 7)).toBe('convite.e2e.local-7@homologacao.example.com')
+    expect(emailDoConviteDoE2E('a@b.com', 7)).toBe('convite.e2e.local-7@homologacao.example.com')
+    expect(emailDoConviteDoE2E('1').endsWith('@homologacao.example.com')).toBe(true)
+  })
+
+  test('a data da assinatura é a de ontem, no formato do campo', () => {
+    expect(ontemNoCampoDeData(Date.UTC(2026, 11, 9, 12))).toBe('2026-12-08')
+    expect(ontemNoCampoDeData(Date.UTC(2027, 0, 1, 12))).toBe('2026-12-31')
   })
 })
