@@ -1645,6 +1645,10 @@ export interface components {
             oferta?: string[] | null;
             /** Orcamento Ia Usd Mes */
             orcamento_ia_usd_mes?: number | null;
+            /** Recursos */
+            recursos?: {
+                [key: string]: boolean;
+            } | null;
             termos?: components["schemas"]["PedidoDeTermos"] | null;
         };
         /** AlunoNaPrevia */
@@ -2168,6 +2172,13 @@ export interface components {
             oferta: string[];
             /** Orcamento Ia Usd Mes */
             orcamento_ia_usd_mes?: number | null;
+            /**
+             * Recursos
+             * @default {}
+             */
+            recursos?: {
+                [key: string]: boolean;
+            };
             termos?: components["schemas"]["TermosRegistrados"] | null;
             /**
              * Termos Pendentes
@@ -3037,6 +3048,11 @@ export interface components {
              * @default false
              */
             leitura_em_voz_alta?: boolean;
+            /**
+             * Recursos Ligados
+             * @default []
+             */
+            recursos_ligados?: string[];
             /**
              * Restrita
              * @default false
@@ -4084,6 +4100,8 @@ export interface components {
              * @default false
              */
             platform_admin?: boolean;
+            /** Recursos Ligados */
+            recursos_ligados?: string[];
             /** Role */
             role: string;
             /** School Id */

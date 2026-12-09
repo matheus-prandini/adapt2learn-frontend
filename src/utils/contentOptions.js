@@ -54,7 +54,9 @@ export function preferirGrafia(atual, nova) {
  * quando a rota falha, nada é filtrado: o aluno nunca perde a tela por causa
  * da oferta. `leituraEmVozAlta` (adapt2learn#348) mostra o botão Ouvir; ele
  * não depende de `restrita`, e fica desligado quando o campo não vem.
- * @typedef {{ restrita: boolean, jogos: string[] | null, disciplinas: string[] | null, subareas: string[] | null, leituraEmVozAlta: boolean }} Oferta
+ * `recursosLigados` (adapt2learn#415) lista as funcionalidades novas ligadas
+ * para a escola; ausente ou estranho = nenhuma (ver utils/recursos.js).
+ * @typedef {{ restrita: boolean, jogos: string[] | null, disciplinas: string[] | null, subareas: string[] | null, leituraEmVozAlta: boolean, recursosLigados: readonly string[] }} Oferta
  */
 
 /** @type {Readonly<Oferta>} */
@@ -64,6 +66,7 @@ export const SEM_RESTRICAO = Object.freeze({
   disciplinas: null,
   subareas: null,
   leituraEmVozAlta: false,
+  recursosLigados: Object.freeze([]),
 })
 
 /** @param {unknown} v */
@@ -81,8 +84,13 @@ export function normalizarOferta(bruto) {
   const o = /** @type {Record<string, unknown>} */ (bruto)
   // Só `true` liga a leitura: campo ausente (backend antes da #348) desliga.
   const leituraEmVozAlta = o.leitura_em_voz_alta === true
+  const recursos = listaOuTudo(o.recursos_ligados) ?? []
+  const extras = {
+    ...(leituraEmVozAlta ? { leituraEmVozAlta } : {}),
+    ...(recursos.length ? { recursosLigados: recursos } : {}),
+  }
   if (o.restrita !== true) {
-    return leituraEmVozAlta ? { ...SEM_RESTRICAO, leituraEmVozAlta } : SEM_RESTRICAO
+    return Object.keys(extras).length ? { ...SEM_RESTRICAO, ...extras } : SEM_RESTRICAO
   }
   return {
     restrita: true,
@@ -90,6 +98,7 @@ export function normalizarOferta(bruto) {
     disciplinas: listaOuTudo(o.disciplinas),
     subareas: listaOuTudo(o.subareas),
     leituraEmVozAlta,
+    recursosLigados: recursos,
   }
 }
 
