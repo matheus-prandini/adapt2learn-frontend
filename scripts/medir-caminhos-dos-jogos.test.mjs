@@ -7,6 +7,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   CLASSES_DA_ENTRADA,
+  ROTULO_DO_CONTRATO,
+  caminhosConferidos,
+  conferirComContrato,
+  rotasDoContrato,
+  separarColados,
   METODO_NAO_INFERIDO,
   agregarCaminhos,
   caminhosDaApi,
@@ -528,16 +533,16 @@ describe('caminhos da API por jogo (#161, ADR 0012)', () => {
     jogo(raiz, 'jogoC', { 'index.html': '<p>nada</p>' })
     const resultados = medirTodos(raiz)
     expect(resultados.find(r => r.id === 'jogoA').caminhos).toEqual([
-      { caminho: '/api/sessions/{param}', metodos: [] },
-      { caminho: '/api/user_responses', metodos: [] },
-      { caminho: '/api/word-challenges/next', metodos: ['GET'] },
+      { caminho: '/api/sessions/{param}', metodos: [], contrato: 'sem-contrato' },
+      { caminho: '/api/user_responses', metodos: [], contrato: 'sem-contrato' },
+      { caminho: '/api/word-challenges/next', metodos: ['GET'], contrato: 'sem-contrato' },
     ])
     // "xx/api/..." no binário tem letra colada antes: não conta.
     expect(resultados.find(r => r.id === 'jogoB').caminhos).toEqual([])
 
     const texto = relatorioDosCaminhos(resultados)
-    expect(texto).toContain('| `/api/word-challenges/next` | GET | 1 |')
-    expect(texto).toContain(`| \`/api/user_responses\` | ${METODO_NAO_INFERIDO} | 1 |`)
+    expect(texto).toContain('| `/api/word-challenges/next` | GET | 1 | — |')
+    expect(texto).toContain(`| \`/api/user_responses\` | ${METODO_NAO_INFERIDO} | 1 | — |`)
     expect(texto).toContain('- **jogoA**:')
     expect(texto).toContain('Jogos sem caminho: 2 (jogoB, jogoC).')
     expect(relatorio(resultados)).toContain('## Caminhos da API nos jogos (ADR 0012)')
@@ -547,5 +552,136 @@ describe('caminhos da API por jogo (#161, ADR 0012)', () => {
     expect(relatorioDosCaminhos([{ id: 'j', caminhos: [] }])).toContain(
       'Nenhum caminho `/api/…` achado nos jogos.'
     )
+  })
+})
+
+describe('caminhos colados no binário (#167)', () => {
+  it('separa caminho colado em URL, em outro /api/ e em string com ponto', () => {
+    expect(separarColados('/api/events/gamehttps')).toEqual(['/api/events/game'])
+    expect(separarColados('/api/puzzles/api/word-challenges/puzzles')).toEqual([
+      '/api/puzzles',
+      '/api/word-challenges/puzzles',
+    ])
+    expect(separarColados('/api/user_responses/configuration/system.runtime')).toEqual([
+      '/api/user_responses/configuration',
+    ])
+    expect(separarColados('/api/word-challenges/next')).toEqual(['/api/word-challenges/next'])
+  })
+
+  it('caminhosDaApi separa só no binário; no texto o achado fica inteiro', () => {
+    const colado = '\u0000/api/puzzles/api/word-challenges/next\u0000'
+    expect(caminhosDaApi(colado, { binario: true }).map(c => c.caminho)).toEqual([
+      '/api/puzzles',
+      '/api/word-challenges/next',
+    ])
+    expect(caminhosDaApi(colado).map(c => c.caminho)).toEqual([
+      '/api/puzzles/api/word-challenges/next',
+    ])
+  })
+})
+
+describe('conferência com o contrato (#167)', () => {
+  const rotas = rotasDoContrato({
+    paths: {
+      '/api/events/game': {},
+      '/api/puzzles': {},
+      '/api/word-challenges/next': {},
+      '/api/escola/jogos/{game_id}': {},
+      '/healthz': {},
+    },
+  })
+
+  it('lê só as rotas /api e troca parâmetro por *', () => {
+    expect(rotas).toEqual([
+      ['events', 'game'],
+      ['puzzles'],
+      ['word-challenges', 'next'],
+      ['escola', 'jogos', '*'],
+    ])
+    expect(rotasDoContrato(null)).toEqual([])
+    expect(rotasDoContrato({})).toEqual([])
+  })
+
+  it('confere, corta, recusa e fica neutro sem contrato', () => {
+    expect(conferirComContrato('/api/events/game', rotas)).toEqual({
+      caminho: '/api/events/game',
+      contrato: 'confere',
+    })
+    expect(conferirComContrato('/api/escola/jogos/{param}', rotas).contrato).toBe('confere')
+    expect(conferirComContrato('/api/puzzles/extra', rotas)).toEqual({
+      caminho: '/api/puzzles',
+      contrato: 'cortado',
+    })
+    expect(conferirComContrato('/api/nao-existe', rotas)).toEqual({
+      caminho: '/api/nao-existe',
+      contrato: 'fora',
+    })
+    expect(conferirComContrato('/api/events/game', [])).toEqual({
+      caminho: '/api/events/game',
+      contrato: 'sem-contrato',
+    })
+  })
+
+  it('caminho terminado em … confere quando é começo de uma rota', () => {
+    expect(conferirComContrato('/api/escola/jogos/…', rotas).contrato).toBe('confere')
+    expect(conferirComContrato('/api/word-challenges/…', rotas).contrato).toBe('confere')
+    expect(conferirComContrato('/api/outra/…', rotas).contrato).toBe('fora')
+  })
+
+  it('junta o que o corte unificou e guarda a pior marca', () => {
+    const juntos = caminhosConferidos(
+      [
+        { caminho: '/api/puzzles', metodos: ['GET'] },
+        { caminho: '/api/puzzles/extra', metodos: ['POST'] },
+        { caminho: '/api/nao-existe', metodos: [] },
+      ],
+      rotas
+    )
+    expect(juntos).toEqual([
+      { caminho: '/api/nao-existe', metodos: [], contrato: 'fora' },
+      { caminho: '/api/puzzles', metodos: ['GET', 'POST'], contrato: 'cortado' },
+    ])
+  })
+
+  it('o relatório mostra a coluna do contrato', () => {
+    const texto = relatorioDosCaminhos([
+      {
+        id: 'jogoA',
+        caminhos: [{ caminho: '/api/puzzles', metodos: ['GET'], contrato: 'cortado' }],
+      },
+    ])
+    expect(texto).toContain('| caminho | método | jogos | contrato |')
+    expect(texto).toContain(`| \`/api/puzzles\` | GET | 1 | ${ROTULO_DO_CONTRATO.cortado} |`)
+  })
+})
+
+describe('medirTodos com o contrato (#167)', () => {
+  it('o caso do QA: strings coladas no binário saem separadas e conferidas', () => {
+    const raiz = pastaTemp()
+    jogo(raiz, 'jogoA', {
+      'Build/jogo.data.gz': gzipSync(
+        Buffer.from(
+          '\u0000/api/events/gamehttps://x\u0000/api/puzzles/api/word-challenges/next' +
+            '\u0000/api/user_responses/configuration/system.runtime\u0000',
+          'latin1'
+        )
+      ),
+      'index.html': '<p>sem api</p>',
+    })
+    const rotas = rotasDoContrato({
+      paths: {
+        '/api/events/game': {},
+        '/api/puzzles': {},
+        '/api/word-challenges/next': {},
+        '/api/user_responses': {},
+      },
+    })
+    const [r] = medirTodos(raiz, { rotas })
+    expect(r.caminhos).toEqual([
+      { caminho: '/api/events/game', metodos: [], contrato: 'confere' },
+      { caminho: '/api/puzzles', metodos: [], contrato: 'confere' },
+      { caminho: '/api/user_responses', metodos: [], contrato: 'cortado' },
+      { caminho: '/api/word-challenges/next', metodos: [], contrato: 'confere' },
+    ])
   })
 })
