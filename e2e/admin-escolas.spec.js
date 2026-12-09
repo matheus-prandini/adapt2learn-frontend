@@ -43,7 +43,7 @@ test.describe('admin da plataforma', () => {
     await test.step('a escola de piloto está como a semente deixou', async () => {
       const situacao = (await linha.locator('td').nth(1).innerText()).trim()
       const temTermos = (await botaoDosTermos.innerText()).includes('Atualizar termos')
-      if (situacao !== 'Piloto' || temTermos > 0) {
+      if (situacao !== 'Piloto' || temTermos) {
         throw new Error(
           `a escola de piloto está "${situacao}"${temTermos ? ', com termos' : ''}: ` +
             'rode a semente da homologação (semear-homologacao.yml) para voltá-la a Piloto sem termos'
