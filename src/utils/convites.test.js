@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { emailParecido, mensagemDoConvite, ordemDosConvites, situacaoDoConvite } from './convites'
+import {
+  emailParecido,
+  mensagemDaRevogacao,
+  mensagemDoConvite,
+  ordemDosConvites,
+  podeRevogar,
+  situacaoDoConvite,
+} from './convites'
 
 describe('emailParecido', () => {
   it.each([
@@ -64,5 +71,30 @@ describe('ordemDosConvites', () => {
       'b@exemplo.org',
       'c@exemplo.org',
     ])
+  })
+})
+
+describe('podeRevogar', () => {
+  it('válido e vencido saem; usado não (a conta já existe)', () => {
+    expect(podeRevogar({ usado: false, valido: true })).toBe(true)
+    expect(podeRevogar({ usado: false, valido: false })).toBe(true)
+    expect(podeRevogar({ usado: true, valido: false })).toBe(false)
+  })
+})
+
+describe('mensagemDaRevogacao', () => {
+  it('409: já usado, aponta para a lista da equipe', () => {
+    expect(mensagemDaRevogacao({ status: 409 })).toBe(
+      'Este convite já foi usado. Mude o papel da pessoa na lista da equipe.'
+    )
+  })
+  it('403: outra escola', () => {
+    expect(mensagemDaRevogacao({ status: 403 })).toBe('Você só remove convites da sua escola.')
+  })
+  it('outro erro: a mensagem dele, ou a padrão', () => {
+    expect(mensagemDaRevogacao({ status: 500, message: 'Erro no servidor.' })).toBe(
+      'Erro no servidor.'
+    )
+    expect(mensagemDaRevogacao(null)).toBe('Não foi possível remover o convite.')
   })
 })

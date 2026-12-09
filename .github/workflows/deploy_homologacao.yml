@@ -225,6 +225,11 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
+      # O Cloud Run da homologação esfria; o primeiro login pagava a partida a
+      # frio e passava dos 20 s do teste (front #114). Só status e tempo no log.
+      - name: Aquecer o backend da homologação
+        run: node scripts/e2e/aquecer.mjs
+
       - name: Playwright (três fluxos)
         run: npx playwright test --trace off
 

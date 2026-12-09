@@ -10,6 +10,33 @@ import { apiJson, jsonBody } from './httpClient'
 /** Papéis que a tela oferece. O backend aceita também `admin`, de propósito fora daqui. */
 export const PAPEL_APROVADO = 'teacher'
 export const PAPEL_RECUSADO = 'student'
+/** Direção ou coordenação da escola (adapt2learn#121). Só a marca `platform_admin` concede. */
+export const PAPEL_COORDENACAO = 'school_admin'
+
+/**
+ * As decisões que a aba oferece a quem está vendo, em ordem (front #69).
+ * Todo aprovador aprova ou mantém como aluno. Só quem tem a marca
+ * `platform_admin` (no `/me`) vê também "Aprovar como coordenação": o
+ * `school_admin` receberia 403 do backend, e a tela não oferece o que ele não
+ * pode fazer. Quem recusa de fato continua sendo a API.
+ *
+ * @param {{ platform_admin?: unknown } | null | undefined} perfil
+ * @returns {Array<{ papel: string, rotulo: string, aviso: string }>}
+ */
+export function decisoesDoAprovador(perfil) {
+  const decisoes = [
+    { papel: PAPEL_APROVADO, rotulo: 'Aprovar', aviso: 'Professor aprovado.' },
+    { papel: PAPEL_RECUSADO, rotulo: 'Manter como aluno', aviso: 'Cadastro mantido como aluno.' },
+  ]
+  if (perfil?.platform_admin === true) {
+    decisoes.splice(1, 0, {
+      papel: PAPEL_COORDENACAO,
+      rotulo: 'Aprovar como coordenação',
+      aviso: 'Aprovado como coordenação da escola.',
+    })
+  }
+  return decisoes
+}
 
 /** @returns {Promise<Array<{uid: string, name?: string|null, mail?: string|null, school_id?: string|null}>>} */
 export async function listarProfessoresPendentes() {

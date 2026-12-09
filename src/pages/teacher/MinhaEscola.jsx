@@ -1,20 +1,25 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'react-toastify'
-import { LuMail, LuSend } from 'react-icons/lu'
+import { LuMail, LuSend, LuTrash2 } from 'react-icons/lu'
 import { useProfile } from '../../auth/ProfileContext'
 import {
   VALIDADE_MAXIMA_DIAS,
   VALIDADE_PADRAO_DIAS,
   convidarProfessor,
   listarConvites,
+  revogarConvite,
 } from '../../api/convitesApi'
 import {
   emailParecido,
+  mensagemDaRevogacao,
   mensagemDoConvite,
   ordemDosConvites,
+  podeRevogar,
   situacaoDoConvite,
 } from '../../utils/convites'
 import ProfessoresTab from '../admin/ProfessoresTab'
+import EquipeDaCoordenacao from './EquipeDaCoordenacao'
+import { coordenacaoVeEquipe } from '../../utils/equipeDaEscola'
 import SectionTitle from '../admin/SectionTitle'
 import {
   Alert,
@@ -22,6 +27,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   Field,
   Loader,
@@ -44,9 +50,20 @@ export default function MinhaEscola() {
     <AppShell width="lg" back="/">
       <PageHead
         title="Minha escola"
-        subtitle="Aprove professores que se cadastraram e convide professores por e-mail."
+        subtitle="Veja a equipe, aprove professores que se cadastraram e convide professores por e-mail."
       />
-      <Card style={{ marginBottom: 20 }}>
+      {coordenacaoVeEquipe(profile) && (
+        <Card style={{ marginBottom: 20 }}>
+          <EquipeDaCoordenacao
+            irParaPendentes={() =>
+              document
+                .getElementById('professores-pendentes')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+          />
+        </Card>
+      )}
+      <Card id="professores-pendentes" style={{ marginBottom: 20 }}>
         <ProfessoresTab />
       </Card>
       <Card>
@@ -72,6 +89,8 @@ function Convites({ escola }) {
   const [validade, setValidade] = useState(VALIDADE_PADRAO_DIAS)
   const [enviando, setEnviando] = useState(false)
   const [erroDoEnvio, setErroDoEnvio] = useState('')
+  const [aRemover, setARemover] = useState(null)
+  const [removendo, setRemovendo] = useState(false)
   const vivo = useRef(true)
 
   const carregar = useCallback(() => {
@@ -108,8 +127,45 @@ function Convites({ escola }) {
     }
   }
 
+  async function remover() {
+    const alvo = aRemover
+    if (!alvo || removendo) return
+    setRemovendo(true)
+    try {
+      const resultado = await revogarConvite(escola, alvo.email)
+      if (!vivo.current) return
+      // 204 ou 404: nos dois casos o convite não vale mais e sai da lista.
+      setConvites(prev => (prev || []).filter(c => c.email !== alvo.email))
+      toast.success(resultado === 'revogado' ? 'Convite removido.' : 'Este convite já não existia.')
+    } catch (err) {
+      if (!vivo.current) return
+      toast.error(mensagemDaRevogacao(err))
+      // 409: o convite foi usado (talvez agora mesmo); a lista mostra isso.
+      if (err?.status === 409) carregar()
+    } finally {
+      if (vivo.current) {
+        setRemovendo(false)
+        setARemover(null)
+      }
+    }
+  }
+
   return (
     <>
+      <ConfirmDialog
+        open={!!aRemover}
+        title="Remover convite"
+        message={
+          aRemover
+            ? `O convite de ${aRemover.email} deixa de valer no cadastro. Para valer de novo, convide outra vez.`
+            : ''
+        }
+        confirmLabel="Remover"
+        tone="danger"
+        busy={removendo}
+        onConfirm={remover}
+        onCancel={() => !removendo && setARemover(null)}
+      />
       <SectionTitle>Convites de professor</SectionTitle>
       <p className="a2l-hint" style={{ marginBottom: 14 }}>
         Quem se cadastrar com um e-mail convidado, e verificado, entra já como professor desta
@@ -171,6 +227,7 @@ function Convites({ escola }) {
                 <tr>
                   <th>E-mail</th>
                   <th>Situação</th>
+                  <th aria-label="Ações" />
                 </tr>
               </thead>
               <tbody>
@@ -181,6 +238,19 @@ function Convites({ escola }) {
                       <td>{c.email}</td>
                       <td>
                         <Badge tone={TOM[s.tipo]}>{s.texto}</Badge>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        {podeRevogar(c) && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon={<LuTrash2 size={15} />}
+                            aria-label={`Remover o convite de ${c.email}`}
+                            onClick={() => setARemover(c)}
+                          >
+                            Remover
+                          </Button>
+                        )}
                       </td>
                     </tr>
                   )

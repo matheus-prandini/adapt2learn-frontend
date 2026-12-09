@@ -252,6 +252,12 @@ describe('deploy_homologacao.yml: job e2e (homologação)', () => {
     expect(job).not.toMatch(/echo[^\n]*\$\{?E2E_\w*SENHA/)
   })
 
+  test('aquece o backend antes do Playwright e depois de conferir o alvo (#114)', () => {
+    const aquece = job.indexOf('node scripts/e2e/aquecer.mjs')
+    expect(aquece).toBeGreaterThan(job.indexOf('Conferir o alvo'))
+    expect(aquece).toBeLessThan(job.indexOf('npx playwright test'))
+  })
+
   test('o job de PR (ci.yml) não roda o Playwright', () => {
     const ci = fs.readFileSync(path.join(PASTA, 'ci.yml'), 'utf8')
     expect(ci).not.toMatch(/playwright/i)

@@ -6,9 +6,9 @@ import { toast } from 'react-toastify'
 import { AppShell, Card, Button, Alert, Loader, PageHead, Badge } from '../components/ui'
 import { useProfile } from '../auth/ProfileContext'
 import { apiJson, jsonBody } from '../api/httpClient'
-import { urlDoJogo } from '../utils/urlDoJogo'
+import { parametrosDoJogo, urlDoJogo } from '../utils/urlDoJogo'
 import { numeroDaSessao } from '../utils/numeroDaSessao'
-import { acoesDoAquecimento } from '../utils/acoesDoAquecimento'
+import { acoesDoAquecimento, enunciadoDoExemplo } from '../utils/acoesDoAquecimento'
 
 export default function Warmup() {
   const { profile } = useProfile()
@@ -33,14 +33,17 @@ export default function Warmup() {
   // Redireciona para o jogo (bundle externo — navegação completa, não SPA)
   const redirectToGame = () => {
     if (!profile) return
-    const url = urlDoJogo(gamePath, {
-      user_id: profile.uid,
-      school_id: profile.school_id,
-      game_id: gameId,
-      discipline,
-      subarea,
-      session_number: sessionNumber,
-    })
+    const url = urlDoJogo(
+      gamePath,
+      parametrosDoJogo({
+        user_id: profile.uid,
+        school_id: profile.school_id,
+        game_id: gameId,
+        discipline,
+        subarea,
+        session_number: sessionNumber,
+      })
+    )
     if (!url) {
       toast.error('Não foi possível abrir o jogo. Volte e escolha o jogo de novo.')
       return
@@ -78,10 +81,15 @@ export default function Warmup() {
 
   if (loading) return <Loader label="Preparando seu aquecimento…" />
 
-  const acoes = acoesDoAquecimento({ erroAoCarregar: error, falhouAoGravar })
+  const enunciado = enunciadoDoExemplo(example)
+  const acoes = acoesDoAquecimento({
+    erroAoCarregar: error,
+    falhouAoGravar,
+    semEnunciado: !enunciado,
+  })
 
   const onFinish = async () => {
-    if (!example || !profile || sessao === null) return
+    if (!example || !enunciado || !profile || sessao === null) return
     setSaving(true)
     try {
       await apiJson(
@@ -126,7 +134,7 @@ export default function Warmup() {
 
       {!acoes.podeConcluir ? (
         <div className="a2l-stack a2l-anim-in" style={{ gap: 16 }}>
-          <Alert tone="error">{acoes.aviso}</Alert>
+          <Alert tone={error ? 'error' : 'info'}>{acoes.aviso}</Alert>
           <Button variant="secondary" icon={<LuSkipForward size={17} />} onClick={redirectToGame}>
             Pular aquecimento e jogar
           </Button>

@@ -4,8 +4,8 @@ import { apiJson, jsonBody } from './httpClient'
  * Convite de professor por e-mail (adapt2learn#123). Quem convida é o
  * `school_admin` da escola (ou a marca `platform_admin`); o backend recusa outra
  * escola com 403. Quem se cadastra com e-mail convidado e verificado entra já
- * aprovado como professor. Não há rota para apagar convite: convidar de novo um
- * e-mail ainda não usado renova a validade.
+ * aprovado como professor. Convidar de novo um e-mail ainda não usado renova a
+ * validade; o convite ainda não usado pode ser revogado (adapt2learn#303).
  *
  * Lazy: só a tela da escola importa este módulo.
  *
@@ -60,4 +60,29 @@ export async function convidarProfessor(schoolId, { email, validadeDias = VALIDA
   const convite = normalizarConvite(r)
   if (!convite) throw new Error('Não foi possível convidar.')
   return convite
+}
+
+/**
+ * Revoga o convite de um e-mail ainda não usado (`DELETE`, adapt2learn#303).
+ * O backend devolve 204 também quando o convite já estava revogado. Devolve
+ * `'revogado'` no 204 e `'sumiu'` no 404 (convite ou escola não existe mais):
+ * nos dois casos o item sai da lista. Qualquer outro erro sobe com o status;
+ * o 409 quer dizer que o convite já foi usado (a conta já existe).
+ *
+ * @param {string} schoolId
+ * @param {string} email
+ * @returns {Promise<'revogado' | 'sumiu'>}
+ */
+export async function revogarConvite(schoolId, email) {
+  try {
+    await apiJson(
+      `/schools/${encodeURIComponent(schoolId)}/invites/${encodeURIComponent(email)}`,
+      { method: 'DELETE' },
+      'Não foi possível remover o convite.'
+    )
+    return 'revogado'
+  } catch (err) {
+    if (/** @type {{ status?: number }} */ (err)?.status === 404) return 'sumiu'
+    throw err
+  }
 }

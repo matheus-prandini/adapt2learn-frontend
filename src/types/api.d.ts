@@ -211,6 +211,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/escola/equipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A coordenação vê a equipe da própria escola: nome, papel e estado, sem e-mail */
+        get: operations["equipe_da_minha_escola_api_escola_equipe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/escola/jogos/{game_id}": {
         parameters: {
             query?: never;
@@ -715,6 +732,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plataforma/custo-ia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Custo de IA por escola no mês e no anterior (só platform_admin) */
+        get: operations["custo_de_ia_api_plataforma_custo_ia_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/puzzles": {
         parameters: {
             query?: never;
@@ -785,6 +819,23 @@ export interface paths {
         patch: operations["alterar_escola_api_schools__school_id__patch"];
         trace?: never;
     };
+    "/api/schools/{school_id}/equipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A equipe de uma escola: professores, pendentes e coordenação (só platform_admin) */
+        get: operations["equipe_da_escola_api_schools__school_id__equipe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schools/{school_id}/invites": {
         parameters: {
             query?: never;
@@ -798,6 +849,32 @@ export interface paths {
         /** Convida um e-mail de professor para a escola (entra aprovado se verificado) */
         post: operations["convidar_professor_api_schools__school_id__invites_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schools/{school_id}/invites/{email}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoga o convite de um e-mail antes de vencer
+         * @description Marca o convite como revogado: ele deixa de valer no cadastro e sai da lista.
+         *
+         *     Mesmas guardas do ``POST``. Convite já usado não se revoga (409): a conta
+         *     já existe, e o papel dela muda por ``POST /papeis/{uid}``, com registro.
+         *     Revogar de novo é 204 sem escrita, e quem revogou primeiro fica gravado.
+         *     A escrita leva a precondição da leitura: se o cadastro usou o convite no
+         *     meio, nada é gravado e a resposta é 409.
+         */
+        delete: operations["revogar_convite_api_schools__school_id__invites__email__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1588,6 +1665,26 @@ export interface components {
              */
             codigo_expira_em: string;
         };
+        /**
+         * ColegaDaEquipe
+         * @description Uma conta da equipe, como a coordenação da escola a vê (#316, passo 2).
+         *
+         *     Só nome, papel e estado: **sem e-mail** e sem uid (decisão do Matheus,
+         *     "Liberar sem e-mail", 08/12/2026). Os e-mails que a coordenação precisa já
+         *     estão na lista de convites (#123), e quem ela aprova sai de
+         *     ``GET /papeis/pendentes``.
+         */
+        ColegaDaEquipe: {
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "pendente" | "ativo";
+            /** Name */
+            name?: string | null;
+            /** Papel */
+            papel: string;
+        };
         /** ConcessaoFeita */
         ConcessaoFeita: {
             /** Alterado */
@@ -1691,6 +1788,74 @@ export interface components {
             used: boolean;
             /** Valido */
             valido: boolean;
+        };
+        /**
+         * CustoDaEscola
+         * @description Uso de IA de uma escola num mês. Só agregado, sem dado de aluno.
+         */
+        CustoDaEscola: {
+            /**
+             * Alunos Ativos
+             * @description Alunos com ao menos uma sessão no mês.
+             */
+            alunos_ativos: number;
+            /** Chamadas */
+            chamadas: number;
+            /**
+             * Chamadas Sem Custo
+             * @description Chamadas cujo modelo não tem preço conhecido: o custo delas não entra.
+             */
+            chamadas_sem_custo: number;
+            /**
+             * Custo Por Aluno Ativo
+             * @description custo_usd / alunos_ativos; nulo sem aluno ativo.
+             */
+            custo_por_aluno_ativo?: number | null;
+            /**
+             * Custo Usd
+             * @description Custo estimado em US$ (tabela de preços do LiteLLM).
+             */
+            custo_usd: number;
+            /**
+             * Mes
+             * @description AAAA-MM, no calendário de America/Sao_Paulo.
+             */
+            mes: string;
+            por_categoria: components["schemas"]["CustoPorCategoria"];
+            /**
+             * School Id
+             * @description Escola, ou sem_escola para chamada sem escola.
+             */
+            school_id: string;
+            /** Tarefa Que Mais Gasta */
+            tarefa_que_mais_gasta?: string | null;
+            /** Tokens Entrada */
+            tokens_entrada: number;
+            /** Tokens Saida */
+            tokens_saida: number;
+        };
+        /** CustoDeIA */
+        CustoDeIA: {
+            /** Escolas */
+            escolas: components["schemas"]["CustoDaEscola"][];
+            /**
+             * Meses
+             * @description O mês pedido e o anterior, nesta ordem.
+             */
+            meses: string[];
+        };
+        /** CustoPorCategoria */
+        CustoPorCategoria: {
+            /** Diagnostico */
+            diagnostico: number;
+            /** Geracao */
+            geracao: number;
+            /** Imagem */
+            imagem: number;
+            /** Outra */
+            outra: number;
+            /** Relevancia */
+            relevancia: number;
         };
         /** CustomAnalyticsRequest */
         CustomAnalyticsRequest: {
@@ -2431,6 +2596,33 @@ export interface components {
             total_logins: number;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * MembroDaEquipe
+         * @description Uma conta da equipe da escola, para o ``platform_admin`` (#316, passo 1).
+         *
+         *     ``papel`` é o ``role`` gravado (``teacher``, ``teacher_pending``,
+         *     ``school_admin`` ou ``admin``). ``estado`` é ``pendente`` para quem espera
+         *     aprovação e ``ativo`` para o resto. ``aprovado_em`` é o ``role_updated_at``
+         *     da última troca de papel: vem nulo para pendente e para conta aprovada
+         *     antes da #77, que não tem o campo.
+         */
+        MembroDaEquipe: {
+            /** Aprovado Em */
+            aprovado_em?: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "pendente" | "ativo";
+            /** Mail */
+            mail?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Papel */
+            papel: string;
+            /** Uid */
+            uid: string;
         };
         /** MessageItem */
         MessageItem: {
@@ -4085,6 +4277,26 @@ export interface operations {
             };
         };
     };
+    equipe_da_minha_escola_api_escola_equipe_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColegaDaEquipe"][];
+                };
+            };
+        };
+    };
     escolher_versao_do_jogo_api_escola_jogos__game_id__put: {
         parameters: {
             query?: never;
@@ -5102,6 +5314,38 @@ export interface operations {
             };
         };
     };
+    custo_de_ia_api_plataforma_custo_ia_get: {
+        parameters: {
+            query?: {
+                /** @description AAAA-MM; padrão, o mês corrente. */
+                mes?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustoDeIA"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     generate_weight_puzzles_api_puzzles_post: {
         parameters: {
             query?: never;
@@ -5287,6 +5531,37 @@ export interface operations {
             };
         };
     };
+    equipe_da_escola_api_schools__school_id__equipe_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembroDaEquipe"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listar_convites_api_schools__school_id__invites_get: {
         parameters: {
             query?: never;
@@ -5341,6 +5616,50 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ConviteDaEscola"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revogar_convite_api_schools__school_id__invites__email__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school_id: string;
+                email: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Convite (ou escola) não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description O convite já foi usado, ou mudou durante a revogação */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -84,3 +84,28 @@ export function jogoParaOFluxo(lista, preferido) {
   const escolhido = preferido ? jogos.find(g => g.id === preferido) : jogos[0]
   return escolhido ? { id: escolhido.id, nome: escolhido.nome } : null
 }
+
+const QUEM_ENTRA = new Set(['aluno', 'professor'])
+const PARECE_EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g
+const LIMITE_DO_TEXTO = 200
+
+/**
+ * Mensagem de erro quando o login do E2E para no alerta da tela (front #110).
+ * O log do CI é público: sai só o papel ("aluno" ou "professor") e o texto do
+ * alerta. Por garantia, o texto perde qualquer coisa com cara de e-mail, os
+ * valores da própria conta (se a tela um dia os repetir) e o que passar de
+ * 200 caracteres.
+ * @param {string} quem
+ * @param {unknown} textoDoAlerta
+ * @param {{ email?: string, senha?: string }} [conta] só para apagar do texto
+ */
+export function motivoDoLoginQueFalhou(quem, textoDoAlerta, conta = {}) {
+  const papel = QUEM_ENTRA.has(quem) ? quem : 'conta'
+  let texto = typeof textoDoAlerta === 'string' ? textoDoAlerta : ''
+  for (const segredo of [conta.senha, conta.email]) {
+    if (typeof segredo === 'string' && segredo) texto = texto.split(segredo).join('[oculto]')
+  }
+  texto = texto.replace(PARECE_EMAIL, '[e-mail]').replace(/\s+/g, ' ').trim()
+  if (texto.length > LIMITE_DO_TEXTO) texto = `${texto.slice(0, LIMITE_DO_TEXTO)}…`
+  return `login de ${papel} falhou: ${texto || '(alerta sem texto)'}`
+}
