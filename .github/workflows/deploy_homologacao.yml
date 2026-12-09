@@ -190,8 +190,9 @@ jobs:
   # no ar, não o diff, por isso fica aqui e não no ci.yml.
   #
   # Desligado até `vars.STAGING_E2E` = `on`. Precisa, no environment
-  # `homologacao` deste repositório, dos secrets HOMOLOG_SENHA_ALUNO e
-  # HOMOLOG_SENHA_PROFESSOR (as mesmas senhas da semente do backend).
+  # `homologacao` deste repositório, dos secrets HOMOLOG_SENHA_ALUNO,
+  # HOMOLOG_SENHA_PROFESSOR, HOMOLOG_SENHA_COORDENACAO e HOMOLOG_SENHA_ADMIN
+  # (as mesmas senhas da semente do backend).
   # Opcionais: STAGING_E2E_URL (padrão https://<projeto>.web.app) e
   # STAGING_E2E_JOGO_ID (jogo real publicado na homologação, id alfanumérico).
   #
@@ -213,6 +214,8 @@ jobs:
       E2E_JOGO_ID: ${{ vars.STAGING_E2E_JOGO_ID }}
       E2E_ALUNO_SENHA: ${{ secrets.HOMOLOG_SENHA_ALUNO }}
       E2E_PROFESSOR_SENHA: ${{ secrets.HOMOLOG_SENHA_PROFESSOR }}
+      E2E_COORDENACAO_SENHA: ${{ secrets.HOMOLOG_SENHA_COORDENACAO }}
+      E2E_ADMIN_SENHA: ${{ secrets.HOMOLOG_SENHA_ADMIN }}
     steps:
       - uses: actions/checkout@v7
 
@@ -229,6 +232,10 @@ jobs:
           esac
           [ -n "$E2E_ALUNO_SENHA" ] && [ -n "$E2E_PROFESSOR_SENHA" ] || {
             echo "::error::Faltam os secrets HOMOLOG_SENHA_ALUNO e HOMOLOG_SENHA_PROFESSOR no environment homologacao."
+            exit 1
+          }
+          [ -n "$E2E_COORDENACAO_SENHA" ] && [ -n "$E2E_ADMIN_SENHA" ] || {
+            echo "::error::Faltam os secrets HOMOLOG_SENHA_COORDENACAO e HOMOLOG_SENHA_ADMIN no environment homologacao (front #130, #131, #133)."
             exit 1
           }
           echo "E2E_BASE_URL=$alvo" >> "$GITHUB_ENV"
@@ -248,7 +255,7 @@ jobs:
       - name: Aquecer o backend da homologação
         run: node scripts/e2e/aquecer.mjs
 
-      - name: Playwright (três fluxos)
+      - name: Playwright (fluxos de e2e/)
         run: npx playwright test --trace off
 
       - name: Relatório da falha

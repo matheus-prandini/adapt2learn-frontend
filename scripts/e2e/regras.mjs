@@ -179,3 +179,30 @@ export function problemasDaListaPelaOferta(lista, permitidos) {
   const ok = new Set(permitidos)
   return ids.filter(id => !ok.has(id)).map(id => `jogo fora da oferta na lista: ${id}`)
 }
+
+// --- Convite da coordenação (front #130) ---
+
+/**
+ * E-mail sintético e único por execução para o convite de professor: o id do
+ * run do Actions, ou a hora quando roda na mão. Sempre no domínio da semente.
+ * @param {string | undefined} idDoRun
+ * @param {number} [agora]
+ */
+export function emailDoConviteDoE2E(idDoRun, agora = Date.now()) {
+  const sufixo = /^[0-9]{1,30}$/.test(String(idDoRun ?? '')) ? String(idDoRun) : `local-${agora}`
+  return `convite.e2e.${sufixo}@homologacao.example.com`
+}
+
+// --- Escola em piloto (front #131) ---
+
+/** A escola de piloto que a semente grava inteira a cada execução (adapt2learn#353). */
+export const ESCOLA_PILOTO_DA_SEMENTE = 'escola-sintetica-piloto'
+
+/**
+ * Data de assinatura no passado (ontem), no formato do campo de data.
+ * @param {number} [agora]
+ */
+export function ontemNoCampoDeData(agora = Date.now()) {
+  const d = new Date(agora - 24 * 60 * 60 * 1000)
+  return d.toISOString().slice(0, 10)
+}
