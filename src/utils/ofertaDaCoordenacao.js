@@ -211,3 +211,34 @@ export function mensagemDaOferta(erro) {
   }
   return erro?.message || 'Não foi possível gravar a oferta.'
 }
+
+/**
+ * As opções de cada tipo para a coordenação marcar: o catálogo da escola
+ * (jogos de GET /games; disciplinas e subáreas dos documentos e do banco de
+ * palavras) mais o que já está gravado e sumiu do catálogo, para poder ser
+ * desmarcado. Subárea é uma lista só: na oferta ela vale para qualquer
+ * disciplina. Ordem pt-BR, sem repetir (acento e caixa não contam).
+ * @param {{ jogos: { id: string, name?: string }[], catalogo: { disciplines: string[], getSubareas: (d: string) => string[] } }} base
+ * @param {SelecaoDaOferta} gravada
+ * @returns {{ jogos: { id: string, nome: string }[], disciplinas: string[], subareas: string[] }}
+ */
+export function opcoesDaSecao(base, gravada) {
+  const jogosDoCatalogo = (base?.jogos ?? []).filter(j => typeof j?.id === 'string' && j.id)
+  const ids = semRepetir([...jogosDoCatalogo.map(j => j.id), ...(gravada?.jogos ?? [])], v => v)
+  const jogos = ids
+    .map(id => ({ id, nome: nomeDoJogo(jogosDoCatalogo, id) }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+
+  const disciplinasDoCatalogo = base?.catalogo?.disciplines ?? []
+  const subareasDoCatalogo = disciplinasDoCatalogo.flatMap(d => base.catalogo.getSubareas(d))
+  const ordenar = lista => lista.sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  return {
+    jogos,
+    disciplinas: ordenar(
+      semRepetir([...disciplinasDoCatalogo, ...(gravada?.disciplinas ?? [])], normalizeContentKey)
+    ),
+    subareas: ordenar(
+      semRepetir([...subareasDoCatalogo, ...(gravada?.subareas ?? [])], normalizeContentKey)
+    ),
+  }
+}

@@ -1,4 +1,7 @@
 import { apiJson } from './httpClient'
+import { listGames } from './games'
+import { listWordChallengesForSchool } from './wordChallengesApi'
+import { buildContentCatalog } from '../utils/contentOptions'
 import { normalizarOfertaConfigurada, ofertaParaGravar } from '../utils/ofertaDaCoordenacao'
 
 /**
@@ -38,4 +41,27 @@ export async function gravarOferta(selecao) {
     'Não foi possível gravar o que os alunos veem.'
   )
   return normalizarOfertaConfigurada(bruta)
+}
+
+/**
+ * O catálogo inteiro da escola, para a coordenação escolher: a equipe recebe
+ * jogos e documentos sem o filtro da oferta (#313). O banco de palavras é
+ * opcional: se falhar, as disciplinas vêm só dos documentos.
+ * @param {string} schoolId
+ */
+export async function catalogoDaEscola(schoolId) {
+  const [jogos, docs, palavras] = await Promise.all([
+    listGames(),
+    apiJson(
+      `/documents/school/${encodeURIComponent(schoolId)}`,
+      undefined,
+      'Não foi possível carregar as disciplinas da escola.'
+    ),
+    listWordChallengesForSchool(schoolId).catch(() => []),
+  ])
+  const lista = Array.isArray(jogos) ? jogos : []
+  return {
+    jogos: lista.map(j => ({ id: j?.id || j?.game_id || '', name: j?.name })).filter(j => j.id),
+    catalogo: buildContentCatalog(Array.isArray(docs) ? docs : [], palavras),
+  }
 }

@@ -12,6 +12,7 @@ import {
   nomeDoJogo,
   normalizarOfertaConfigurada,
   ofertaParaGravar,
+  opcoesDaSecao,
   problemasDaOferta,
 } from './ofertaDaCoordenacao'
 
@@ -173,5 +174,40 @@ describe('erros da gravação', () => {
     expect(mensagemDaOferta({ status: 422, detail: [{ msg: 'x' }], message: 'm' })).toBe('m')
     expect(mensagemDaOferta({ status: 503 })).toMatch(/Tente de novo/)
     expect(mensagemDaOferta(null)).toBe('Não foi possível gravar a oferta.')
+  })
+})
+
+describe('opções da seção', () => {
+  const catalogo = {
+    disciplines: ['Matemática', 'Ciências'],
+    getSubareas: d => (d === 'Matemática' ? ['Frações', 'Geometria'] : ['Geometria', 'Água']),
+  }
+
+  it('junta o catálogo com o gravado que sumiu dele, sem repetir, em ordem pt-BR', () => {
+    const o = opcoesDaSecao(
+      {
+        jogos: [
+          { id: 'g2', name: 'Zebra' },
+          { id: 'g1', name: 'Abelha' },
+        ],
+        catalogo,
+      },
+      { jogos: ['g9'], disciplinas: ['matematica', 'Artes'], subareas: null }
+    )
+    expect(o.jogos).toEqual([
+      { id: 'g1', nome: 'Abelha' },
+      { id: 'g9', nome: 'g9' },
+      { id: 'g2', nome: 'Zebra' },
+    ])
+    expect(o.disciplinas).toEqual(['Artes', 'Ciências', 'Matemática'])
+    expect(o.subareas).toEqual(['Água', 'Frações', 'Geometria'])
+  })
+
+  it('sem catálogo, só o gravado', () => {
+    expect(opcoesDaSecao(undefined, TUDO_LIBERADO)).toEqual({
+      jogos: [],
+      disciplinas: [],
+      subareas: [],
+    })
   })
 })

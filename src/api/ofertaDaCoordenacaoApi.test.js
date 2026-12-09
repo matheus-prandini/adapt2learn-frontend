@@ -56,3 +56,19 @@ describe('oferta da coordenação', () => {
     })
   })
 })
+
+describe('catálogo da escola', () => {
+  it('junta jogos, documentos e banco de palavras; banco fora não derruba', async () => {
+    apiJsonFalso.mockImplementation(async caminho => {
+      if (caminho === '/games') return [{ id: 'g1', name: 'Labirinto' }, { name: 'sem id' }]
+      if (caminho === '/documents/school/esc%201')
+        return [{ discipline: 'Matemática', subarea: 'Frações' }]
+      throw new Error(`inesperado: ${caminho}`)
+    })
+    const { catalogoDaEscola } = await import('./ofertaDaCoordenacaoApi')
+    const c = await catalogoDaEscola('esc 1')
+    expect(c.jogos).toEqual([{ id: 'g1', name: 'Labirinto' }])
+    expect(c.catalogo.disciplines).toEqual(['Matemática'])
+    expect(c.catalogo.getSubareas('matematica')).toEqual(['Frações'])
+  })
+})
