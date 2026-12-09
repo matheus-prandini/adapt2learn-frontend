@@ -26,11 +26,20 @@ import {
   Alert,
 } from '../components/ui'
 import { apiJson, jsonBody } from '../api/httpClient'
-import { pedidoDoRelatorio, tempoDaQuestao, tempoMedio } from '../utils/relatorioDoAluno'
+import {
+  acertosParaLer,
+  pedidoDoRelatorio,
+  tempoDaQuestao,
+  tempoMedio,
+} from '../utils/relatorioDoAluno'
 
-/** Anel de precisão: leitura imediata do resultado, sem depender de libs. */
-function AccuracyRing({ value }) {
-  const pct = Math.max(0, Math.min(100, value))
+/**
+ * Anel de acertos: leitura imediata do resultado, sem depender de libs. Mostra
+ * a porcentagem e "7 de 10" logo abaixo; o leitor de tela lê a frase inteira
+ * (front #149).
+ */
+function AccuracyRing({ acertos }) {
+  const pct = Math.max(0, Math.min(100, acertos.valor))
   return (
     <div
       style={{
@@ -44,7 +53,7 @@ function AccuracyRing({ value }) {
         transition: 'background 700ms var(--a2l-ease)',
       }}
       role="img"
-      aria-label={`Precisão de ${pct} por cento`}
+      aria-label={acertos.leitura}
     >
       <div
         style={{
@@ -68,7 +77,7 @@ function AccuracyRing({ value }) {
               lineHeight: 1,
             }}
           >
-            {pct}%
+            {acertos.porcentagem}
           </div>
           <div
             style={{
@@ -78,7 +87,7 @@ function AccuracyRing({ value }) {
               marginTop: 3,
             }}
           >
-            precisão
+            {acertos.texto}
           </div>
         </div>
       </div>
@@ -265,7 +274,8 @@ export default function Report() {
 
   // Métricas para o resumo
   const total = correctList.length + wrongList.length
-  const accuracy = total > 0 ? Math.round((correctList.length / total) * 100) : 0
+  const acertos = acertosParaLer(correctList.length, total)
+  const accuracy = acertos.valor
   // Só as questões com tempo válido entram na média (#56).
   const avgTime = tempoMedio([...correctList, ...wrongList])
 
@@ -292,10 +302,10 @@ export default function Report() {
         subtitle="Veja o que você acertou, onde dá para melhorar e o raciocínio por trás de cada questão."
       />
 
-      {/* Resumo: anel de precisão + métricas */}
+      {/* Resumo: anel de acertos + métricas */}
       <Card hero className="a2l-anim-in a2l-delay-1" style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', gap: 26, alignItems: 'center', flexWrap: 'wrap' }}>
-          <AccuracyRing value={accuracy} />
+          <AccuracyRing acertos={acertos} />
           <div className="a2l-grid a2l-grid--stats" style={{ flex: '1 1 320px' }}>
             <Stat icon={<LuListChecks size={13} />} label="Questões" value={total} />
             <Stat
