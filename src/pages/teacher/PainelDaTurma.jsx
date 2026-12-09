@@ -10,6 +10,7 @@ import {
   nomeDoAluno,
   ordemDosAlunos,
   rotuloDeAcerto,
+  rotuloDaHabilidade,
   tempoLegivel,
 } from '../../utils/painelDaTurma'
 import {
@@ -207,7 +208,8 @@ function ConteudoDoPainel({ estado, painel, erro, tentarDeNovo }) {
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
             {travados.map(t => (
               <li key={`${t.alunoId}-${t.skill}`}>
-                <strong>{t.nome}</strong>: {t.skill} ({t.errosSeguidos} erros seguidos)
+                <strong>{t.nome}</strong>: <NomeDaHabilidade h={t} /> ({t.errosSeguidos} erros
+                seguidos)
               </li>
             ))}
           </ul>
@@ -221,7 +223,7 @@ function ConteudoDoPainel({ estado, painel, erro, tentarDeNovo }) {
             cabecalho={['Habilidade', 'Acertos']}
             linhas={painel.habilidadesDaTurma.map(h => ({
               chave: h.skill,
-              celulas: [h.skill, rotuloDeAcerto(h)],
+              celulas: [<NomeDaHabilidade key="h" h={h} />, rotuloDeAcerto(h)],
             }))}
           />
         </Card>
@@ -247,14 +249,59 @@ function ConteudoDoPainel({ estado, painel, erro, tentarDeNovo }) {
               a.jogou ? <Badge tone="mint">Sim</Badge> : <Badge tone="neutral">Não</Badge>,
               tempoLegivel(a.tempoRespondendoMs),
               ...(comMeta ? [<CelulaDaMeta key="meta" celula={celulaDaMeta(a.meta)} />] : []),
-              a.habilidades.length
-                ? a.habilidades.map(h => `${h.skill}: ${rotuloDeAcerto(h)}`).join(' · ')
-                : '—',
+              a.habilidades.length ? (
+                <ul
+                  key="h"
+                  style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 }}
+                >
+                  {a.habilidades.map(h => (
+                    <li key={h.skill}>
+                      <NomeDaHabilidade h={h} />: {rotuloDeAcerto(h)}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                '—'
+              ),
             ],
           }))}
         />
       </Card>
     </>
+  )
+}
+
+/**
+ * Nome da habilidade (front #137): a descrição em até duas linhas, com o
+ * código BNCC menor ao lado; sem descrição, só o código. O texto inteiro fica
+ * no `title` e no DOM (o leitor de tela lê tudo; o corte é só visual).
+ */
+function NomeDaHabilidade({ h }) {
+  const r = rotuloDaHabilidade(h)
+  if (!r.codigo) return <span>{r.principal}</span>
+  return (
+    <span title={r.completo}>
+      <span
+        style={{
+          display: '-webkit-inline-box',
+          WebkitLineClamp: 2,
+          WebkitBoxOrient: 'vertical',
+          overflow: 'hidden',
+          verticalAlign: 'bottom',
+        }}
+      >
+        {r.principal}
+      </span>{' '}
+      <span
+        style={{
+          fontSize: 'var(--a2l-text-sm)',
+          color: 'var(--a2l-ink-500)',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        · {r.codigo}
+      </span>
+    </span>
   )
 }
 
