@@ -110,6 +110,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/classes/{class_id}/sugestao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ideias de atividade por IA para a habilidade em que a turma travou (#349)
+         * @description Até 3 ideias de atividade, geradas por IA a partir de números da turma.
+         *
+         *     Quem pode é quem vê o painel (``exigir_turma``). Escola com estudo: 409.
+         *     Só agregado vai para a IA (``ResumoDaHabilidade``), e a habilidade precisa
+         *     ser um código válido presente no painel (senão 422, sem chamar a IA). Uma
+         *     sugestão por turma, habilidade e semana fica em cache; "outras ideias" no
+         *     máximo 2 vezes por semana (429 depois).
+         */
+        post: operations["sugerir_atividade_api_classes__class_id__sugestao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents": {
         parameters: {
             query?: never;
@@ -1541,6 +1567,8 @@ export interface components {
             nome?: string | null;
             /** Oferta */
             oferta?: string[] | null;
+            /** Orcamento Ia Usd Mes */
+            orcamento_ia_usd_mes?: number | null;
             termos?: components["schemas"]["PedidoDeTermos"] | null;
         };
         /** AlunoNaPrevia */
@@ -1856,6 +1884,16 @@ export interface components {
              * @description AAAA-MM, no calendário de America/Sao_Paulo.
              */
             mes: string;
+            /**
+             * Orcamento Usd
+             * @description Orçamento mensal de IA da escola hoje (#345); nulo sem orçamento.
+             */
+            orcamento_usd?: number | null;
+            /**
+             * Percentual Usado
+             * @description 100 * custo_usd / orcamento_usd, com uma casa; nulo sem orçamento.
+             */
+            percentual_usado?: number | null;
             por_categoria: components["schemas"]["CustoPorCategoria"];
             /**
              * School Id
@@ -2028,6 +2066,8 @@ export interface components {
             nome: string;
             /** Oferta */
             oferta: string[];
+            /** Orcamento Ia Usd Mes */
+            orcamento_ia_usd_mes?: number | null;
             termos?: components["schemas"]["TermosRegistrados"] | null;
             /**
              * Termos Pendentes
@@ -2427,6 +2467,18 @@ export interface components {
             upload_url: string;
         };
         /**
+         * IdeiaDeAtividade
+         * @description Uma ideia de atividade sugerida pela IA (#349): para o professor revisar.
+         */
+        IdeiaDeAtividade: {
+            /** Material */
+            material: string;
+            /** Passos */
+            passos: string[];
+            /** Titulo */
+            titulo: string;
+        };
+        /**
          * ItemDoBancoDePalavras
          * @description Uma palavra com banda e sondagem. Não classificada vem com `classified: false`.
          */
@@ -2785,6 +2837,8 @@ export interface components {
              * @default []
              */
             oferta?: string[];
+            /** Orcamento Ia Usd Mes */
+            orcamento_ia_usd_mes?: number | null;
             termos?: components["schemas"]["PedidoDeTermos"] | null;
         };
         /** NovaTurma */
@@ -2931,6 +2985,22 @@ export interface components {
              * @example 60
              */
             minutos: number | null;
+        };
+        /**
+         * PedidoDeSugestao
+         * @description A habilidade (código do jogo, como no painel) e se são "outras ideias".
+         */
+        PedidoDeSugestao: {
+            /**
+             * Habilidade
+             * @example adicao
+             */
+            habilidade: string;
+            /**
+             * Outras Ideias
+             * @default false
+             */
+            outras_ideias?: boolean;
         };
         /**
          * PedidoDeTermos
@@ -3605,6 +3675,38 @@ export interface components {
             probe: boolean;
         };
         /**
+         * SugestaoDeAtividade
+         * @description Até 3 ideias de atividade para a habilidade em que a turma travou (#349).
+         *
+         *     ``rotulo`` é sempre "Gerada por IA. Revise antes de usar.": a saída é para
+         *     o professor, nunca para o aluno. ``do_cache`` diz se a resposta veio da
+         *     sugestão já gerada na semana (sem gasto de IA). ``outras_ideias_restantes``
+         *     é quantas vezes ainda dá para pedir "outras ideias" nesta semana.
+         */
+        SugestaoDeAtividade: {
+            /** Class Id */
+            class_id: string;
+            /** Do Cache */
+            do_cache: boolean;
+            /**
+             * Gerada Em
+             * Format: date-time
+             */
+            gerada_em: string;
+            /** Habilidade */
+            habilidade: string;
+            /** Ideias */
+            ideias: components["schemas"]["IdeiaDeAtividade"][];
+            /** Outras Ideias Restantes */
+            outras_ideias_restantes: number;
+            /** Rotulo */
+            rotulo: string;
+            /** Semana */
+            semana: string;
+            /** Versao Do Prompt */
+            versao_do_prompt: string;
+        };
+        /**
          * TermosDaMinhaEscola
          * @description O que a coordenação vê do registro da própria escola (#333): versão e data.
          *
@@ -4207,6 +4309,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PainelDaTurma"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sugerir_atividade_api_classes__class_id__sugestao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeSugestao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SugestaoDeAtividade"];
                 };
             };
             /** @description Validation Error */

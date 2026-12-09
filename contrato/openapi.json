@@ -133,6 +133,19 @@
             ],
             "title": "Oferta"
           },
+          "orcamento_ia_usd_mes": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orcamento Ia Usd Mes"
+          },
           "termos": {
             "anyOf": [
               {
@@ -871,6 +884,30 @@
             "title": "Mes",
             "type": "string"
           },
+          "orcamento_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Orçamento mensal de IA da escola hoje (#345); nulo sem orçamento.",
+            "title": "Orcamento Usd"
+          },
+          "percentual_usado": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "100 * custo_usd / orcamento_usd, com uma casa; nulo sem orçamento.",
+            "title": "Percentual Usado"
+          },
           "por_categoria": {
             "$ref": "#/components/schemas/CustoPorCategoria"
           },
@@ -1347,6 +1384,17 @@
             },
             "title": "Oferta",
             "type": "array"
+          },
+          "orcamento_ia_usd_mes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orcamento Ia Usd Mes"
           },
           "termos": {
             "anyOf": [
@@ -2381,6 +2429,34 @@
         "title": "IconUploadUrlResponse",
         "type": "object"
       },
+      "IdeiaDeAtividade": {
+        "additionalProperties": false,
+        "description": "Uma ideia de atividade sugerida pela IA (#349): para o professor revisar.",
+        "properties": {
+          "material": {
+            "title": "Material",
+            "type": "string"
+          },
+          "passos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Passos",
+            "type": "array"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "passos",
+          "material"
+        ],
+        "title": "IdeiaDeAtividade",
+        "type": "object"
+      },
       "ItemDoBancoDePalavras": {
         "additionalProperties": true,
         "description": "Uma palavra com banda e sondagem. Não classificada vem com `classified: false`.",
@@ -3407,6 +3483,19 @@
             "title": "Oferta",
             "type": "array"
           },
+          "orcamento_ia_usd_mes": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orcamento Ia Usd Mes"
+          },
           "termos": {
             "anyOf": [
               {
@@ -3814,6 +3903,31 @@
           "minutos"
         ],
         "title": "PedidoDeMeta",
+        "type": "object"
+      },
+      "PedidoDeSugestao": {
+        "additionalProperties": false,
+        "description": "A habilidade (código do jogo, como no painel) e se são \"outras ideias\".",
+        "properties": {
+          "habilidade": {
+            "examples": [
+              "adicao"
+            ],
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Habilidade",
+            "type": "string"
+          },
+          "outras_ideias": {
+            "default": false,
+            "title": "Outras Ideias",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "habilidade"
+        ],
+        "title": "PedidoDeSugestao",
         "type": "object"
       },
       "PedidoDeTermos": {
@@ -5281,6 +5395,65 @@
         "title": "StudyProbeBody",
         "type": "object"
       },
+      "SugestaoDeAtividade": {
+        "additionalProperties": false,
+        "description": "Até 3 ideias de atividade para a habilidade em que a turma travou (#349).\n\n``rotulo`` é sempre \"Gerada por IA. Revise antes de usar.\": a saída é para\no professor, nunca para o aluno. ``do_cache`` diz se a resposta veio da\nsugestão já gerada na semana (sem gasto de IA). ``outras_ideias_restantes``\né quantas vezes ainda dá para pedir \"outras ideias\" nesta semana.",
+        "properties": {
+          "class_id": {
+            "title": "Class Id",
+            "type": "string"
+          },
+          "do_cache": {
+            "title": "Do Cache",
+            "type": "boolean"
+          },
+          "gerada_em": {
+            "format": "date-time",
+            "title": "Gerada Em",
+            "type": "string"
+          },
+          "habilidade": {
+            "title": "Habilidade",
+            "type": "string"
+          },
+          "ideias": {
+            "items": {
+              "$ref": "#/components/schemas/IdeiaDeAtividade"
+            },
+            "title": "Ideias",
+            "type": "array"
+          },
+          "outras_ideias_restantes": {
+            "title": "Outras Ideias Restantes",
+            "type": "integer"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "semana": {
+            "title": "Semana",
+            "type": "string"
+          },
+          "versao_do_prompt": {
+            "title": "Versao Do Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "habilidade",
+          "semana",
+          "ideias",
+          "rotulo",
+          "versao_do_prompt",
+          "gerada_em",
+          "outras_ideias_restantes",
+          "do_cache"
+        ],
+        "title": "SugestaoDeAtividade",
+        "type": "object"
+      },
       "TermosDaMinhaEscola": {
         "additionalProperties": false,
         "description": "O que a coordenação vê do registro da própria escola (#333): versão e data.\n\nSem quem registrou: o uid da equipe da plataforma não interessa à escola.",
@@ -6612,6 +6785,61 @@
           }
         ],
         "summary": "Painel Da Turma"
+      }
+    },
+    "/api/classes/{class_id}/sugestao": {
+      "post": {
+        "description": "Até 3 ideias de atividade, geradas por IA a partir de números da turma.\n\nQuem pode é quem vê o painel (``exigir_turma``). Escola com estudo: 409.\nSó agregado vai para a IA (``ResumoDaHabilidade``), e a habilidade precisa\nser um código válido presente no painel (senão 422, sem chamar a IA). Uma\nsugestão por turma, habilidade e semana fica em cache; \"outras ideias\" no\nmáximo 2 vezes por semana (429 depois).",
+        "operationId": "sugerir_atividade_api_classes__class_id__sugestao_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeSugestao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SugestaoDeAtividade"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ideias de atividade por IA para a habilidade em que a turma travou (#349)"
       }
     },
     "/api/documents": {
