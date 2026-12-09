@@ -10,10 +10,19 @@ export const CONTAS = {
   aluno: {
     email: process.env.E2E_ALUNO_EMAIL || `aluno1.sintetico@${DOMINIO}`,
     senha: process.env.E2E_ALUNO_SENHA || '',
+    senhaEm: 'E2E_ALUNO_SENHA',
+  },
+  // Aluno da escola com oferta restrita a um jogo (front #132, adapt2learn#353).
+  // Mesma senha do aluno 1: a semente usa o mesmo secret para os dois.
+  alunoDaOferta: {
+    email: process.env.E2E_ALUNO_DA_OFERTA_EMAIL || `aluno.oferta.sintetico@${DOMINIO}`,
+    senha: process.env.E2E_ALUNO_SENHA || '',
+    senhaEm: 'E2E_ALUNO_SENHA',
   },
   professor: {
     email: process.env.E2E_PROFESSOR_EMAIL || `professor.sintetico@${DOMINIO}`,
     senha: process.env.E2E_PROFESSOR_SENHA || '',
+    senhaEm: 'E2E_PROFESSOR_SENHA',
   },
 }
 
@@ -23,7 +32,7 @@ function conferirConta(conta, quem) {
     throw new Error(`a conta de ${quem} do E2E tem de ser @${DOMINIO} (sintética)`)
   }
   if (!conta.senha) {
-    throw new Error(`falta a senha de ${quem} (E2E_${quem.toUpperCase()}_SENHA)`)
+    throw new Error(`falta a senha de ${quem} (${conta.senhaEm})`)
   }
 }
 

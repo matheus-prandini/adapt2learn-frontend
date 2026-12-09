@@ -336,10 +336,11 @@ passe.
 - **E2E da homologação** (front #82) — job `e2e (homologação)` do
   `deploy_homologacao.yml`, depois do deploy: Playwright (`@playwright/test`
   fixado, só Chromium, 1 worker) abre a homologação como aluno e professor
-  sintéticos da semente do backend, em quatro fluxos (`e2e/*.spec.js`): aluno até
+  sintéticos da semente do backend, em cinco fluxos (`e2e/*.spec.js`): aluno até
   o jogo (os seis parâmetros na URL), professor na área de criação, aluno
-  barrado em `/creation`, `/admin` e `/turma`, e professor que cria turma e
-  aluno que entra com o código (#129). Cada execução deixa uma turma `E2E <run>`
+  barrado em `/creation`, `/admin` e `/turma`, professor que cria turma e
+  aluno que entra com o código (#129), e aluno da escola com oferta restrita
+  que só vê os jogos dela (#132, conta `aluno.oferta.sintetico`, mesma senha do aluno). Cada execução deixa uma turma `E2E <run>`
   na escola sintética: não há rota para desativar turma, e a limpeza é do backend. **Como ligar:** no environment
   `homologacao` deste repositório, os secrets `HOMOLOG_SENHA_ALUNO` e
   `HOMOLOG_SENHA_PROFESSOR` (as senhas da semente) e a variable de repositório
