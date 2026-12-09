@@ -51,6 +51,20 @@ export function jogosPedidos(lista, pedidos) {
   return { achados, faltando, ambiguos }
 }
 
+/**
+ * O pedido que não está na lista do aluno, mas é um id inteiro de jogo (20
+ * caracteres alfanuméricos, como o Firestore gera), abre pelo apelido
+ * `games/<id>`: a oferta da escola sintética não precisa conter o jogo para
+ * medir o que ele pede à API. Começo de id fora da lista continua faltando.
+ * @param {string[]} faltando
+ * @returns {{ pelaLista: false, pedido: string, id: string, caminho: string }[]}
+ */
+export function pedidosPeloApelido(faltando) {
+  return faltando
+    .filter(p => /^[A-Za-z0-9]{20}$/.test(p))
+    .map(id => ({ pelaLista: false, pedido: id, id, caminho: `games/${id}` }))
+}
+
 /** Lê a lista de pedidos do input (`a,b c`). */
 export function listaDoInput(texto) {
   return String(texto ?? '')

@@ -21,6 +21,7 @@ import {
   deveBloquear,
   jogosPedidos,
   listaDoInput,
+  pedidosPeloApelido,
   registroDaRequisicao,
   relatorio,
 } from '../../scripts/e2e/rede-dos-jogos.mjs'
@@ -108,7 +109,15 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
   await page.getByText('Jogar agora').click()
   const { achados, faltando, ambiguos } = jogosPedidos(await (await listaDeJogos).json(), PEDIDOS)
   expect(ambiguos, 'começo de id que casa com mais de um jogo').toEqual([])
-  expect(faltando, 'jogos que não estão na lista do aluno sintético').toEqual([])
+  // Fora da lista do aluno (a oferta da escola sintética): id inteiro abre pelo
+  // apelido; começo de id não dá para abrir.
+  const peloApelido = pedidosPeloApelido(faltando)
+  const semComoAbrir = faltando.filter(p => !peloApelido.some(a => a.pedido === p))
+  expect(
+    semComoAbrir,
+    'fora da lista do aluno: passe o id inteiro para abrir pelo apelido'
+  ).toEqual([])
+  achados.push(...peloApelido)
 
   const resultados = []
   for (const jogo of achados) {
@@ -138,7 +147,10 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
       }
     }
     resultados.push({
-      id: jogo.id,
+      id:
+        jogo.pelaLista === false
+          ? `${jogo.id} (fora da lista do aluno, aberto pelo apelido)`
+          : jogo.id,
       segundos: SEGUNDOS,
       carregou,
       linhas: agregar(registrosDoJogo, rotas),

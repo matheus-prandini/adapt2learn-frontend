@@ -6,6 +6,7 @@ import {
   jogosPedidos,
   listaDoInput,
   origensDaHomologacao,
+  pedidosPeloApelido,
   registroDaRequisicao,
   relatorio,
 } from './rede-dos-jogos.mjs'
@@ -37,6 +38,19 @@ describe('jogosPedidos', () => {
 
   it('lista que não é array não quebra', () => {
     expect(jogosPedidos({ items: [] }, ['x']).faltando).toEqual(['x'])
+  })
+})
+
+describe('pedidosPeloApelido', () => {
+  it('só id inteiro abre pelo apelido; começo de id continua faltando', () => {
+    expect(pedidosPeloApelido(['AbcdefghijKLMNOP1234', 'Abcdef', 'com-hifen-0123456789'])).toEqual([
+      {
+        pelaLista: false,
+        pedido: 'AbcdefghijKLMNOP1234',
+        id: 'AbcdefghijKLMNOP1234',
+        caminho: 'games/AbcdefghijKLMNOP1234',
+      },
+    ])
   })
 })
 
