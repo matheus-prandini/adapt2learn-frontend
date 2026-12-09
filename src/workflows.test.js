@@ -323,6 +323,38 @@ describe('deploy_homologacao.yml: job e2e (homologação)', () => {
     expect(aquece).toBeLessThan(job.indexOf('npx playwright test'))
   })
 
+  test('devolve a semente antes do Playwright, com os scripts do backend (#195)', () => {
+    const reset = job.indexOf('Aluno sem escola e escola de piloto de volta à semente')
+    expect(reset).toBeGreaterThan(job.indexOf('Conferir o alvo'))
+    expect(reset).toBeLessThan(job.indexOf('npx playwright test'))
+    const script = scriptDoPasso(job, 'Aluno sem escola e escola de piloto de volta à semente')
+    expect(script).toContain('python -m scripts.resetar_aluno_sem_escola')
+    expect(script).toContain('python -m scripts.resetar_escola_piloto')
+    // Recusa a produção antes de instalar e rodar qualquer coisa.
+    expect(script).toMatch(/''\|adapt2learn-api\)[^\n]*exit 1/)
+    expect(script.indexOf('adapt2learn-api')).toBeLessThan(script.indexOf('uv venv'))
+  })
+
+  test('o token do backend entra só no checkout, sem ficar no git (#195)', () => {
+    const usos = job.match(/secrets\.BACKEND_LEITURA_TOKEN/g) ?? []
+    // Um no checkout; o outro só diz se o secret existe.
+    expect(usos).toHaveLength(2)
+    expect(job).toContain("TEM_LEITURA_DO_BACKEND: ${{ secrets.BACKEND_LEITURA_TOKEN != '' }}")
+    const checkout = job.slice(job.indexOf('Scripts de reset da semente (backend)'))
+    expect(checkout.slice(0, 500)).toMatch(/token: \$\{\{ secrets\.BACKEND_LEITURA_TOKEN \}\}/)
+    expect(checkout.slice(0, 500)).toContain('persist-credentials: false')
+    // Sem o secret, avisa e segue: o resto do E2E roda.
+    expect(job).toContain("if: env.TEM_LEITURA_DO_BACKEND != 'true'")
+  })
+
+  test('o reset entra no GCP pela conta da homologação, nunca da produção (#195)', () => {
+    expect(job).toMatch(/permissions:\s+contents: read\s+(#[^\n]*\n\s+)*id-token: write/)
+    const auth = job.slice(job.indexOf('Entrar no GCP da homologação (reset da semente)'))
+    expect(auth.slice(0, 400)).toContain('vars.STAGING_WIF_PROVIDER')
+    expect(auth.slice(0, 400)).toContain('vars.STAGING_DEPLOY_SA')
+    expect(auth.slice(0, 400)).not.toMatch(/vars\.(GCP_|PROD_)/)
+  })
+
   test('o job de PR (ci.yml) não roda o Playwright', () => {
     const ci = fs.readFileSync(path.join(PASTA, 'ci.yml'), 'utf8')
     expect(ci).not.toMatch(/playwright/i)

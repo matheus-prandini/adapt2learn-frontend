@@ -208,6 +208,9 @@ jobs:
     environment: homologacao
     permissions:
       contents: read
+      # Só para o reset da semente antes do E2E (#195): entra no GCP da
+      # homologação pela mesma conta do deploy.
+      id-token: write
     outputs:
       # O sha do backend que o E2E testou (#180): o mesmo antes e depois do
       # Playwright, senão "desconhecido", e aí o job da tag não marca.
@@ -220,6 +223,9 @@ jobs:
       E2E_PROFESSOR_SENHA: ${{ secrets.HOMOLOG_SENHA_PROFESSOR }}
       E2E_COORDENACAO_SENHA: ${{ secrets.HOMOLOG_SENHA_COORDENACAO }}
       E2E_ADMIN_SENHA: ${{ secrets.HOMOLOG_SENHA_ADMIN }}
+      # Leitura do backend (privado) para o reset da semente (#195). Só diz se
+      # o secret existe; o valor entra só no passo do checkout.
+      TEM_LEITURA_DO_BACKEND: ${{ secrets.BACKEND_LEITURA_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -243,6 +249,59 @@ jobs:
             exit 1
           }
           echo "E2E_BASE_URL=$alvo" >> "$GITHUB_ENV"
+
+      # #195: o E2E muda o que só a semente desfaz. O aluno sem escola entra
+      # numa turma (#136) e a escola de piloto ganha termos e fica ativa (#131).
+      # Sem voltar atrás, o lote seguinte falha nesses dois testes e não sai
+      # tag homolog-* (#180). Antes do Playwright, os dois documentos voltam
+      # ao estado da semente com os scripts do próprio backend, a mesma fonte
+      # da semente, sem nada duplicado aqui, como o smoke do backend faz no
+      # fim dele. Os scripts recusam qualquer projeto que não seja o da
+      # homologação. Sem o secret BACKEND_LEITURA_TOKEN (contents: read no
+      # backend), o passo avisa e segue.
+      - name: Reset da semente indisponível
+        if: env.TEM_LEITURA_DO_BACKEND != 'true'
+        run: echo "::warning title=Semente::Sem o secret BACKEND_LEITURA_TOKEN, o E2E roda sem devolver o aluno sem escola e a escola de piloto à semente (#195)."
+
+      - name: Scripts de reset da semente (backend)
+        if: env.TEM_LEITURA_DO_BACKEND == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: matheus-prandini/adapt2learn
+          token: ${{ secrets.BACKEND_LEITURA_TOKEN }}
+          path: backend
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            app/core
+
+      - name: Entrar no GCP da homologação (reset da semente)
+        if: env.TEM_LEITURA_DO_BACKEND == 'true'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.STAGING_WIF_PROVIDER }}
+          service_account: ${{ vars.STAGING_DEPLOY_SA }}
+          project_id: ${{ vars.STAGING_GCP_PROJECT }}
+
+      - name: Ferramentas do reset (só o cliente do Firebase)
+        if: env.TEM_LEITURA_DO_BACKEND == 'true'
+        uses: astral-sh/setup-uv@v5
+
+      - name: Aluno sem escola e escola de piloto de volta à semente
+        if: env.TEM_LEITURA_DO_BACKEND == 'true'
+        working-directory: backend
+        env:
+          FIRESTORE_DATABASE: adapt2learn
+          STORAGE_BUCKET: ${{ vars.STAGING_STORAGE_BUCKET }}
+        shell: bash
+        run: |
+          case "$PROJECT_ID" in
+            ''|adapt2learn-api) echo "::error::STAGING_GCP_PROJECT vazio ou apontando para a PRODUÇÃO."; exit 1 ;;
+          esac
+          uv venv --python 3.11
+          uv pip install firebase-admin==6.7.0 google-cloud-firestore==2.20.2
+          .venv/bin/python -m scripts.resetar_aluno_sem_escola
+          .venv/bin/python -m scripts.resetar_escola_piloto
 
       - uses: actions/setup-node@v6
         with:
