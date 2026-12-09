@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import dayjs from 'dayjs'
+import 'dayjs/locale/pt-br'
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
@@ -17,7 +18,8 @@ const VIEWS = [
 ]
 
 const isValid = d => !d || (typeof d.isValid === 'function' && d.isValid())
-const initialRange = () => ({ from: dayjs().subtract(7, 'day'), to: dayjs() })
+// #141: a aba abre já com dado, dos últimos 30 dias. Aplicar só troca o período.
+const initialRange = () => ({ from: dayjs().subtract(30, 'day'), to: dayjs() })
 
 /**
  * Período é "rascunho" até clicar em Aplicar; só o `applied` chega às visões —
@@ -44,17 +46,19 @@ export default function MetricsTab({ games }) {
 
   return (
     <MuiThemeProvider theme={muiTheme}>
-      <LocalizationProvider dateAdapter={AdapterDayjs}>
+      <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="pt-br">
         <div className="a2l-filters" style={{ marginBottom: 24 }}>
           <SegmentedControl value={view} onChange={setView} items={VIEWS} />
           <DatePicker
             label="De"
+            format="DD/MM/YYYY"
             value={draft.from}
             onChange={from => setDraft(d => ({ ...d, from }))}
             slotProps={{ textField: { size: 'small' } }}
           />
           <DatePicker
             label="Até"
+            format="DD/MM/YYYY"
             value={draft.to}
             onChange={to => setDraft(d => ({ ...d, to }))}
             slotProps={{ textField: { size: 'small' } }}
