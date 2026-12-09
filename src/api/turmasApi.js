@@ -21,7 +21,7 @@ const lista = v => (Array.isArray(v) ? v : [])
 
 /**
  * @typedef {{ id: string, nome: string, serie: string, ativa: boolean,
- *   codigo: string | null, codigoExpiraEm: string | null }} TurmaNaLista
+ *   codigo: string | null, codigoExpiraEm: string | null, criadaEm: string | null }} TurmaNaLista
  */
 
 const codigoDeTurma = v => (typeof v === 'string' && /^[0-9]{6}$/.test(v) ? v : null)
@@ -43,6 +43,7 @@ export function normalizarTurma(bruta) {
     ativa: t.ativa !== false,
     codigo: codigoDeTurma(t.codigo),
     codigoExpiraEm: dataIso(t.codigo_expira_em),
+    criadaEm: dataIso(t.criada_em),
   }
 }
 
@@ -87,8 +88,14 @@ export async function gerarCodigoNovo(classId) {
   return { codigo: codigoDeTurma(r?.codigo), codigoExpiraEm: dataIso(r?.codigo_expira_em) }
 }
 
+// `descricao` (adapt2learn#355): nome da habilidade, já cortado pelo backend
+// em 120 caracteres. null quando o código não está no catálogo ou o backend é
+// anterior à #355.
+const descricao = v => texto(v).trim() || null
+
 const habilidade = h => ({
   skill: texto(h?.skill),
+  descricao: descricao(h?.descricao),
   acertos: inteiro(h?.acertos),
   tentativas: inteiro(h?.tentativas),
 })
@@ -127,7 +134,11 @@ export function normalizarPainel(bruto) {
           .map(habilidade)
           .filter(h => h.skill),
         travadoEm: lista(a.travado_em)
-          .map(t => ({ skill: texto(t?.skill), errosSeguidos: inteiro(t?.erros_seguidos) }))
+          .map(t => ({
+            skill: texto(t?.skill),
+            descricao: descricao(t?.descricao),
+            errosSeguidos: inteiro(t?.erros_seguidos),
+          }))
           .filter(t => t.skill),
         meta: normalizarProgresso(a.meta_semanal),
       })),

@@ -100,6 +100,8 @@ export interface paths {
         /**
          * Painel Da Turma
          * @description Quem jogou, tempo respondendo, acerto por habilidade e travas da semana (#150).
+         *
+         *     Cada habilidade vem com o texto curto do catálogo ao lado do código (#355).
          */
         get: operations["painel_da_turma_api_classes__class_id__painel_get"];
         put?: never;
@@ -254,6 +256,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/escola/jogos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Os jogos do catálogo como a escola do token os configurou (versão e ativo) */
+        get: operations["jogos_da_escola_api_escola_jogos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/escola/jogos/{game_id}": {
         parameters: {
             query?: never;
@@ -264,6 +283,24 @@ export interface paths {
         get?: never;
         /** A escola do token escolhe a versão publicada e se o jogo fica ativo */
         put: operations["escolher_versao_do_jogo_api_escola_jogos__game_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/escola/leitura-em-voz-alta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Se a escola do token mostra o botão Ouvir do enunciado */
+        get: operations["ler_leitura_em_voz_alta_api_escola_leitura_em_voz_alta_get"];
+        /** O school_admin liga ou desliga a leitura em voz alta da própria escola */
+        put: operations["gravar_leitura_em_voz_alta_api_escola_leitura_em_voz_alta_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -298,6 +335,24 @@ export interface paths {
         };
         /** O que a escola do token oferece aos alunos: jogos, disciplinas e subáreas */
         get: operations["oferta_da_escola_do_token_api_escola_oferta_get"];
+        /** O school_admin grava a oferta da própria escola: jogos, disciplinas e subáreas */
+        put: operations["gravar_oferta_api_escola_oferta_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/escola/oferta/configurada": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A oferta gravada no cadastro da escola do token (coordenação) */
+        get: operations["oferta_configurada_api_escola_oferta_configurada_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1524,6 +1579,8 @@ export interface components {
         AcertoNaHabilidade: {
             /** Acertos */
             acertos: number;
+            /** Descricao */
+            descricao?: string | null;
             /** Skill */
             skill: string;
             /** Tentativas */
@@ -1561,6 +1618,8 @@ export interface components {
         AlteracaoDeEscola: {
             /** Estado */
             estado?: ("ativa" | "piloto" | "encerrada") | null;
+            /** Leitura Em Voz Alta */
+            leitura_em_voz_alta?: boolean | null;
             /** Motivo */
             motivo: string;
             /** Nome */
@@ -2060,6 +2119,8 @@ export interface components {
             estudo_id?: string | null;
             /** Id */
             id: string;
+            /** Leitura Em Voz Alta */
+            leitura_em_voz_alta?: boolean | null;
             /** Meta Semanal Minutos */
             meta_semanal_minutos?: number | null;
             /** Nome */
@@ -2593,6 +2654,26 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * JogoNaEscola
+         * @description Um jogo do catálogo como a escola do token o configurou (#363).
+         */
+        JogoNaEscola: {
+            /** Ativo */
+            ativo: boolean;
+            /** Caminho */
+            caminho?: string | null;
+            /** Game Id */
+            game_id: string;
+            /** Nome */
+            nome?: string | null;
+            /** Versao */
+            versao?: string | null;
+            /** Versao Padrao */
+            versao_padrao?: string | null;
+            /** Versoes */
+            versoes: components["schemas"]["VersaoPublicadaDoJogo"][];
+        };
+        /**
          * JogoNaLista
          * @description Um item de `GET /games` (a tela de escolha de jogo do aluno).
          *
@@ -2618,12 +2699,33 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * JogosDaEscola
+         * @description `GET /escola/jogos`: todos os jogos do catálogo, inclusive os desativados.
+         */
+        JogosDaEscola: {
+            /** Com Estudo */
+            com_estudo: boolean;
+            /** Jogos */
+            jogos: components["schemas"]["JogoNaEscola"][];
+        };
         /** JogosDasMetricas */
         JogosDasMetricas: {
             /** Most Played */
             most_played: components["schemas"]["JogoMaisJogado"][];
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * LeituraEmVozAlta
+         * @description Se o aluno da escola do token tem o botão "Ouvir".
+         */
+        LeituraEmVozAlta: {
+            /**
+             * Ligada
+             * @description O valor que vale para o aluno, já com o padrão aplicado.
+             */
+            ligada: boolean;
         };
         /** LetterPuzzleModel */
         LetterPuzzleModel: {
@@ -2854,12 +2956,34 @@ export interface components {
              */
             serie?: string | null;
         };
+        /**
+         * OfertaConfigurada
+         * @description A oferta gravada no cadastro da escola, como a coordenação a configura.
+         *
+         *     Diferente de ``GET /escola/oferta``, que diz o que o aluno vê: aqui é o que
+         *     está gravado, inclusive em escola com estudo (onde a oferta não filtra).
+         */
+        OfertaConfigurada: {
+            /** Com Estudo */
+            com_estudo: boolean;
+            /** Disciplinas */
+            disciplinas?: string[] | null;
+            /** Jogos */
+            jogos?: string[] | null;
+            /** Subareas */
+            subareas?: string[] | null;
+        };
         /** OfertaDaEscola */
         OfertaDaEscola: {
             /** Disciplinas */
             disciplinas?: string[] | null;
             /** Jogos */
             jogos?: string[] | null;
+            /**
+             * Leitura Em Voz Alta
+             * @default false
+             */
+            leitura_em_voz_alta?: boolean;
             /**
              * Restrita
              * @default false
@@ -2973,6 +3097,17 @@ export interface components {
             codigo: string;
         };
         /**
+         * PedidoDeLeitura
+         * @description O pedido de ``PUT``. Estrito: ``"true"`` e ``1`` não viram booleano.
+         */
+        PedidoDeLeitura: {
+            /**
+             * Ligada
+             * @description true mostra o botão Ouvir; false esconde.
+             */
+            ligada: boolean;
+        };
+        /**
          * PedidoDeMeta
          * @description O pedido de ``PUT``: ``minutos`` é obrigatório (``null`` para desligar).
          *
@@ -2985,6 +3120,32 @@ export interface components {
              * @example 60
              */
             minutos: number | null;
+        };
+        /**
+         * PedidoDeOferta
+         * @description O ``PUT``: as três chaves são obrigatórias (``null`` para "todos"), como num
+         *     ``PUT`` que substitui a oferta inteira.
+         */
+        PedidoDeOferta: {
+            /**
+             * Disciplinas
+             * @example [
+             *       "Matemática"
+             *     ]
+             */
+            disciplinas: string[] | null;
+            /**
+             * Jogos
+             * @example [
+             *       "jogoSintetico"
+             *     ]
+             */
+            jogos: string[] | null;
+            /**
+             * Subareas
+             * @example null
+             */
+            subareas: string[] | null;
         };
         /**
          * PedidoDeSugestao
@@ -3759,6 +3920,8 @@ export interface components {
          * @description Habilidade em que o aluno terminou a semana errando seguidamente.
          */
         Travado: {
+            /** Descricao */
+            descricao?: string | null;
             /** Erros Seguidos */
             erros_seguidos: number;
             /** Skill */
@@ -3797,6 +3960,16 @@ export interface components {
             school_id?: string | null;
             /** Serie */
             serie?: string | null;
+        };
+        /**
+         * TurmaDoAluno
+         * @description A turma do próprio aluno em ``GET /me`` (#354): só id e nome, nada da equipe.
+         */
+        TurmaDoAluno: {
+            /** Class Id */
+            class_id: string;
+            /** Nome */
+            nome: string;
         };
         /** UploadResponse */
         UploadResponse: {
@@ -3839,6 +4012,8 @@ export interface components {
             role: string;
             /** School Id */
             school_id: string;
+            /** Turma */
+            turma?: components["schemas"]["TurmaDoAluno"];
             /** Uid */
             uid: string;
         };
@@ -3942,6 +4117,16 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * VersaoPublicadaDoJogo
+         * @description Uma versão que a plataforma publicou para o jogo (``game_deploys``).
+         */
+        VersaoPublicadaDoJogo: {
+            /** Publicada Em */
+            publicada_em?: string | null;
+            /** Versao */
+            versao: string;
         };
         /** WarmupExampleResponse */
         WarmupExampleResponse: {
@@ -4529,6 +4714,26 @@ export interface operations {
             };
         };
     };
+    jogos_da_escola_api_escola_jogos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JogosDaEscola"];
+                };
+            };
+        };
+    };
     escolher_versao_do_jogo_api_escola_jogos__game_id__put: {
         parameters: {
             query?: never;
@@ -4551,6 +4756,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JogoDaEscola"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ler_leitura_em_voz_alta_api_escola_leitura_em_voz_alta_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeituraEmVozAlta"];
+                };
+            };
+        };
+    };
+    gravar_leitura_em_voz_alta_api_escola_leitura_em_voz_alta_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeLeitura"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeituraEmVozAlta"];
                 };
             };
             /** @description Validation Error */
@@ -4633,6 +4891,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OfertaDaEscola"];
+                };
+            };
+        };
+    };
+    gravar_oferta_api_escola_oferta_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeOferta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfertaConfigurada"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    oferta_configurada_api_escola_oferta_configurada_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfertaConfigurada"];
                 };
             };
         };

@@ -1,6 +1,6 @@
 // src/pages/Dashboard.js
 import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import {
   LuGamepad2,
   LuPencilRuler,
@@ -24,6 +24,7 @@ import {
   Progress,
 } from '../components/ui'
 import { useProfile } from '../auth/ProfileContext'
+import { TEXTO_DE_ESPERA, avisoAoBarrar } from '../utils/orientacaoDaEquipe'
 import { meuProgressoNaMeta } from '../api/metaSemanalApi'
 import { barraDaMeta } from '../utils/metaSemanal'
 import { podeVerPainelDaTurma } from '../auth/papeisDoPainel'
@@ -67,6 +68,13 @@ export default function Dashboard() {
   const [trocandoDeTurma, setTrocandoDeTurma] = useState(false)
   const situacaoTurma = situacaoDaTurma(profile)
   const navigate = useNavigate()
+  const location = useLocation()
+  // O aviso de quem foi barrado por papel aparece uma vez: guardado aqui e
+  // tirado do histórico, para não voltar num F5 (front #150).
+  const [aviso] = useState(() => avisoAoBarrar(location.state))
+  useEffect(() => {
+    if (aviso) navigate('.', { replace: true, state: null })
+  }, [aviso, navigate])
   const meta = useMetaDoAluno(profile?.role === 'student')
 
   const firstName = (displayName || 'Amigo').split(' ')[0]
@@ -99,6 +107,12 @@ export default function Dashboard() {
         title={`Olá, ${firstName}!`}
         subtitle="Escolha por onde continuar hoje."
       />
+
+      {aviso && (
+        <Alert tone="info" style={{ marginBottom: 16 }}>
+          {aviso}
+        </Alert>
+      )}
 
       {/* Ação principal: jogar. Ocupa a largura toda e domina a hierarquia. */}
       <Card
@@ -195,8 +209,7 @@ export default function Dashboard() {
 
       {isPendingTeacher && (
         <Alert tone="info" className="a2l-anim-in a2l-delay-2">
-          Seu cadastro de professor(a) está em aprovação. Enquanto isso, a área de criação fica
-          fechada. Você recebe acesso assim que a equipe confirmar.
+          {TEXTO_DE_ESPERA}
         </Alert>
       )}
 

@@ -7,6 +7,7 @@ import {
   destaques,
   ordemDosAlunos,
   estadoDoPainel,
+  rotuloDaHabilidade,
 } from './painelDaTurma'
 
 // Fixtures sintéticas: nenhum nome nem identificador real.
@@ -121,5 +122,49 @@ describe('estadoDoPainel', () => {
     [{ painel: painel() }, 'ok'],
   ])('%j → %s', (entrada, esperado) => {
     expect(estadoDoPainel(entrada)).toBe(esperado)
+  })
+})
+
+describe('rotuloDaHabilidade (#137)', () => {
+  it('com descrição: descrição principal e código ao lado', () => {
+    expect(
+      rotuloDaHabilidade({ skill: 'EF06MA07', descricao: 'Resolver problemas com frações' })
+    ).toEqual({
+      principal: 'Resolver problemas com frações',
+      codigo: 'EF06MA07',
+      completo: 'Resolver problemas com frações · EF06MA07',
+    })
+  })
+  it('sem descrição (null, ausente, vazia): só o código, sem "undefined"', () => {
+    const so = { principal: 'EF06MA07', codigo: '', completo: 'EF06MA07' }
+    expect(rotuloDaHabilidade({ skill: 'EF06MA07', descricao: null })).toEqual(so)
+    expect(rotuloDaHabilidade({ skill: 'EF06MA07' })).toEqual(so)
+    expect(rotuloDaHabilidade({ skill: 'EF06MA07', descricao: '  ' })).toEqual(so)
+    expect(rotuloDaHabilidade({ skill: 'EF06MA07', descricao: 7 })).toEqual(so)
+  })
+  it('descrição igual ao código não repete', () => {
+    expect(rotuloDaHabilidade({ skill: 'soma', descricao: 'soma' }).codigo).toBe('')
+  })
+  it('texto longo fica inteiro em completo (o corte é só visual)', () => {
+    const longa = 'x'.repeat(119) + '…'
+    expect(rotuloDaHabilidade({ skill: 'EF09MA01', descricao: longa }).completo).toBe(
+      `${longa} · EF09MA01`
+    )
+  })
+  it('entrada vazia não quebra', () => {
+    expect(rotuloDaHabilidade(null)).toEqual({ principal: '', codigo: '', completo: '' })
+  })
+})
+
+describe('destaques leva a descrição (#137)', () => {
+  it('a habilidade travada sai com o nome quando o backend o manda', () => {
+    const a = aluno({
+      travadoEm: [
+        { skill: 'EF06MA07', descricao: 'Resolver problemas com frações', errosSeguidos: 4 },
+      ],
+    })
+    expect(destaques({ alunos: [a], errosParaDestaque: 3 })[0].descricao).toBe(
+      'Resolver problemas com frações'
+    )
   })
 })

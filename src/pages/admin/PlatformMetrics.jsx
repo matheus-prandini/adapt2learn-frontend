@@ -16,6 +16,7 @@ import { apiJson } from '../../api/httpClient'
 import { Stat, EmptyState, Loader } from '../../components/ui'
 import { useChartTheme } from './chartTheme'
 import SectionTitle from './SectionTitle'
+import { dataBr, porcentagemBr } from '../../utils/formatoBr'
 
 function SimpleTable({ columns, rows, rowKey, empty }) {
   if (!rows?.length) return <EmptyState title={empty} />
@@ -83,7 +84,7 @@ export default function PlatformMetrics({ range }) {
   const byType = d.events?.by_type
     ? Object.entries(d.events.by_type).map(([type, count]) => ({ type, count }))
     : []
-  const pct = v => `${((v ?? 0) * 100).toFixed(1)}%`
+  const pct = porcentagemBr
 
   return (
     <div
@@ -106,9 +107,13 @@ export default function PlatformMetrics({ range }) {
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={d.events.trend}>
               <CartesianGrid {...chart.grid} />
-              <XAxis dataKey="date" {...chart.xAxis} />
+              <XAxis
+                dataKey="date"
+                {...chart.xAxis}
+                tickFormatter={d => dataBr(d, { curta: true })}
+              />
               <YAxis {...chart.yAxis} />
-              <Tooltip {...chart.tooltip} />
+              <Tooltip {...chart.tooltip} labelFormatter={d => dataBr(d)} />
               <Legend {...chart.legend} />
               <Line
                 type="monotone"
