@@ -436,3 +436,47 @@ describe('faixa de homologação (#154)', () => {
     expect(yaml).not.toMatch(/VITE_AMBIENTE/)
   })
 })
+
+// #180 (ADR 0013 do backend, passo 3): tag homolog-* só com deploy e E2E
+// verdes, com o sha do backend que o E2E testou; só esse job escreve.
+describe('deploy_homologacao.yml: tag da homologação', () => {
+  const yaml = fs.readFileSync(path.join(PASTA, 'deploy_homologacao.yml'), 'utf8')
+  const jobs = yaml.split(/\n(?= {2}[a-z][a-z0-9-]*:\n)/)
+  const job = nome => jobs.find(j => j.startsWith(`  ${nome}:`)) || ''
+
+  test('roda depois do deploy e do e2e, só com os dois success, na main', () => {
+    const j = job('tag-homologacao')
+    expect(j).toContain('needs: [deploy, e2e]')
+    expect(j).toContain("needs.deploy.result == 'success'")
+    expect(j).toContain("needs.e2e.result == 'success'")
+    expect(j).toContain("github.ref == 'refs/heads/main'")
+  })
+
+  test('só o job da tag tem contents: write', () => {
+    const comEscrita = jobs
+      .filter(j => /contents:\s*write/.test(j.replace(/^\s*#.*$/gm, '')))
+      .map(j => j.match(/^ {2}([a-z0-9-]+):/)?.[1])
+    expect(comEscrita).toEqual(['tag-homologacao'])
+    expect(yaml.match(/^permissions:\n {2}contents: read/m)).not.toBeNull()
+  })
+
+  test('o e2e lê o sha do backend antes e depois, e entrega o testado', () => {
+    const e2e = job('e2e')
+    const antes = e2e.indexOf('Versão do backend antes do E2E')
+    const playwright = e2e.indexOf('npx playwright test')
+    const depois = e2e.indexOf('Versão do backend depois do E2E')
+    expect(antes).toBeGreaterThan(-1)
+    expect(antes).toBeLessThan(playwright)
+    expect(depois).toBeGreaterThan(playwright)
+    expect(e2e).toContain('--antes "$ANTES"')
+    expect(e2e).toContain('backend_sha: ${{ steps.backend_depois.outputs.backend_testado }}')
+  })
+
+  test('a tag vai no sha do run, com o sha do backend por env', () => {
+    const j = job('tag-homologacao')
+    expect(j).toContain('BACKEND_SHA: ${{ needs.e2e.outputs.backend_sha }}')
+    expect(j).toContain('marcar --sha "$GITHUB_SHA"')
+    expect(j).toContain('--backend-sha "$BACKEND_SHA"')
+    expect(j).toContain('fetch-depth: 0')
+  })
+})

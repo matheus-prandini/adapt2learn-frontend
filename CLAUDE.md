@@ -346,6 +346,11 @@ passe.
   Antes do Hosting, o lote copia a versão ativa de cada jogo para a pasta
   versionada do bucket da homologação (`copiar-versoes-ativas.mjs --aplicar`,
   #184 passo 4), e o E2E testa o jogo abrindo por ela.
+  Depois do deploy **e** do E2E verdes, o job `tag (homologação)` cria a tag
+  anotada `homolog-AAAA-MM-DD.N` no sha publicado, com `run_id` e o
+  `backend_sha` que o E2E testou (lido em `GET /api/versao` antes e depois do
+  Playwright; se mudou ou é desconhecido, não marca). É o único job com
+  `contents: write` (`scripts/tag-da-homologacao.mjs`, #180, ADR 0013 do backend).
   Preparação e variables: `docs/HOMOLOGACAO.md` do backend.
 - `.github/workflows/deploy_servegame.yml` — publica a function `serveGame`
   de **produção** como `servegame@` (só manual; confere o hash do
