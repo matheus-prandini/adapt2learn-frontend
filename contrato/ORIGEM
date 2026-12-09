@@ -1,5 +1,5 @@
 matheus-prandini/adapt2learn@656b51c33aef5f05c7fcc2c0638039ee05678d78
-contrato/openapi.json da main do backend em 656b51c. A mudança que este PR usa é GET /escola/oferta/configurada e PUT /escola/oferta (adapt2learn#363, PR 366).
+contrato/openapi.json da main do backend em 656b51c. A mudança que este PR usa é GET /escola/oferta/configurada e PUT /escola/oferta (adapt2learn#363, PR 366); a main já tinha POST /classes/{class_id}/sugestao.
 Aditivo para este lado.
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,

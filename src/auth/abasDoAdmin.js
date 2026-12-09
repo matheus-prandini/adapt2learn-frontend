@@ -6,7 +6,7 @@
 // próprias abas): métricas, alunos, sessões, jogos (só leitura, ver
 // catalogoDeJogos.js) e, de Adaptação, a conferência do banco de itens e do
 // banco de palavras (backend #189). Personalização (#190), Professores, Equipe
-// e Escolas respondem 403 a quem não tem a marca. O school_admin aprova
+// e Escolas respondem 403 a quem não tem a marca, e Custo de IA também (#124). O school_admin aprova
 // professores pela tela /escola, não por aqui.
 
 export const ABAS_DE_TODOS = Object.freeze([
@@ -21,6 +21,7 @@ export const ABAS_DA_PLATAFORMA = Object.freeze([
   'professores',
   'equipe',
   'escolas',
+  'custo-ia',
 ])
 export const TODAS_AS_ABAS = Object.freeze([...ABAS_DE_TODOS, ...ABAS_DA_PLATAFORMA])
 

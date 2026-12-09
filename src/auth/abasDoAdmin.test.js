@@ -13,7 +13,7 @@ describe('abasVisiveis (#141)', () => {
   })
   it('marca platform_admin: as nove abas', () => {
     expect(abasVisiveis('sim')).toEqual([...TODAS_AS_ABAS])
-    expect(abasVisiveis('sim')).toHaveLength(9)
+    expect(abasVisiveis('sim')).toHaveLength(10)
   })
   it('sonda rodando ou falhou: só as abas de todos', () => {
     expect(abasVisiveis(null)).toEqual([...ABAS_DE_TODOS])
