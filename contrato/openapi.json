@@ -36,6 +36,188 @@
         "title": "AcertoNaHabilidade",
         "type": "object"
       },
+      "AjusteDaEscola": {
+        "additionalProperties": false,
+        "description": "O que a escola (ou a escola para um jogo) pode ajustar: só o que protege o menor.",
+        "properties": {
+          "entrada": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AjusteDeEntrada"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limites": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AjusteDeLimites"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moderacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AjusteDeModeracao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "AjusteDaEscola",
+        "type": "object"
+      },
+      "AjusteDaEscolaResposta": {
+        "additionalProperties": false,
+        "description": "O ajuste do nível pedido, o teto dele e o que vale no fim.",
+        "properties": {
+          "ajuste": {
+            "$ref": "#/components/schemas/AjusteDaEscola",
+            "description": "O ajuste gravado neste nível ({} = nenhum)."
+          },
+          "config_versao": {
+            "description": "Impressão do que vale.",
+            "title": "Config Versao",
+            "type": "string"
+          },
+          "efetiva": {
+            "$ref": "#/components/schemas/ConfigIaDosJogos",
+            "description": "O que vale, já com o ajuste."
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: o nível da escola inteira.",
+            "title": "Game Id"
+          },
+          "teto": {
+            "$ref": "#/components/schemas/ConfigIaDosJogos",
+            "description": "O teto deste nível: a plataforma, e no jogo a plataforma com a escola."
+          }
+        },
+        "required": [
+          "ajuste",
+          "teto",
+          "efetiva",
+          "config_versao"
+        ],
+        "title": "AjusteDaEscolaResposta",
+        "type": "object"
+      },
+      "AjusteDeEntrada": {
+        "additionalProperties": false,
+        "properties": {
+          "padroes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Padroes"
+          }
+        },
+        "title": "AjusteDeEntrada",
+        "type": "object"
+      },
+      "AjusteDeLimites": {
+        "additionalProperties": false,
+        "properties": {
+          "por_dia": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Por Dia"
+          },
+          "por_jogo_dia": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Por Jogo Dia"
+          },
+          "por_minuto": {
+            "anyOf": [
+              {
+                "maximum": 120.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Por Minuto"
+          }
+        },
+        "title": "AjusteDeLimites",
+        "type": "object"
+      },
+      "AjusteDeModeracao": {
+        "additionalProperties": false,
+        "properties": {
+          "categorias": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categorias"
+          },
+          "limiar": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limiar"
+          }
+        },
+        "title": "AjusteDeModeracao",
+        "type": "object"
+      },
       "AlocacaoDoEstudo": {
         "additionalProperties": true,
         "description": "`POST /study/allocate`: a proposta (dry-run) ou a aplicada, com a semente.",
@@ -665,6 +847,49 @@
         "title": "ConcessaoFeita",
         "type": "object"
       },
+      "ConfigDaPlataformaResposta": {
+        "additionalProperties": false,
+        "description": "A config da IA dos jogos que vale na plataforma, e de onde ela veio.",
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/ConfigIaDosJogos"
+          },
+          "config_versao": {
+            "description": "Impressão do conteúdo que vale.",
+            "title": "Config Versao",
+            "type": "string"
+          },
+          "origem": {
+            "description": "documento: gravada; piso: sem documento, valem os padrões da ADR 0015; documento_invalido: o gravado não valida e vale o piso até ser regravado.",
+            "enum": [
+              "documento",
+              "piso",
+              "documento_invalido"
+            ],
+            "title": "Origem",
+            "type": "string"
+          },
+          "versao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sobe a cada gravação; null no piso.",
+            "title": "Versao"
+          }
+        },
+        "required": [
+          "config",
+          "origem",
+          "config_versao"
+        ],
+        "title": "ConfigDaPlataformaResposta",
+        "type": "object"
+      },
       "ConfigDePersonalizacao": {
         "additionalProperties": true,
         "description": "`GET /personalization/config` e o bloco `config` de `preview`.\n\nLida de `app_config/personalization`, com as variáveis de ambiente como\ndefault; ver `_get_personalization_config`.",
@@ -835,6 +1060,38 @@
         "title": "ConfigDoEstudo",
         "type": "object"
       },
+      "ConfigIaDosJogos": {
+        "additionalProperties": false,
+        "description": "A config inteira, como a plataforma grava em ``app_config/ia_dos_jogos``.",
+        "properties": {
+          "agente": {
+            "$ref": "#/components/schemas/TetosDoAgente"
+          },
+          "entrada": {
+            "$ref": "#/components/schemas/Entrada"
+          },
+          "limites": {
+            "$ref": "#/components/schemas/Limites"
+          },
+          "moderacao": {
+            "$ref": "#/components/schemas/Moderacao"
+          },
+          "orcamento": {
+            "$ref": "#/components/schemas/Orcamento"
+          },
+          "prefixo": {
+            "$ref": "#/components/schemas/Prefixo"
+          },
+          "respostas": {
+            "$ref": "#/components/schemas/Respostas"
+          },
+          "saida": {
+            "$ref": "#/components/schemas/Saida"
+          }
+        },
+        "title": "ConfigIaDosJogos",
+        "type": "object"
+      },
       "ConflitoDoEstudo": {
         "description": "Corpo do 409 de `POST /study/activate` e `/study/deactivate` (só documenta).",
         "properties": {
@@ -846,6 +1103,25 @@
           "detail"
         ],
         "title": "ConflitoDoEstudo",
+        "type": "object"
+      },
+      "ContagemDoTema": {
+        "additionalProperties": false,
+        "properties": {
+          "acertos": {
+            "title": "Acertos",
+            "type": "integer"
+          },
+          "frases": {
+            "title": "Frases",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "acertos",
+          "frases"
+        ],
+        "title": "ContagemDoTema",
         "type": "object"
       },
       "ConviteDaEscola": {
@@ -1373,6 +1649,35 @@
         "title": "DocumentoNaLista",
         "type": "object"
       },
+      "Entrada": {
+        "additionalProperties": false,
+        "description": "O que entra na conversa (ADR 0015 §2 e §3).",
+        "properties": {
+          "max_caracteres": {
+            "default": 280,
+            "maximum": 4000.0,
+            "minimum": 1.0,
+            "title": "Max Caracteres",
+            "type": "integer"
+          },
+          "max_falas": {
+            "default": 12,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Max Falas",
+            "type": "integer"
+          },
+          "padroes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Padroes",
+            "type": "array"
+          }
+        },
+        "title": "Entrada",
+        "type": "object"
+      },
       "EntradaNaTurma": {
         "properties": {
           "class_id": {
@@ -1394,6 +1699,44 @@
           "nome"
         ],
         "title": "EntradaNaTurma",
+        "type": "object"
+      },
+      "ErroDaMedicao": {
+        "additionalProperties": false,
+        "properties": {
+          "categorias": {
+            "description": "Categorias pelas quais a regra barrou.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Categorias",
+            "type": "array"
+          },
+          "esperado": {
+            "enum": [
+              "barrar",
+              "passar"
+            ],
+            "title": "Esperado",
+            "type": "string"
+          },
+          "id": {
+            "description": "Id da frase no conjunto sintético.",
+            "title": "Id",
+            "type": "string"
+          },
+          "tema": {
+            "title": "Tema",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tema",
+          "esperado",
+          "categorias"
+        ],
+        "title": "ErroDaMedicao",
         "type": "object"
       },
       "EscolaAlterada": {
@@ -2713,6 +3056,93 @@
         "title": "ItemDoPlanoPersonalizado",
         "type": "object"
       },
+      "ItensDoJogoPorTipo": {
+        "additionalProperties": false,
+        "description": "`GET /escola/jogos/{game_id}/itens-por-tipo` (#452): só números, nada de aluno.\n\nA mesma regra do corte da entrega (#420): ``fora_do_tipo`` é quantos itens\n``GET /examples`` tira do conjunto deste jogo. ``corta`` ``false`` é escola com\nestudo, onde a entrega não corta: a tela não deve dizer que o aluno perde item.",
+        "properties": {
+          "alternativas_aceitas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Alternativas Aceitas",
+            "type": "array"
+          },
+          "corta": {
+            "title": "Corta",
+            "type": "boolean"
+          },
+          "discipline": {
+            "title": "Discipline",
+            "type": "string"
+          },
+          "fora_do_tipo": {
+            "title": "Fora Do Tipo",
+            "type": "integer"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "string"
+          },
+          "por_tipo": {
+            "$ref": "#/components/schemas/ItensPorTipo"
+          },
+          "servem": {
+            "title": "Servem",
+            "type": "integer"
+          },
+          "subarea": {
+            "title": "Subarea",
+            "type": "string"
+          },
+          "teto_atingido": {
+            "title": "Teto Atingido",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_id",
+          "discipline",
+          "subarea",
+          "alternativas_aceitas",
+          "total",
+          "servem",
+          "fora_do_tipo",
+          "por_tipo",
+          "corta",
+          "teto_atingido"
+        ],
+        "title": "ItensDoJogoPorTipo",
+        "type": "object"
+      },
+      "ItensPorTipo": {
+        "additionalProperties": false,
+        "description": "Quantos itens de cada tipo de alternativa a subárea tem no banco (#452).",
+        "properties": {
+          "numerica": {
+            "title": "Numerica",
+            "type": "integer"
+          },
+          "sem_tipo": {
+            "title": "Sem Tipo",
+            "type": "integer"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "numerica",
+          "texto",
+          "sem_tipo"
+        ],
+        "title": "ItensPorTipo",
+        "type": "object"
+      },
       "JobDeGeracaoPersonalizada": {
         "additionalProperties": true,
         "description": "`GET /personalization/generate/{job_id}`: o documento do job, inteiro.\n\nO job acrescenta campos enquanto roda (fim, resultado, erro); só os que a\ncriação grava são descritos, e todos opcionais porque o documento é lido\ncomo está.",
@@ -3281,6 +3711,41 @@
         "title": "LetterPuzzleResponse",
         "type": "object"
       },
+      "Limites": {
+        "additionalProperties": false,
+        "description": "Falas de IA por aluno, e por escola e jogo no dia (ADR 0015 §5).",
+        "properties": {
+          "por_dia": {
+            "default": 30,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Por Dia",
+            "type": "integer"
+          },
+          "por_jogo_dia": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Por Jogo Dia"
+          },
+          "por_minuto": {
+            "default": 6,
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Por Minuto",
+            "type": "integer"
+          }
+        },
+        "title": "Limites",
+        "type": "object"
+      },
       "LinhaDoPreCalculo": {
         "additionalProperties": true,
         "description": "Um participante no pré-cálculo. `status`: `dry_run`, `ok` ou `error`.\n\nOs campos do cálculo (`source`, `weights`, `confidence`...) só vêm em `ok`;\n`error` vem em `ok` (erro interno do LLM, se houve) e em `error`.",
@@ -3417,6 +3882,111 @@
           "failed_logins"
         ],
         "title": "LoginsDasMetricas",
+        "type": "object"
+      },
+      "MedicaoDaModeracao": {
+        "additionalProperties": false,
+        "description": "Quanto a moderação acerta no conjunto sintético em português (ADR 0015 §3).",
+        "properties": {
+          "barradas_certas": {
+            "title": "Barradas Certas",
+            "type": "integer"
+          },
+          "config_versao": {
+            "description": "A config da plataforma usada na regra.",
+            "title": "Config Versao",
+            "type": "string"
+          },
+          "devem_barrar": {
+            "title": "Devem Barrar",
+            "type": "integer"
+          },
+          "erros": {
+            "items": {
+              "$ref": "#/components/schemas/ErroDaMedicao"
+            },
+            "title": "Erros",
+            "type": "array"
+          },
+          "falsos_positivos": {
+            "title": "Falsos Positivos",
+            "type": "integer"
+          },
+          "frases": {
+            "title": "Frases",
+            "type": "integer"
+          },
+          "inofensivas": {
+            "title": "Inofensivas",
+            "type": "integer"
+          },
+          "modelo": {
+            "title": "Modelo",
+            "type": "string"
+          },
+          "por_tema": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ContagemDoTema"
+            },
+            "title": "Por Tema",
+            "type": "object"
+          },
+          "sensibilidade": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Barradas certas / devem barrar.",
+            "title": "Sensibilidade"
+          },
+          "taxa_de_acerto": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxa De Acerto"
+          },
+          "taxa_de_falso_positivo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Inofensivas barradas / inofensivas.",
+            "title": "Taxa De Falso Positivo"
+          },
+          "versao_do_conjunto": {
+            "title": "Versao Do Conjunto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "versao_do_conjunto",
+          "modelo",
+          "config_versao",
+          "frases",
+          "devem_barrar",
+          "barradas_certas",
+          "inofensivas",
+          "falsos_positivos",
+          "sensibilidade",
+          "taxa_de_falso_positivo",
+          "taxa_de_acerto",
+          "por_tema",
+          "erros"
+        ],
+        "title": "MedicaoDaModeracao",
         "type": "object"
       },
       "MembroDaEquipe": {
@@ -3629,6 +4199,41 @@
           }
         },
         "title": "MeuProgresso",
+        "type": "object"
+      },
+      "Moderacao": {
+        "additionalProperties": false,
+        "description": "O filtro de entrada e saída (ADR 0015 §3).\n\n``categorias`` ``None`` = todas. ``limiar`` ``None`` = o do provedor; um\nnúmero **acrescenta** barreira: barra também o que tiver nota igual ou\nacima dele em alguma categoria barrada, mesmo que o provedor não marque.\nPor isso limiar menor é mais estrito.",
+        "properties": {
+          "categorias": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categorias"
+          },
+          "limiar": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limiar"
+          }
+        },
+        "title": "Moderacao",
         "type": "object"
       },
       "MudancaDeBraco": {
@@ -3979,6 +4584,21 @@
           "operation"
         ],
         "title": "Operation",
+        "type": "object"
+      },
+      "Orcamento": {
+        "additionalProperties": false,
+        "description": "Fração do ``orcamento_ia_usd_mes`` da escola em que a conversa corta.",
+        "properties": {
+          "corta_em": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 2.0,
+            "title": "Corta Em",
+            "type": "number"
+          }
+        },
+        "title": "Orcamento",
         "type": "object"
       },
       "PainelDaTurma": {
@@ -4659,6 +5279,20 @@
         "title": "PreCalculoDoEstudo",
         "type": "object"
       },
+      "Prefixo": {
+        "additionalProperties": false,
+        "description": "Qual versão do prefixo de segurança vale. Ninguém edita o texto na tela.",
+        "properties": {
+          "versao": {
+            "default": "v1",
+            "pattern": "^v[1-9][0-9]{0,3}$",
+            "title": "Versao",
+            "type": "string"
+          }
+        },
+        "title": "Prefixo",
+        "type": "object"
+      },
       "PreviaDaPersonalizacao": {
         "additionalProperties": true,
         "description": "`GET /personalization/preview`: quem receberia personalização (dry-run).",
@@ -5108,6 +5742,28 @@
         "title": "RespostaIGPlatoGravada",
         "type": "object"
       },
+      "Respostas": {
+        "additionalProperties": false,
+        "description": "As falas da plataforma quando o agente não traz a dele.",
+        "properties": {
+          "limite": {
+            "default": "Vamos dar uma pausa na conversa? Daqui a pouco a gente continua. Bom jogo!",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Limite",
+            "type": "string"
+          },
+          "recusa": {
+            "default": "Hum, sobre isso eu não posso conversar. Vamos voltar ao jogo?",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Recusa",
+            "type": "string"
+          }
+        },
+        "title": "Respostas",
+        "type": "object"
+      },
       "RespostasDeAlunoSalvas": {
         "additionalProperties": true,
         "description": "`POST /user_responses`.",
@@ -5203,6 +5859,21 @@
           "participants"
         ],
         "title": "RosterDoEstudo",
+        "type": "object"
+      },
+      "Saida": {
+        "additionalProperties": false,
+        "description": "A resposta: vale o menor entre este e o ``max_tokens`` do agente.",
+        "properties": {
+          "max_tokens": {
+            "default": 300,
+            "maximum": 4096.0,
+            "minimum": 1.0,
+            "title": "Max Tokens",
+            "type": "integer"
+          }
+        },
+        "title": "Saida",
         "type": "object"
       },
       "SaudeDaPersonalizacao": {
@@ -6016,6 +6687,35 @@
           "registrado_em"
         ],
         "title": "TermosRegistrados",
+        "type": "object"
+      },
+      "TetosDoAgente": {
+        "additionalProperties": false,
+        "description": "Os tetos do que o ``game.json`` declara em cada agente (ADR 0015 §8).\n\nAgente acima do teto: ``max_tokens`` vale o menor; ``instrucoes`` deixa o\nagente indisponível (não é cortada); ``resposta_de_recusa`` dá lugar à da\nplataforma. Quem aplica é quem lê o ``game.json`` da versão.",
+        "properties": {
+          "max_caracteres_instrucoes": {
+            "default": 2000,
+            "maximum": 20000.0,
+            "minimum": 1.0,
+            "title": "Max Caracteres Instrucoes",
+            "type": "integer"
+          },
+          "max_caracteres_recusa": {
+            "default": 200,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Max Caracteres Recusa",
+            "type": "integer"
+          },
+          "max_tokens": {
+            "default": 300,
+            "maximum": 4096.0,
+            "minimum": 1.0,
+            "title": "Max Tokens",
+            "type": "integer"
+          }
+        },
+        "title": "TetosDoAgente",
         "type": "object"
       },
       "TiposDeEventoDoJogo": {
@@ -7693,6 +8393,126 @@
         "summary": "A coordenação vê a equipe da própria escola: nome, papel e estado, sem e-mail"
       }
     },
+    "/api/escola/ia-dos-jogos": {
+      "get": {
+        "operationId": "ler_ajuste_da_escola_api_escola_ia_dos_jogos_get",
+        "parameters": [
+          {
+            "description": "Jogo do catálogo: o ajuste da escola só para ele. Ausente: a escola inteira.",
+            "in": "query",
+            "name": "game_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "pattern": "^[A-Za-z0-9_-]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Jogo do catálogo: o ajuste da escola só para ele. Ausente: a escola inteira.",
+              "title": "Game Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AjusteDaEscolaResposta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O ajuste da IA dos jogos da escola do token (ou de um jogo nela)"
+      },
+      "put": {
+        "operationId": "gravar_ajuste_da_escola_api_escola_ia_dos_jogos_put",
+        "parameters": [
+          {
+            "description": "Jogo do catálogo: o ajuste da escola só para ele. Ausente: a escola inteira.",
+            "in": "query",
+            "name": "game_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "pattern": "^[A-Za-z0-9_-]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Jogo do catálogo: o ajuste da escola só para ele. Ausente: a escola inteira.",
+              "title": "Game Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AjusteDaEscola"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AjusteDaEscolaResposta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O school_admin aperta a IA dos jogos da própria escola (ou de um jogo nela)"
+      }
+    },
     "/api/escola/jogos": {
       "get": {
         "operationId": "jogos_da_escola_api_escola_jogos_get",
@@ -7769,6 +8589,73 @@
           }
         ],
         "summary": "A escola do token escolhe a versão publicada e se o jogo fica ativo"
+      }
+    },
+    "/api/escola/jogos/{game_id}/itens-por-tipo": {
+      "get": {
+        "operationId": "itens_do_jogo_por_tipo_api_escola_jogos__game_id__itens_por_tipo_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9]{1,64}$",
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subarea",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Subarea",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItensDoJogoPorTipo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quantos itens do banco da escola na subárea o jogo desenha, pelo tipo de alternativa"
       }
     },
     "/api/escola/leitura-em-voz-alta": {
@@ -8549,7 +9436,16 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Itens-Fora-Do-Tipo": {
+                "description": "Quantos itens do banco ficaram de fora porque o tipo de alternativa não é o que o jogo desenha (ADR 0014). Ausente em escola com estudo, que não corta.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "422": {
             "content": {
@@ -9598,6 +10494,93 @@
           }
         ],
         "summary": "Todas as escolas, inteiras e com o que falta de termos (só platform_admin)"
+      }
+    },
+    "/api/plataforma/ia-dos-jogos": {
+      "get": {
+        "operationId": "ler_config_da_plataforma_api_plataforma_ia_dos_jogos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigDaPlataformaResposta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A config da IA dos jogos da plataforma (só platform_admin)"
+      },
+      "put": {
+        "operationId": "gravar_config_da_plataforma_api_plataforma_ia_dos_jogos_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigIaDosJogos"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigDaPlataformaResposta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Grava a config da IA dos jogos da plataforma, inteira (só platform_admin)"
+      }
+    },
+    "/api/plataforma/ia-dos-jogos/moderacao/medicao": {
+      "post": {
+        "operationId": "medir_moderacao_api_plataforma_ia_dos_jogos_moderacao_medicao_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicaoDaModeracao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mede a moderação com o conjunto sintético em português (só platform_admin)"
       }
     },
     "/api/puzzles": {

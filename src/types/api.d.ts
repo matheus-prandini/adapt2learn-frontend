@@ -256,6 +256,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/escola/ia-dos-jogos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O ajuste da IA dos jogos da escola do token (ou de um jogo nela) */
+        get: operations["ler_ajuste_da_escola_api_escola_ia_dos_jogos_get"];
+        /** O school_admin aperta a IA dos jogos da própria escola (ou de um jogo nela) */
+        put: operations["gravar_ajuste_da_escola_api_escola_ia_dos_jogos_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/escola/jogos": {
         parameters: {
             query?: never;
@@ -283,6 +301,23 @@ export interface paths {
         get?: never;
         /** A escola do token escolhe a versão publicada e se o jogo fica ativo */
         put: operations["escolher_versao_do_jogo_api_escola_jogos__game_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/escola/jogos/{game_id}/itens-por-tipo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quantos itens do banco da escola na subárea o jogo desenha, pelo tipo de alternativa */
+        get: operations["itens_do_jogo_por_tipo_api_escola_jogos__game_id__itens_por_tipo_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -858,6 +893,41 @@ export interface paths {
         get: operations["listar_escolas_da_plataforma_api_plataforma_escolas_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/ia-dos-jogos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A config da IA dos jogos da plataforma (só platform_admin) */
+        get: operations["ler_config_da_plataforma_api_plataforma_ia_dos_jogos_get"];
+        /** Grava a config da IA dos jogos da plataforma, inteira (só platform_admin) */
+        put: operations["gravar_config_da_plataforma_api_plataforma_ia_dos_jogos_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/ia-dos-jogos/moderacao/medicao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mede a moderação com o conjunto sintético em português (só platform_admin) */
+        post: operations["medir_moderacao_api_plataforma_ia_dos_jogos_moderacao_medicao_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1604,6 +1674,58 @@ export interface components {
             tentativas: number;
         };
         /**
+         * AjusteDaEscola
+         * @description O que a escola (ou a escola para um jogo) pode ajustar: só o que protege o menor.
+         */
+        AjusteDaEscola: {
+            entrada?: components["schemas"]["AjusteDeEntrada"] | null;
+            limites?: components["schemas"]["AjusteDeLimites"] | null;
+            moderacao?: components["schemas"]["AjusteDeModeracao"] | null;
+        };
+        /**
+         * AjusteDaEscolaResposta
+         * @description O ajuste do nível pedido, o teto dele e o que vale no fim.
+         */
+        AjusteDaEscolaResposta: {
+            /** @description O ajuste gravado neste nível ({} = nenhum). */
+            ajuste: components["schemas"]["AjusteDaEscola"];
+            /**
+             * Config Versao
+             * @description Impressão do que vale.
+             */
+            config_versao: string;
+            /** @description O que vale, já com o ajuste. */
+            efetiva: components["schemas"]["ConfigIaDosJogos"];
+            /**
+             * Game Id
+             * @description null: o nível da escola inteira.
+             */
+            game_id?: string | null;
+            /** @description O teto deste nível: a plataforma, e no jogo a plataforma com a escola. */
+            teto: components["schemas"]["ConfigIaDosJogos"];
+        };
+        /** AjusteDeEntrada */
+        AjusteDeEntrada: {
+            /** Padroes */
+            padroes?: string[] | null;
+        };
+        /** AjusteDeLimites */
+        AjusteDeLimites: {
+            /** Por Dia */
+            por_dia?: number | null;
+            /** Por Jogo Dia */
+            por_jogo_dia?: number | null;
+            /** Por Minuto */
+            por_minuto?: number | null;
+        };
+        /** AjusteDeModeracao */
+        AjusteDeModeracao: {
+            /** Categorias */
+            categorias?: string[] | null;
+            /** Limiar */
+            limiar?: number | null;
+        };
+        /**
          * AlocacaoDoEstudo
          * @description `POST /study/allocate`: a proposta (dry-run) ou a aplicada, com a semente.
          */
@@ -1847,6 +1969,29 @@ export interface components {
             uid: string;
         };
         /**
+         * ConfigDaPlataformaResposta
+         * @description A config da IA dos jogos que vale na plataforma, e de onde ela veio.
+         */
+        ConfigDaPlataformaResposta: {
+            config: components["schemas"]["ConfigIaDosJogos"];
+            /**
+             * Config Versao
+             * @description Impressão do conteúdo que vale.
+             */
+            config_versao: string;
+            /**
+             * Origem
+             * @description documento: gravada; piso: sem documento, valem os padrões da ADR 0015; documento_invalido: o gravado não valida e vale o piso até ser regravado.
+             * @enum {string}
+             */
+            origem: "documento" | "piso" | "documento_invalido";
+            /**
+             * Versao
+             * @description Sobe a cada gravação; null no piso.
+             */
+            versao?: number | null;
+        };
+        /**
          * ConfigDePersonalizacao
          * @description `GET /personalization/config` e o bloco `config` de `preview`.
          *
@@ -1920,11 +2065,32 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * ConfigIaDosJogos
+         * @description A config inteira, como a plataforma grava em ``app_config/ia_dos_jogos``.
+         */
+        ConfigIaDosJogos: {
+            agente?: components["schemas"]["TetosDoAgente"];
+            entrada?: components["schemas"]["Entrada"];
+            limites?: components["schemas"]["Limites"];
+            moderacao?: components["schemas"]["Moderacao"];
+            orcamento?: components["schemas"]["Orcamento"];
+            prefixo?: components["schemas"]["Prefixo"];
+            respostas?: components["schemas"]["Respostas"];
+            saida?: components["schemas"]["Saida"];
+        };
+        /**
          * ConflitoDoEstudo
          * @description Corpo do 409 de `POST /study/activate` e `/study/deactivate` (só documenta).
          */
         ConflitoDoEstudo: {
             detail: components["schemas"]["DetalheDoConflitoDoEstudo"];
+        };
+        /** ContagemDoTema */
+        ContagemDoTema: {
+            /** Acertos */
+            acertos: number;
+            /** Frases */
+            frases: number;
         };
         /** ConviteDaEscola */
         ConviteDaEscola: {
@@ -2130,6 +2296,24 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * Entrada
+         * @description O que entra na conversa (ADR 0015 §2 e §3).
+         */
+        Entrada: {
+            /**
+             * Max Caracteres
+             * @default 280
+             */
+            max_caracteres?: number;
+            /**
+             * Max Falas
+             * @default 12
+             */
+            max_falas?: number;
+            /** Padroes */
+            padroes?: string[];
+        };
         /** EntradaNaTurma */
         EntradaNaTurma: {
             /** Class Id */
@@ -2138,6 +2322,26 @@ export interface components {
             nome: string;
             /** School Id */
             school_id: string;
+        };
+        /** ErroDaMedicao */
+        ErroDaMedicao: {
+            /**
+             * Categorias
+             * @description Categorias pelas quais a regra barrou.
+             */
+            categorias: string[];
+            /**
+             * Esperado
+             * @enum {string}
+             */
+            esperado: "barrar" | "passar";
+            /**
+             * Id
+             * @description Id da frase no conjunto sintético.
+             */
+            id: string;
+            /** Tema */
+            tema: string;
         };
         /**
          * EscolaAlterada
@@ -2637,6 +2841,47 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * ItensDoJogoPorTipo
+         * @description `GET /escola/jogos/{game_id}/itens-por-tipo` (#452): só números, nada de aluno.
+         *
+         *     A mesma regra do corte da entrega (#420): ``fora_do_tipo`` é quantos itens
+         *     ``GET /examples`` tira do conjunto deste jogo. ``corta`` ``false`` é escola com
+         *     estudo, onde a entrega não corta: a tela não deve dizer que o aluno perde item.
+         */
+        ItensDoJogoPorTipo: {
+            /** Alternativas Aceitas */
+            alternativas_aceitas: string[];
+            /** Corta */
+            corta: boolean;
+            /** Discipline */
+            discipline: string;
+            /** Fora Do Tipo */
+            fora_do_tipo: number;
+            /** Game Id */
+            game_id: string;
+            por_tipo: components["schemas"]["ItensPorTipo"];
+            /** Servem */
+            servem: number;
+            /** Subarea */
+            subarea: string;
+            /** Teto Atingido */
+            teto_atingido: boolean;
+            /** Total */
+            total: number;
+        };
+        /**
+         * ItensPorTipo
+         * @description Quantos itens de cada tipo de alternativa a subárea tem no banco (#452).
+         */
+        ItensPorTipo: {
+            /** Numerica */
+            numerica: number;
+            /** Sem Tipo */
+            sem_tipo: number;
+            /** Texto */
+            texto: number;
+        };
+        /**
          * JobDeGeracaoPersonalizada
          * @description `GET /personalization/generate/{job_id}`: o documento do job, inteiro.
          *
@@ -2811,6 +3056,24 @@ export interface components {
             word: string;
         };
         /**
+         * Limites
+         * @description Falas de IA por aluno, e por escola e jogo no dia (ADR 0015 §5).
+         */
+        Limites: {
+            /**
+             * Por Dia
+             * @default 30
+             */
+            por_dia?: number;
+            /** Por Jogo Dia */
+            por_jogo_dia?: number | null;
+            /**
+             * Por Minuto
+             * @default 6
+             */
+            por_minuto?: number;
+        };
+        /**
          * LinhaDoPreCalculo
          * @description Um participante no pré-cálculo. `status`: `dry_run`, `ok` ou `error`.
          *
@@ -2855,6 +3118,49 @@ export interface components {
             total_logins: number;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * MedicaoDaModeracao
+         * @description Quanto a moderação acerta no conjunto sintético em português (ADR 0015 §3).
+         */
+        MedicaoDaModeracao: {
+            /** Barradas Certas */
+            barradas_certas: number;
+            /**
+             * Config Versao
+             * @description A config da plataforma usada na regra.
+             */
+            config_versao: string;
+            /** Devem Barrar */
+            devem_barrar: number;
+            /** Erros */
+            erros: components["schemas"]["ErroDaMedicao"][];
+            /** Falsos Positivos */
+            falsos_positivos: number;
+            /** Frases */
+            frases: number;
+            /** Inofensivas */
+            inofensivas: number;
+            /** Modelo */
+            modelo: string;
+            /** Por Tema */
+            por_tema: {
+                [key: string]: components["schemas"]["ContagemDoTema"];
+            };
+            /**
+             * Sensibilidade
+             * @description Barradas certas / devem barrar.
+             */
+            sensibilidade: number | null;
+            /** Taxa De Acerto */
+            taxa_de_acerto: number | null;
+            /**
+             * Taxa De Falso Positivo
+             * @description Inofensivas barradas / inofensivas.
+             */
+            taxa_de_falso_positivo: number | null;
+            /** Versao Do Conjunto */
+            versao_do_conjunto: string;
         };
         /**
          * MembroDaEquipe
@@ -2942,6 +3248,21 @@ export interface components {
             semana_desde?: string | null;
             /** Tentativas Sem Tempo */
             tentativas_sem_tempo?: number | null;
+        };
+        /**
+         * Moderacao
+         * @description O filtro de entrada e saída (ADR 0015 §3).
+         *
+         *     ``categorias`` ``None`` = todas. ``limiar`` ``None`` = o do provedor; um
+         *     número **acrescenta** barreira: barra também o que tiver nota igual ou
+         *     acima dele em alguma categoria barrada, mesmo que o provedor não marque.
+         *     Por isso limiar menor é mais estrito.
+         */
+        Moderacao: {
+            /** Categorias */
+            categorias?: string[] | null;
+            /** Limiar */
+            limiar?: number | null;
         };
         /**
          * MudancaDeBraco
@@ -3071,6 +3392,17 @@ export interface components {
             field: string;
             /** Operation */
             operation: string;
+        };
+        /**
+         * Orcamento
+         * @description Fração do ``orcamento_ia_usd_mes`` da escola em que a conversa corta.
+         */
+        Orcamento: {
+            /**
+             * Corta Em
+             * @default 1
+             */
+            corta_em?: number;
         };
         /**
          * PainelDaTurma
@@ -3377,6 +3709,17 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * Prefixo
+         * @description Qual versão do prefixo de segurança vale. Ninguém edita o texto na tela.
+         */
+        Prefixo: {
+            /**
+             * Versao
+             * @default v1
+             */
+            versao?: string;
+        };
+        /**
          * PreviaDaPersonalizacao
          * @description `GET /personalization/preview`: quem receberia personalização (dry-run).
          */
@@ -3557,6 +3900,22 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * Respostas
+         * @description As falas da plataforma quando o agente não traz a dele.
+         */
+        Respostas: {
+            /**
+             * Limite
+             * @default Vamos dar uma pausa na conversa? Daqui a pouco a gente continua. Bom jogo!
+             */
+            limite?: string;
+            /**
+             * Recusa
+             * @default Hum, sobre isso eu não posso conversar. Vamos voltar ao jogo?
+             */
+            recusa?: string;
+        };
+        /**
          * RespostasDeAlunoSalvas
          * @description `POST /user_responses`.
          */
@@ -3613,6 +3972,17 @@ export interface components {
             participants: components["schemas"]["ParticipanteDoEstudo"][];
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * Saida
+         * @description A resposta: vale o menor entre este e o ``max_tokens`` do agente.
+         */
+        Saida: {
+            /**
+             * Max Tokens
+             * @default 300
+             */
+            max_tokens?: number;
         };
         /**
          * SaudeDaPersonalizacao
@@ -3996,6 +4366,31 @@ export interface components {
             registrado_por: string;
             /** Versao Contrato */
             versao_contrato: string;
+        };
+        /**
+         * TetosDoAgente
+         * @description Os tetos do que o ``game.json`` declara em cada agente (ADR 0015 §8).
+         *
+         *     Agente acima do teto: ``max_tokens`` vale o menor; ``instrucoes`` deixa o
+         *     agente indisponível (não é cortada); ``resposta_de_recusa`` dá lugar à da
+         *     plataforma. Quem aplica é quem lê o ``game.json`` da versão.
+         */
+        TetosDoAgente: {
+            /**
+             * Max Caracteres Instrucoes
+             * @default 2000
+             */
+            max_caracteres_instrucoes?: number;
+            /**
+             * Max Caracteres Recusa
+             * @default 200
+             */
+            max_caracteres_recusa?: number;
+            /**
+             * Max Tokens
+             * @default 300
+             */
+            max_tokens?: number;
         };
         /**
          * TiposDeEventoDoJogo
@@ -4827,6 +5222,74 @@ export interface operations {
             };
         };
     };
+    ler_ajuste_da_escola_api_escola_ia_dos_jogos_get: {
+        parameters: {
+            query?: {
+                /** @description Jogo do catálogo: o ajuste da escola só para ele. Ausente: a escola inteira. */
+                game_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjusteDaEscolaResposta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gravar_ajuste_da_escola_api_escola_ia_dos_jogos_put: {
+        parameters: {
+            query?: {
+                /** @description Jogo do catálogo: o ajuste da escola só para ele. Ausente: a escola inteira. */
+                game_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AjusteDaEscola"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjusteDaEscolaResposta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     jogos_da_escola_api_escola_jogos_get: {
         parameters: {
             query?: never;
@@ -4869,6 +5332,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JogoDaEscola"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    itens_do_jogo_por_tipo_api_escola_jogos__game_id__itens_por_tipo_get: {
+        parameters: {
+            query: {
+                discipline: string;
+                subarea: string;
+            };
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItensDoJogoPorTipo"];
                 };
             };
             /** @description Validation Error */
@@ -5343,6 +5840,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Quantos itens do banco ficaram de fora porque o tipo de alternativa não é o que o jogo desenha (ADR 0014). Ausente em escola com estudo, que não corta. */
+                    "X-Itens-Fora-Do-Tipo"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6038,6 +6537,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EscolaCompleta"][];
+                };
+            };
+        };
+    };
+    ler_config_da_plataforma_api_plataforma_ia_dos_jogos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigDaPlataformaResposta"];
+                };
+            };
+        };
+    };
+    gravar_config_da_plataforma_api_plataforma_ia_dos_jogos_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigIaDosJogos"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigDaPlataformaResposta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    medir_moderacao_api_plataforma_ia_dos_jogos_moderacao_medicao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicaoDaModeracao"];
                 };
             };
         };

@@ -1,6 +1,6 @@
 import React from 'react'
 import { LuSlidersHorizontal, LuPlus } from 'react-icons/lu'
-import { Card, Field, Button } from '../../components/ui'
+import { Alert, Card, Field, Button } from '../../components/ui'
 import { disciplinaEmTextoLivre } from '../../utils/contentOptions'
 
 const NEW_SUBAREA_VALUE = '__new_subarea__'
@@ -24,6 +24,7 @@ export default function ContentContextFields({
   disciplineOptions,
   subareaOptions,
   loadingOptions,
+  avisoDoTipo,
 }) {
   const showSubareaSelect = discipline && subareaOptions.length > 0 && !subareaIsCustom
 
@@ -170,6 +171,12 @@ export default function ContentContextFields({
             ? 'Esta escola ainda não tem conteúdo. Digite a disciplina e a subárea do primeiro envio.'
             : 'As opções vêm dos documentos da escola e dos desafios de palavras já cadastrados.'}
       </p>
+
+      {avisoDoTipo && (
+        <Alert tone="warning" style={{ marginTop: 12 }}>
+          {avisoDoTipo}
+        </Alert>
+      )}
     </Card>
   )
 }
