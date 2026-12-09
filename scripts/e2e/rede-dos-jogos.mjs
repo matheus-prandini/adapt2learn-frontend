@@ -60,10 +60,30 @@ export function listaDoInput(texto) {
 }
 
 /**
- * `true` quando a requisição não pode sair: `/api/` em outra origem que não a
- * da homologação, ou qualquer coisa para um host da produção.
+ * As origens da homologação: a do site e, quando a SPA chama o backend direto
+ * (`VITE_API_BASE_URL`, o Cloud Run da homologação), a da API. Endereço vazio
+ * ou inválido fica de fora.
+ * @param {string | string[]} enderecos
+ * @returns {string[]}
+ */
+export function origensDaHomologacao(enderecos) {
+  return (Array.isArray(enderecos) ? enderecos : [enderecos])
+    .map(e => {
+      try {
+        return new URL(String(e)).origin
+      } catch {
+        return null
+      }
+    })
+    .filter(o => o && o !== 'null')
+}
+
+/**
+ * `true` quando a requisição não pode sair: `/api/` numa origem que não é da
+ * homologação (o site ou a API dela), ou qualquer coisa para um host da
+ * produção.
  * @param {string} url
- * @param {string} origemDaHomologacao ex.: `https://x.web.app`
+ * @param {string | string[]} origemDaHomologacao ex.: `https://x.web.app`, ou a lista com a API
  */
 export function deveBloquear(url, origemDaHomologacao) {
   let u
@@ -73,7 +93,9 @@ export function deveBloquear(url, origemDaHomologacao) {
     return false
   }
   if (HOST_DA_PRODUCAO.test(u.hostname)) return true
-  return u.pathname.startsWith('/api/') && u.origin !== new URL(origemDaHomologacao).origin
+  return (
+    u.pathname.startsWith('/api/') && !origensDaHomologacao(origemDaHomologacao).includes(u.origin)
+  )
 }
 
 /**
@@ -101,7 +123,7 @@ function semValoresDaSessao(caminho, sensiveis) {
  * Uma requisição vista, ou `null` quando não é da API.
  * @param {string} url
  * @param {string} metodo
- * @param {string} origemDaHomologacao
+ * @param {string | string[]} origemDaHomologacao
  * @param {string[]} [sensiveis] valores que nunca saem (uid, escola da conta)
  * @returns {{ metodo: string, caminho: string, via: 'homologacao' | 'bloqueada' } | null}
  */

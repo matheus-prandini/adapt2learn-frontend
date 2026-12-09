@@ -10,8 +10,8 @@
 // status (regras em scripts/e2e/rede-dos-jogos.mjs). Nada de corpo, de query
 // nem de uid sai no log ou no resumo.
 //
-// Requisição a /api/ fora da origem da homologação, ou a host da produção, é
-// abortada antes de sair e anotada como "bloqueada".
+// Requisição a /api/ fora da homologação (o site e a API dela, E2E_API_URL), ou
+// a host da produção, é abortada antes de sair e anotada como "bloqueada".
 import { appendFileSync, readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { entrar } from '../apoio.js'
@@ -31,7 +31,13 @@ const SEGUNDOS = Math.min(Math.max(Number(process.env.OBSERVAR_SEGUNDOS) || 90, 
 test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) => {
   expect(PEDIDOS.length, 'OBSERVAR_JOGOS vazio: diga quais jogos observar').toBeGreaterThan(0)
   test.setTimeout((SEGUNDOS + 60) * 1000 * PEDIDOS.length + 120_000)
-  const origem = new URL(baseURL).origin
+  // A SPA da homologação chama o Cloud Run dela direto (VITE_API_BASE_URL):
+  // essa origem também é da homologação. Host da produção é recusado antes.
+  const apiDaHomologacao = process.env.E2E_API_URL || ''
+  expect(/adapt2learn-api/i.test(apiDaHomologacao), 'E2E_API_URL aponta para a produção').toBe(
+    false
+  )
+  const origem = [baseURL, apiDaHomologacao].filter(Boolean)
   const rotas = rotasDoContrato(JSON.parse(readFileSync('contrato/openapi.json', 'utf8')))
 
   /** @type {{ metodo: string, caminho: string, via: string, status?: number | string }[] | null} */

@@ -5,6 +5,7 @@ import {
   ehProcurado,
   jogosPedidos,
   listaDoInput,
+  origensDaHomologacao,
   registroDaRequisicao,
   relatorio,
 } from './rede-dos-jogos.mjs'
@@ -55,6 +56,20 @@ describe('deveBloquear', () => {
   it('bloqueia /api/ em outra origem e qualquer host da produção', () => {
     expect(deveBloquear('https://servico-abc.a.run.app/api/rankings', ORIGEM)).toBe(true)
     expect(deveBloquear('https://adapt2learn-api.web.app/qualquer', ORIGEM)).toBe(true)
+  })
+
+  it('deixa a API da homologação em outro host (a SPA chama o Cloud Run direto)', () => {
+    const origens = [ORIGEM, 'https://api-homolog-xyz.a.run.app/api']
+    expect(deveBloquear('https://api-homolog-xyz.a.run.app/api/me', origens)).toBe(false)
+    expect(deveBloquear('https://outro-servico.a.run.app/api/logs', origens)).toBe(true)
+    expect(
+      registroDaRequisicao('https://api-homolog-xyz.a.run.app/api/me', 'GET', origens).via
+    ).toBe('homologacao')
+  })
+
+  it('origensDaHomologacao descarta vazio e inválido', () => {
+    expect(origensDaHomologacao([ORIGEM, '', 'lixo', undefined])).toEqual([ORIGEM])
+    expect(origensDaHomologacao(ORIGEM)).toEqual([ORIGEM])
   })
 
   it('URL inválida não bloqueia nem quebra', () => {
