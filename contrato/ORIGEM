@@ -1,10 +1,6 @@
-matheus-prandini/adapt2learn@ef53f59e09d181739e12fc513f1e8f5e4834ef15
-contrato/openapi.json da main do backend em ef53f59. A mudança que este PR
-usa é a #336 (adapt2learn#333): GET /plataforma/escolas (EscolaCompleta com
-termos e termos_pendentes), GET /escola/termos (TermosDaMinhaEscola) e termos
-no PATCH /schools/{school_id}. Aditivo para este lado.
-
-Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
-escreva aqui o commit de origem e rode `npm run contrato:tipos` e
-`npm run typecheck`. O CI recusa o PR se os tipos gerados não baterem com o
-arquivo (`npm run contrato:checar`) ou se src/api/ deixar de compilar.
+matheus-prandini/adapt2learn@e2184b1d90af8b0b601e9ffeabb355a56050c9d3
+contrato/openapi.json da main do backend em e2184b1. A mudança que este PR
+usa é a #364 (adapt2learn#355): `descricao` opcional em AcertoNaHabilidade e
+Travado do painel da turma. Vêm junto, todas aditivas: #346 (orçamento de IA),
+#357 (sugestão de atividade), #358 (leitura_em_voz_alta na oferta e rota da
+coordenação) e #361 (turma no /me).
