@@ -10,6 +10,8 @@ import {
   codigoDoRotulo,
   codigoErradoPara,
   nomeDaTurmaDoE2E,
+  jogosPermitidosPelaOferta,
+  problemasDaListaPelaOferta,
 } from './regras.mjs'
 
 const BASE = 'https://homologacao.exemplo.org'
@@ -179,5 +181,28 @@ describe('turma do E2E (front #129)', () => {
     expect(codigoErradoPara('123459')).toBe('123450')
     expect(codigoErradoPara('048213')).not.toBe('048213')
     expect(() => codigoErradoPara('12')).toThrow()
+  })
+})
+
+describe('oferta da escola (front #132)', () => {
+  test('só restrita com lista de jogos restringe', () => {
+    expect(jogosPermitidosPelaOferta({ restrita: true, jogos: ['AbC123'] })).toEqual(['AbC123'])
+    expect(jogosPermitidosPelaOferta({ restrita: true, jogos: null })).toBeNull()
+    expect(jogosPermitidosPelaOferta({ restrita: false, jogos: ['AbC123'] })).toBeNull()
+    expect(jogosPermitidosPelaOferta(null)).toBeNull()
+  })
+
+  test('lista dentro da oferta não tem problema', () => {
+    expect(problemasDaListaPelaOferta([{ id: 'AbC123' }], ['AbC123'])).toEqual([])
+    expect(problemasDaListaPelaOferta([{ _id: 'AbC123' }], ['AbC123'])).toEqual([])
+  })
+
+  test('jogo fora da oferta e lista vazia são problemas', () => {
+    expect(problemasDaListaPelaOferta([{ id: 'AbC123' }, { id: 'Fora9' }], ['AbC123'])).toEqual([
+      'jogo fora da oferta na lista: Fora9',
+    ])
+    expect(problemasDaListaPelaOferta([], ['AbC123'])).toEqual(['a lista de jogos veio vazia'])
+    expect(problemasDaListaPelaOferta([], null)).toEqual(['a lista de jogos veio vazia'])
+    expect(problemasDaListaPelaOferta('nada', null)).toEqual(['a lista de jogos veio vazia'])
   })
 })

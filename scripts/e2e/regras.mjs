@@ -148,3 +148,34 @@ export function codigoErradoPara(certo) {
   const ultimo = (Number(certo[5]) + 1) % 10
   return `${certo.slice(0, 5)}${ultimo}`
 }
+
+// --- Oferta da escola (front #132) ---
+
+/**
+ * Os ids de jogo que a oferta permite, da resposta crua de
+ * `GET /api/escola/oferta`. `null` quando a oferta não restringe jogos
+ * (`restrita` falso, ou `jogos` nulo): aí qualquer jogo vale.
+ * @param {unknown} bruta
+ * @returns {string[] | null}
+ */
+export function jogosPermitidosPelaOferta(bruta) {
+  const o = bruta && typeof bruta === 'object' ? /** @type {Record<string, unknown>} */ (bruta) : {}
+  if (o.restrita !== true || !Array.isArray(o.jogos)) return null
+  return o.jogos.map(j => String(j))
+}
+
+/**
+ * O que está errado na lista de jogos do aluno diante da oferta: lista vazia,
+ * ou jogo fora dela. Lista vazia é problema mesmo sem restrição, porque o
+ * aluno ficaria sem nada para jogar.
+ * @param {unknown} lista resposta de `GET /api/games`
+ * @param {string[] | null} permitidos
+ * @returns {string[]}
+ */
+export function problemasDaListaPelaOferta(lista, permitidos) {
+  const ids = (Array.isArray(lista) ? lista : []).map(g => String(g?.id ?? g?._id ?? ''))
+  if (ids.length === 0) return ['a lista de jogos veio vazia']
+  if (permitidos === null) return []
+  const ok = new Set(permitidos)
+  return ids.filter(id => !ok.has(id)).map(id => `jogo fora da oferta na lista: ${id}`)
+}
