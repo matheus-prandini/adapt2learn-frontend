@@ -121,7 +121,9 @@ function cabecalhos(arquivo, versionado, tipoDoBucket) {
   return saida;
 }
 
-// O Cloud Run recusa resposta sem stream acima de 32 MiB (vira 500). Com folga.
+// O Cloud Run recusa resposta sem stream acima de 32 MiB (vira 500), e entre o
+// Hosting e a function a resposta é cortada em 32 MiB mesmo em stream (#191:
+// ver comprimirNaHora). Com folga.
 const LIMITE_COM_TAMANHO = 30 * 1024 * 1024;
 
 /**
@@ -137,10 +139,51 @@ function informarTamanho(tamanho) {
   return Number.isSafeInteger(n) && n >= 0 && n <= LIMITE_COM_TAMANHO;
 }
 
+// Tipos que já vêm comprimidos: gzip de novo não diminui.
+const JA_COMPRIMIDOS = /^(image\/(png|jpeg|gif)|audio\/|video\/|font\/woff2?)/;
+
+/**
+ * O cliente aceita gzip? Sem Accept-Encoding, qualquer codificação serve
+ * (RFC 9110 §12.5.3). Com ele, gzip (ou `*`) tem de estar lá sem `q=0`.
+ * @param {string | undefined} aceita cabeçalho Accept-Encoding do pedido
+ */
+function aceitaGzip(aceita) {
+  if (aceita === undefined || aceita === null) return true;
+  let curinga = false;
+  for (const parte of String(aceita).toLowerCase().split(",")) {
+    const [nome, ...params] = parte.trim().split(";").map((x) => x.trim());
+    const q = params.find((x) => x.startsWith("q="));
+    const vale = !q || Number(q.slice(2)) > 0;
+    if (nome === "gzip" || nome === "x-gzip") return vale;
+    if (nome === "*") curinga = vale;
+  }
+  return curinga;
+}
+
+/**
+ * Comprime na hora o que passa do limite (front #191). Entre o Hosting e a
+ * function, a resposta inteira tem teto de 32 MiB mesmo em stream: o
+ * build.wasm de 70 MB chegava cortado em 32 MiB menos os cabeçalhos, com 200.
+ * Comprimido, o wasm cabe com folga. Só acima do limite (abaixo nada muda),
+ * só o que não vem comprimido do Unity (.br/.gz já têm Content-Encoding) e só
+ * tipo que encolhe.
+ * @param {{ tamanho: number | string | undefined, cabecalhos: Record<string, string>, aceita?: string }} a
+ * @returns {boolean}
+ */
+function comprimirNaHora({ tamanho, cabecalhos: h, aceita }) {
+  const n = Number(tamanho);
+  if (!Number.isSafeInteger(n) || n <= LIMITE_COM_TAMANHO) return false;
+  if (h["Content-Encoding"]) return false;
+  if (JA_COMPRIMIDOS.test(h["Content-Type"] || "")) return false;
+  return aceitaGzip(aceita);
+}
+
 module.exports = {
   resolverCaminho,
   cabecalhos,
   informarTamanho,
+  aceitaGzip,
+  comprimirNaHora,
   LIMITE_COM_TAMANHO,
   CACHE_IMUTAVEL,
   CACHE_APELIDO,

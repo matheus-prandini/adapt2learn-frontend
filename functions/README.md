@@ -9,11 +9,11 @@ Desde a ADR 0009 do backend (#184 passo 3), o código daqui é o **revisado para
 ir ao ar**, conferido por hash no `deploy_servegame.yml`:
 
 ```
-sha256(index.js)   = 4cea2f9240b4ab963e235d9d8e1c0354ad38ce7c2598e064d5afbaa4e0d31d35
-sha256(caminho.js) = 1e5a8eb4f496a29b2ddf441c2ff629401adb1d6ffc8f51b9a24c0be1e0d4ad51
+sha256(index.js)   = fc79427629fe53c25e59b51d1c78be127f14683ca61578634c927fc7dc6769a2
+sha256(caminho.js) = f4ad5eb30111248b6921b8f5030ac50a744aad0ad2fa3ad38cbf90d87bf135e5
 ```
 
-Antes do stream (#177) eram `99ccfd1fd1b307e1de7d31e6c3511f6ab42128a60953b12dc729f0188c2145b3` e `fb37a1467ec62e0203416f0669960eed7f092a2c1f1242a8ed479392e080a3de`.
+Com stream e sem gzip (#177, antes da #191) eram `4cea2f9240b4ab963e235d9d8e1c0354ad38ce7c2598e064d5afbaa4e0d31d35` e `1e5a8eb4f496a29b2ddf441c2ff629401adb1d6ffc8f51b9a24c0be1e0d4ad51`. Antes do stream (#177) eram `99ccfd1fd1b307e1de7d31e6c3511f6ab42128a60953b12dc729f0188c2145b3` e `fb37a1467ec62e0203416f0669960eed7f092a2c1f1242a8ed479392e080a3de`.
 
 O teste `src/workflows.test.js` falha se um dos dois arquivos mudar sem o hash
 acompanhar. A pasta fica fora do prettier e do eslint, como antes.
@@ -33,7 +33,13 @@ Serve só bundle de jogo extraído no bucket, e recusa todo o resto (regras em
 O arquivo sai em stream do bucket, sem passar inteiro pela memória (#177).
 Até 30 MiB vai com `Content-Length`; acima, sem ele (chunked), porque o
 Cloud Run recusa resposta sem stream maior que 32 MiB, e um `.wasm`/`.data`
-sem compressão passa disso. O HEAD sempre leva o tamanho.
+sem compressão passa disso. O stream sozinho não bastou: entre o Hosting e a
+function a resposta inteira é cortada em 32 MiB, com status 200 e o
+`Content-Length` do corte (#191: o `build.wasm` de 70 MB chegava com
+33.554.165 bytes). Por isso, acima de 30 MiB, o que não vem comprimido do
+Unity e encolhe (wasm, data, js…) sai em **gzip feito na hora**
+(`comprimirNaHora`), com `Vary: Accept-Encoding`, a não ser que o cliente
+recuse gzip. O HEAD diz o mesmo que o GET: o tamanho cru só quando não comprime.
 
 Os `.br` e `.gz` do Unity saem com `Content-Encoding` e o tipo da extensão de
 dentro (`x.wasm.br` é `application/wasm`).
