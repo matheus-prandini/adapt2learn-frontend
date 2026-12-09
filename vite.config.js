@@ -1,19 +1,38 @@
 import { defineConfig } from 'vitest/config'
 import { loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { reactRouterDeProducao } from './scripts/react-router-producao.mjs'
+import { fileURLToPath } from 'node:url'
+
+/** Build de produção do react-router 7 (ver `resolve` abaixo). */
+export const REACT_ROUTER_PRODUCAO = fileURLToPath(
+  new URL('./node_modules/react-router/dist/production/index.mjs', import.meta.url)
+)
 
 // Em produção o Firebase Hosting reescreve /api/** para o Cloud Run e
 // /games/** para a function serveGame (firebase.json). Em desenvolvimento
 // esses rewrites não existem: o proxy abaixo os replica, e como a requisição
 // sai do Node (server-to-server) não há preflight nem CORS.
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const apiTarget =
     env.DEV_PROXY_API_TARGET || 'https://adapt2learn-895112363610.us-central1.run.app'
   const gamesTarget = env.DEV_PROXY_GAMES_TARGET || 'https://adapt2learn-api.web.app'
 
   return {
-    plugins: [react()],
+    // Só no build: o react-router 7 de produção, sem o que o aluno não usa (front #118).
+    plugins: [react(), reactRouterDeProducao()],
+
+    // O package.json do react-router 7 só aponta para dist/development (não há
+    // condição "production" nos exports), e esse build vai inteiro para o
+    // bundle do aluno: avisos de desenvolvimento, mensagens longas de
+    // invariant. O pacote traz o build de produção ao lado; no build, o
+    // apelido troca um pelo outro (front #118). No dev server e no vitest
+    // segue o de desenvolvimento, com os avisos.
+    resolve:
+      command === 'build'
+        ? { alias: [{ find: /^react-router$/, replacement: REACT_ROUTER_PRODUCAO }] }
+        : {},
 
     // Mesmo diretório que o CRA usava — firebase.json aponta para "build".
     build: {

@@ -1,6 +1,7 @@
 // src/pages/Login.js
 import React, { useState } from 'react'
-import { useNavigate, useLocation, Link } from 'react-router'
+import { useNavigate, useLocation } from 'react-router'
+import LinkInterno from '../components/LinkInterno'
 import { auth, googleProvider } from '../firebase'
 import { signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth'
 import { FcGoogle } from 'react-icons/fc'
@@ -164,7 +165,7 @@ export default function Login() {
             color: 'var(--a2l-ink-500)',
           }}
         >
-          Não tem conta? <Link to="/register">Cadastre-se</Link>
+          Não tem conta? <LinkInterno to="/register">Cadastre-se</LinkInterno>
         </p>
       </Card>
     </AuthShell>
