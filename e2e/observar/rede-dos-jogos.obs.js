@@ -50,6 +50,26 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
     if (deveBloquear(url, origem)) return rota.abort('blockedbyclient')
     return rota.continue()
   })
+  // Diagnóstico do login, só por host (público: está no bundle) e status.
+  const porHost = new Map()
+  const anotarHost = (url, marca) => {
+    let host = '?'
+    try {
+      host = new URL(url).host
+    } catch {
+      // URL estranha: conta como '?'
+    }
+    const chave = `${host} ${marca}`
+    porHost.set(chave, (porHost.get(chave) ?? 0) + 1)
+  }
+  page.on('response', resp => anotarHost(resp.url(), String(resp.status())))
+  page.on('requestfailed', req => anotarHost(req.url(), `falhou:${req.failure()?.errorText ?? ''}`))
+  const mostrarHosts = () =>
+    console.log(
+      'Requisições por host e status:\n' +
+        [...porHost.entries()].map(([k, n]) => `  ${k} ×${n}`).join('\n')
+    )
+
   page.on('request', req => {
     if (!registrosDoJogo) return
     const r = registroDaRequisicao(req.url(), req.method(), origem, sensiveis)
@@ -71,8 +91,14 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
   const respostaDoMe = page.waitForResponse(
     r => new URL(r.url()).pathname === '/api/me' && r.request().method() === 'GET' && r.ok()
   )
-  await entrar(page, 'aluno')
-  const perfil = await (await respostaDoMe).json()
+  let perfil
+  try {
+    await entrar(page, 'aluno')
+    perfil = await (await respostaDoMe).json()
+  } catch (erro) {
+    mostrarHosts()
+    throw erro
+  }
   sensiveis.push(String(perfil?.uid ?? ''), String(perfil?.school_id ?? ''))
   expect(perfil?.uid, 'o /me não trouxe o perfil do aluno').toBeTruthy()
 
