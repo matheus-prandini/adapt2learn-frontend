@@ -4,6 +4,8 @@ public/games/
 package-lock.json
 # Gerados: o contrato vem do backend e os tipos saem dele (npm run contrato:tipos).
 contrato/openapi.json
+contrato/game.schema.json
+contrato/jogo.openapi.json
 src/types/api.d.ts
 # Cópia fiel da function serveGame que está no ar (conferida por hash); ver functions/README.md.
 functions/

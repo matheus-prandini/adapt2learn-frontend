@@ -139,6 +139,18 @@ describe('deploy_game.yml: versão imutável e apelido', () => {
     expect(passo('Medir caminhos da versão')).toContain('scripts/recusar-caminho-absoluto.mjs')
   })
 
+  // ADR 0012 passo 4 (#162): manifesto inválido recusa antes de publicar.
+  test('confere o game.json antes de qualquer envio ao bucket, sem continue-on-error', () => {
+    const nome = 'Conferir o manifesto da versão (game.json)'
+    expect(ordem(nome)).toBeGreaterThan(-1)
+    expect(ordem(nome)).toBeLessThan(ordem('Sync versioned game to GCS (imutável)'))
+    expect(ordem(nome)).toBeLessThan(ordem('Sync alias (versão padrão) to GCS'))
+    const p = passo(nome)
+    expect(p).toContain('node scripts/manifesto-do-jogo.mjs "$RUNNER_TEMP/jogo/versao"')
+    expect(p).toContain('--id "$GAME_ID" --versao "$VERSION"')
+    expect(p).not.toContain('continue-on-error')
+  })
+
   test('a versão vai para public/games/<id>/<versao>, sem -d, e só se ainda não foi publicada', () => {
     const p = passo('Sync versioned game to GCS (imutável)')
     expect(p).toContain('/public/games/$GAME_ID/$VERSION"')

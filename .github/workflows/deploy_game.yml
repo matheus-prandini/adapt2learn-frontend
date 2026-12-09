@@ -99,6 +99,14 @@ jobs:
       - name: Medir caminhos da versão
         run: node scripts/recusar-caminho-absoluto.mjs "$RUNNER_TEMP/jogo/versao"
 
+      # 7b) Manifesto (ADR 0012 passo 4, #162): se a versão traz game.json,
+      # ele é conferido com contrato/game.schema.json, com o recorte dos jogos
+      # (contrato/jogo.openapi.json) e com os inputs. Inválido recusa aqui,
+      # antes de publicar; sem manifesto, publica com aviso no resumo. O
+      # game.json válido sobe junto, em public/games/<id>/<versao>/game.json.
+      - name: Conferir o manifesto da versão (game.json)
+        run: node scripts/manifesto-do-jogo.mjs "$RUNNER_TEMP/jogo/versao" --id "$GAME_ID" --versao "$VERSION"
+
       # 8) Versão imutável (ADR 0009 §1): public/games/<id>/<versao>/ é escrita
       # uma vez e nunca sobrescrita. O marcador .publicada sobe por último, então
       # uma execução que parou no meio não conta como publicada e é refeita.

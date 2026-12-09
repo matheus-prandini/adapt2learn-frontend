@@ -1,0 +1,82 @@
+{
+  "$id": "https://adapt2learn/contrato/game.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Manifesto de uma versão de jogo (ADR 0012). Gerado por scripts/gerar_openapi.py a partir de contrato/jogo.openapi.json: não edite à mão.",
+  "properties": {
+    "alternativas": {
+      "description": "Formato das alternativas que o jogo exibe. Só 'numerica' hoje.",
+      "enum": [
+        "numerica"
+      ]
+    },
+    "eventos": {
+      "description": "Nomes de evento (event_type) que o jogo grava em POST /api/events/game.",
+      "items": {
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "id": {
+      "description": "O game_id do jogo, como cadastrado na plataforma.",
+      "pattern": "^[A-Za-z0-9]{1,64}$",
+      "type": "string"
+    },
+    "operacoes": {
+      "description": "Operações da API que o jogo chama, como 'POST /api/igplato/answer'.",
+      "items": {
+        "enum": [
+          "GET /api/study/session-plan",
+          "GET /api/word-challenges",
+          "GET /api/word-challenges/puzzles",
+          "POST /api/events/game",
+          "POST /api/igplato/answer",
+          "POST /api/puzzles",
+          "POST /api/user_responses",
+          "POST /api/word-challenges/responses"
+        ]
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "parametros_lidos": {
+      "description": "Parâmetros da query string que o jogo lê.",
+      "items": {
+        "enum": [
+          "user_id",
+          "school_id",
+          "game_id",
+          "discipline",
+          "subarea",
+          "session_number"
+        ]
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "sdk": {
+      "description": "Opcional: versão do SDK da plataforma que o jogo usa.",
+      "maxLength": 64,
+      "minLength": 1,
+      "type": "string"
+    },
+    "versao": {
+      "description": "A versão publicada (AAAAMMDDhhmmss), a mesma do deploy.",
+      "pattern": "^\\d{14}$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "versao",
+    "parametros_lidos",
+    "operacoes",
+    "eventos",
+    "alternativas"
+  ],
+  "title": "game.json",
+  "type": "object"
+}
