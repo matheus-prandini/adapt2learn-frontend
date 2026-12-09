@@ -1,16 +1,12 @@
-matheus-prandini/adapt2learn@656b51c33aef5f05c7fcc2c0638039ee05678d78
-contrato/openapi.json da main do backend em 656b51c. A mudança que este PR usa é GET /escola/oferta/configurada e PUT /escola/oferta (adapt2learn#363, PR 366); a main já tinha POST /classes/{class_id}/sugestao.
-Aditivo para este lado.
+matheus-prandini/adapt2learn@1e614d899da3d6f1ece5379d043540a93108523c
+contrato/openapi.json do backend na branch claude/me-sem-escola (adapt2learn#374),
+que é a main do backend mais uma mudança: `school_id` deixa de ser obrigatório
+na resposta de GET /me (UserPublic). Aluno sem escola recebe 200 sem o campo,
+em vez de 500. O oasdiff marca isso como quebra (response-property-became-optional),
+mas este lado já trata o campo ausente (`situacaoDaTurma` devolve `sem-escola`,
+e as telas leem `profile?.school_id`). Este PR entra primeiro.
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e
 `npm run typecheck`. O CI recusa o PR se os tipos gerados não baterem com o
 arquivo (`npm run contrato:checar`) ou se src/api/ deixar de compilar.
-=======
-matheus-prandini/adapt2learn@e2184b1d90af8b0b601e9ffeabb355a56050c9d3
-contrato/openapi.json da main do backend em e2184b1. A mudança que este PR
-usa é a #364 (adapt2learn#355): `descricao` opcional em AcertoNaHabilidade e
-Travado do painel da turma. Vêm junto, todas aditivas: #346 (orçamento de IA),
-#357 (sugestão de atividade), #358 (leitura_em_voz_alta na oferta e rota da
-coordenação) e #361 (turma no /me).
->>>>>>> origin/main
