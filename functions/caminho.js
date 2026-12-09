@@ -121,4 +121,27 @@ function cabecalhos(arquivo, versionado, tipoDoBucket) {
   return saida;
 }
 
-module.exports = { resolverCaminho, cabecalhos, CACHE_IMUTAVEL, CACHE_APELIDO };
+// O Cloud Run recusa resposta sem stream acima de 32 MiB (vira 500). Com folga.
+const LIMITE_COM_TAMANHO = 30 * 1024 * 1024;
+
+/**
+ * Se a resposta leva Content-Length. Com ele, o Cloud Run trata a resposta
+ * como inteira e aplica o limite de 32 MiB; sem ele, ela vai em chunked
+ * (stream) e não tem limite. Abaixo do limite, o tamanho vai, para o loader do
+ * Unity mostrar o progresso. Tamanho desconhecido ou inválido: sem.
+ * @param {number | string | undefined} tamanho meta.size do bucket (vem como texto)
+ * @returns {boolean}
+ */
+function informarTamanho(tamanho) {
+  const n = Number(tamanho);
+  return Number.isSafeInteger(n) && n >= 0 && n <= LIMITE_COM_TAMANHO;
+}
+
+module.exports = {
+  resolverCaminho,
+  cabecalhos,
+  informarTamanho,
+  LIMITE_COM_TAMANHO,
+  CACHE_IMUTAVEL,
+  CACHE_APELIDO,
+};

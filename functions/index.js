@@ -5,7 +5,7 @@
 // caminho.js, testadas sem rede. ADR 0009 do backend, #184 passo 3.
 const functions = require("firebase-functions");
 const admin     = require("firebase-admin");
-const { resolverCaminho, cabecalhos } = require("./caminho");
+const { resolverCaminho, cabecalhos, informarTamanho } = require("./caminho");
 admin.initializeApp();
 
 exports.serveGame = functions.https.onRequest(async (req, res) => {
@@ -31,10 +31,22 @@ exports.serveGame = functions.https.onRequest(async (req, res) => {
     const [meta] = await file.getMetadata();
     const h = cabecalhos(alvo.arquivo, alvo.versionado, meta.contentType);
     for (const [k, v] of Object.entries(h)) res.setHeader(k, v);
-    res.setHeader("Content-Length", meta.size);
-    if (req.method === "HEAD") return res.status(200).end();
-    const [buffer] = await file.download();
-    return res.send(buffer);
+    if (req.method === "HEAD") {
+      res.setHeader("Content-Length", meta.size);
+      return res.status(200).end();
+    }
+    // O arquivo sai em stream, sem passar inteiro pela memória (256 MiB). Acima
+    // do limite de resposta sem stream do Cloud Run (32 MiB), vai sem
+    // Content-Length (chunked); abaixo, com ele (barra de progresso do Unity).
+    if (informarTamanho(meta.size)) res.setHeader("Content-Length", meta.size);
+    res.status(200);
+    const leitura = file.createReadStream();
+    leitura.on("error", (err) => {
+      console.error("serveGame stream error:", err && err.message);
+      if (!res.headersSent) return res.status(500).send("Internal server error");
+      res.destroy(err);
+    });
+    return leitura.pipe(res);
   } catch (err) {
     console.error("serveGame error:", err && err.message);
     return res.status(500).send("Internal server error");

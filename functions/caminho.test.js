@@ -2,7 +2,14 @@ import { describe, it, expect } from 'vitest'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
-const { resolverCaminho, cabecalhos, CACHE_IMUTAVEL, CACHE_APELIDO } = require('./caminho.js')
+const {
+  resolverCaminho,
+  cabecalhos,
+  informarTamanho,
+  LIMITE_COM_TAMANHO,
+  CACHE_IMUTAVEL,
+  CACHE_APELIDO,
+} = require('./caminho.js')
 
 const V = '20250713153206'
 
@@ -124,5 +131,24 @@ describe('cabecalhos', () => {
 
   it('sempre manda nosniff', () => {
     expect(cabecalhos('index.html', false)['X-Content-Type-Options']).toBe('nosniff')
+  })
+})
+
+// #177: arquivo grande do build (wasm/data sem compressão) dava 500 na
+// homologação; acima de 32 MiB o Cloud Run só entrega em stream.
+describe('informarTamanho: Content-Length só abaixo do limite sem stream', () => {
+  it('pequeno vai com tamanho; o limite fica abaixo dos 32 MiB do Cloud Run', () => {
+    expect(informarTamanho('1024')).toBe(true)
+    expect(informarTamanho(0)).toBe(true)
+    expect(informarTamanho(LIMITE_COM_TAMANHO)).toBe(true)
+    expect(LIMITE_COM_TAMANHO).toBeLessThan(32 * 1024 * 1024)
+  })
+
+  it('grande, desconhecido ou inválido vai sem tamanho (chunked)', () => {
+    expect(informarTamanho(LIMITE_COM_TAMANHO + 1)).toBe(false)
+    expect(informarTamanho(String(60 * 1024 * 1024))).toBe(false)
+    expect(informarTamanho(undefined)).toBe(false)
+    expect(informarTamanho('abc')).toBe(false)
+    expect(informarTamanho(-1)).toBe(false)
   })
 })
