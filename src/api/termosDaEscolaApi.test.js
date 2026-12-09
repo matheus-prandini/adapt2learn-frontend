@@ -69,7 +69,15 @@ describe('normalizarEscola', () => {
       estudoId: null,
       termos: null,
       pendentes: ['contrato (versão e data de assinatura)', 'aviso aos responsáveis'],
+      recursos: {},
     })
+  })
+  it('recursos: só nome → booleano (#188)', () => {
+    expect(
+      normalizarEscola({ ...ESCOLA, recursos: { ia_nos_jogos: true, outro: 'sim', x: false } })
+        .recursos
+    ).toEqual({ ia_nos_jogos: true, x: false })
+    expect(normalizarEscola({ ...ESCOLA, recursos: ['ia_nos_jogos'] }).recursos).toEqual({})
   })
   it('escola com termos e sem pendência (backend antigo sem termos_pendentes)', () => {
     const { termos_pendentes: _, ...semCampo } = ESCOLA

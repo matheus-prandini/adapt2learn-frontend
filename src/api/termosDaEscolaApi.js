@@ -17,6 +17,7 @@ import { apiJson, jsonBody } from './httpClient'
  *   estudoId: string | null,
  *   termos: Termos | null,
  *   pendentes: string[],
+ *   recursos: Record<string, boolean>,
  * }} EscolaDaPlataforma
  */
 
@@ -58,7 +59,14 @@ export function normalizarEscola(bruto) {
     pendentes: Array.isArray(e.termos_pendentes)
       ? e.termos_pendentes.filter(p => typeof p === 'string' && p.trim())
       : [],
+    recursos: recursosDe(e.recursos),
   }
+}
+
+/** Só pares nome → booleano; o resto sai (#188: a aba IA dos jogos liga por aqui). */
+function recursosDe(bruto) {
+  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return {}
+  return Object.fromEntries(Object.entries(bruto).filter(([, v]) => typeof v === 'boolean'))
 }
 
 /**
