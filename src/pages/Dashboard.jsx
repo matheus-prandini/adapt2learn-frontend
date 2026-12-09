@@ -262,7 +262,7 @@ export default function Dashboard() {
           <p
             style={{ color: 'var(--a2l-ink-500)', marginTop: 6, fontSize: 'var(--a2l-text-base)' }}
           >
-            Aprove professores e convide professores por e-mail.
+            Equipe, contrato, o que os alunos veem, professores pendentes e convites da escola.
           </p>
         </Card>
       )}
