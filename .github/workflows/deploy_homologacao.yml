@@ -208,6 +208,10 @@ jobs:
     environment: homologacao
     permissions:
       contents: read
+    outputs:
+      # O sha do backend que o E2E testou (#180): o mesmo antes e depois do
+      # Playwright, senão "desconhecido", e aí o job da tag não marca.
+      backend_sha: ${{ steps.backend_depois.outputs.backend_testado }}
     env:
       PROJECT_ID: ${{ vars.STAGING_GCP_PROJECT }}
       E2E_BASE_URL: ${{ vars.STAGING_E2E_URL }}
@@ -255,8 +259,18 @@ jobs:
       - name: Aquecer o backend da homologação
         run: node scripts/e2e/aquecer.mjs
 
+      - name: Versão do backend antes do E2E
+        id: backend_antes
+        run: node scripts/tag-da-homologacao.mjs ler --base "$E2E_BASE_URL"
+
       - name: Playwright (fluxos de e2e/)
         run: npx playwright test --trace off
+
+      - name: Versão do backend depois do E2E
+        id: backend_depois
+        env:
+          ANTES: ${{ steps.backend_antes.outputs.backend_sha }}
+        run: node scripts/tag-da-homologacao.mjs ler --base "$E2E_BASE_URL" --antes "$ANTES"
 
       - name: Relatório da falha
         if: failure()
@@ -267,3 +281,41 @@ jobs:
           path: test-results/**/*.png
           if-no-files-found: ignore
           retention-days: 7
+
+  # -------------------------------------------------------------------------
+  # tag (homologação): #180, ADR 0013 do backend, passo 3
+  # -------------------------------------------------------------------------
+  # Marca com `homolog-AAAA-MM-DD.N` o sha publicado que passou no deploy E no
+  # E2E, com o sha do backend que o E2E testou na mensagem. E2E vermelho ou
+  # pulado não marca (os dois `needs` têm de ser `success`); backend
+  # desconhecido também não (o script avisa e sai 0). É o ÚNICO job com
+  # `contents: write` (src/workflows.test.js confere).
+  tag-homologacao:
+    name: tag (homologação)
+    needs: [deploy, e2e]
+    if: >-
+      github.ref == 'refs/heads/main'
+      && needs.deploy.result == 'success'
+      && needs.e2e.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      BACKEND_SHA: ${{ needs.e2e.outputs.backend_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.x'
+
+      - name: Tag homolog-AAAA-MM-DD.N no sha publicado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/tag-da-homologacao.mjs marcar --sha "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --tentativa "$GITHUB_RUN_ATTEMPT" \
+            --backend-sha "$BACKEND_SHA"
