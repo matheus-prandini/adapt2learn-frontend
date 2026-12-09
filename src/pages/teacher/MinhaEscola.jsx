@@ -22,6 +22,7 @@ import EquipeDaCoordenacao from './EquipeDaCoordenacao'
 import TermosDaCoordenacao from './TermosDaCoordenacao'
 import OfertaDaCoordenacao from './OfertaDaCoordenacao'
 import MetaDaEscola from './MetaDaEscola'
+import VersaoDosJogos from './VersaoDosJogos'
 import { modoDaSecao } from '../../utils/ofertaDaCoordenacao'
 import { coordenacaoVeEquipe } from '../../utils/equipeDaEscola'
 import SectionTitle from '../admin/SectionTitle'
@@ -74,6 +75,9 @@ export default function MinhaEscola() {
             <OfertaDaCoordenacao profile={profile} />
           </Card>
           <MetaDaEscola />
+          <Card style={{ marginBottom: 20 }}>
+            <VersaoDosJogos profile={profile} />
+          </Card>
         </>
       )}
       {coordenacaoVeEquipe(profile) && (
