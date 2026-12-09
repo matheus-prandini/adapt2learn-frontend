@@ -3,6 +3,7 @@ import { toast } from 'react-toastify'
 import { LuPlus, LuCircleX, LuChartColumn } from 'react-icons/lu'
 import { apiJson, jsonBody } from '../../api/httpClient'
 import { Button, Field, Stat, EmptyState, Card } from '../../components/ui'
+import { numeroBr } from '../../utils/formatoBr'
 import SectionTitle from './SectionTitle'
 
 const OPERATIONS = [
@@ -134,8 +135,7 @@ export default function GameMetricsBuilder({ games, range }) {
     }
   }
 
-  const formatValue = v =>
-    typeof v === 'number' ? (Number.isInteger(v) ? v : v.toFixed(2)) : (v ?? '—')
+  const formatValue = numeroBr
 
   return (
     <div className="a2l-stack" style={{ gap: 24 }}>

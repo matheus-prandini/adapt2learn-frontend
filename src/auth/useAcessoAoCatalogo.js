@@ -5,9 +5,11 @@ import { acessoAoCatalogo, marcaPelaSonda, marcaPeloPerfil } from '../utils/cata
 
 /**
  * Se esta conta altera o catálogo de jogos. Ver utils/catalogoDeJogos.js.
+ * `marca` ('sim' | 'nao' | 'erro' | null) também decide as abas do /admin
+ * (auth/abasDoAdmin.js, front #141).
  * A marca vem do `/me`; só quando ele não a traz (backend anterior à
  * adapt2learn#233) a tela usa a sonda.
- * @returns {{ podeAlterar: boolean, carregando: boolean, aviso: string | null }}
+ * @returns {{ podeAlterar: boolean, carregando: boolean, aviso: string | null, marca: import('../utils/catalogoDeJogos').Marca }}
  */
 export function useAcessoAoCatalogo() {
   const { profile } = useProfile()
@@ -28,5 +30,6 @@ export function useAcessoAoCatalogo() {
     }
   }, [precisaSondar])
 
-  return acessoAoCatalogo(doPerfil ?? daSonda)
+  const marca = doPerfil ?? daSonda
+  return { ...acessoAoCatalogo(marca), marca }
 }
