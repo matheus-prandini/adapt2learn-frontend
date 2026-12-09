@@ -401,6 +401,10 @@ passe.
   versão (ADR 0012 passo 4, #162; `scripts/manifesto-do-jogo.mjs`) contra
   `contrato/game.schema.json` e o recorte `contrato/jogo.openapi.json`, ambos
   copiados do backend: inválido recusa o run; sem manifesto, publica com aviso.
+  Se o `alternativas` do manifesto diverge do input `alternativas_aceitas`
+  (o cadastro do jogo; padrão `numerica`, porque o run não tem token da API),
+  o run só avisa no resumo (ADR 0014 passo 2, #183). O admin da plataforma
+  vê e edita `alternativas_aceitas` na tela do jogo (`utils/edicaoDoJogo.js`).
   E recusa a versão se um JSON de `StreamingAssets/` (servido a quem abre o
   jogo) tem campo de chave preenchido (`scripts/recusar-chave-no-jogo.mjs`,
   ADR 0015 passo 1, #186); o resumo diz o arquivo e o campo, nunca o valor.

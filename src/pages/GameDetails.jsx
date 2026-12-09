@@ -3,7 +3,14 @@ import { useParams } from 'react-router'
 import { storage } from '../firebase'
 import { apiJson, jsonBody } from '../api/httpClient'
 import { pollAte } from '../utils/polling'
-import { camposDaEdicao } from '../utils/edicaoDoJogo'
+import {
+  TIPOS_DE_ALTERNATIVA,
+  alternarAlternativa,
+  alternativasDoJogo,
+  camposDaEdicao,
+  problemaDasAlternativas,
+  rotuloDasAlternativas,
+} from '../utils/edicaoDoJogo'
 import { getDownloadURL, ref as storageRef } from 'firebase/storage'
 import axios from 'axios'
 import { useDropzone } from 'react-dropzone'
@@ -47,6 +54,7 @@ export default function GameDetails() {
   const [editName, setEditName] = useState('')
   const [editHasOptions, setEditHasOptions] = useState(false)
   const [editHasWarmup, setEditHasWarmup] = useState(false)
+  const [editAlternativas, setEditAlternativas] = useState(['numerica'])
   const [newIconFile, setNewIconFile] = useState(null)
 
   // Polling
@@ -217,10 +225,13 @@ export default function GameDetails() {
       setEditName(campos.name)
       setEditHasOptions(campos.hasOptions)
       setEditHasWarmup(campos.hasWarmup)
+      setEditAlternativas(campos.alternativasAceitas)
     }
     setIsEditing(!isEditing)
   }
+  const problemaAlternativas = problemaDasAlternativas(editAlternativas)
   const handleSaveInfo = async () => {
+    if (problemaAlternativas) return
     try {
       let iconPath = gameInfo.icon_url
 
@@ -255,6 +266,7 @@ export default function GameDetails() {
             name: editName,
             has_options: editHasOptions,
             has_warmup: editHasWarmup,
+            alternativas_aceitas: editAlternativas,
             icon_url: iconPath,
           }),
         },
@@ -348,6 +360,14 @@ export default function GameDetails() {
                     </dd>
                   </div>
                   <div style={styles.infoRow}>
+                    <dt style={styles.infoKey}>Alternativas</dt>
+                    <dd style={styles.infoVal}>
+                      <Badge tone="neutral">
+                        {rotuloDasAlternativas(alternativasDoJogo(gameInfo))}
+                      </Badge>
+                    </dd>
+                  </div>
+                  <div style={styles.infoRow}>
                     <dt style={styles.infoKey}>Aquecimento</dt>
                     <dd style={styles.infoVal}>
                       <Badge tone={gameInfo.has_warmup ? 'success' : 'neutral'}>
@@ -383,6 +403,56 @@ export default function GameDetails() {
                     />
                     Precisa de opções
                   </label>
+                  <fieldset
+                    aria-invalid={problemaAlternativas ? true : undefined}
+                    aria-describedby={
+                      problemaAlternativas ? 'alternativas-erro' : 'alternativas-ajuda'
+                    }
+                    style={{ border: 'none', margin: 0, padding: 0, maxWidth: 420 }}
+                  >
+                    <legend className="a2l-label">Tipo de alternativa que o jogo desenha</legend>
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 6 }}>
+                      {TIPOS_DE_ALTERNATIVA.map(tipo => (
+                        <label key={tipo.valor} className="a2l-option">
+                          <input
+                            className="a2l-check"
+                            type="checkbox"
+                            checked={editAlternativas.includes(tipo.valor)}
+                            onChange={e =>
+                              setEditAlternativas(
+                                alternarAlternativa(editAlternativas, tipo.valor, e.target.checked)
+                              )
+                            }
+                          />
+                          {tipo.rotulo}
+                        </label>
+                      ))}
+                    </div>
+                    <p
+                      id="alternativas-ajuda"
+                      style={{
+                        margin: '6px 0 0',
+                        color: 'var(--a2l-ink-600)',
+                        fontSize: 'var(--a2l-text-sm)',
+                      }}
+                    >
+                      A plataforma só entrega ao jogo itens deste tipo. Marque texto só se o jogo
+                      desenha alternativa com texto.
+                    </p>
+                    {problemaAlternativas && (
+                      <p
+                        id="alternativas-erro"
+                        role="alert"
+                        style={{
+                          margin: '6px 0 0',
+                          color: 'var(--a2l-alert-error-fg)',
+                          fontSize: 'var(--a2l-text-sm)',
+                        }}
+                      >
+                        {problemaAlternativas}
+                      </p>
+                    )}
+                  </fieldset>
                   <label className="a2l-option" style={{ maxWidth: 320 }}>
                     <input
                       className="a2l-check"
@@ -408,6 +478,7 @@ export default function GameDetails() {
                 <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
                   <Button
                     onClick={isEditing ? handleSaveInfo : handleEditToggle}
+                    disabled={isEditing && Boolean(problemaAlternativas)}
                     icon={isEditing ? <LuCheck size={16} /> : <LuPencil size={15} />}
                   >
                     {isEditing ? 'Salvar' : 'Editar'}

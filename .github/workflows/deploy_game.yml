@@ -9,6 +9,10 @@ on:
       version:
         description: 'Versão do jogo (ex: 20250713153206)'
         required: true
+      alternativas_aceitas:
+        description: 'Tipo de alternativa do cadastro do jogo (numerica, texto ou numerica,texto). Só compara com o game.json e avisa.'
+        required: false
+        default: 'numerica'
 
 jobs:
   deploy-game:
@@ -20,6 +24,7 @@ jobs:
     env:
       GAME_ID: ${{ github.event.inputs.game_id }}
       VERSION: ${{ github.event.inputs.version }}
+      ALTERNATIVAS_ACEITAS: ${{ github.event.inputs.alternativas_aceitas }}
 
     steps:
       # 0) Confere o formato dos inputs antes de qualquer outro passo
@@ -31,6 +36,10 @@ jobs:
           fi
           if ! [[ "$VERSION" =~ ^[0-9]{14}$ ]]; then
             echo "::error::version inválida: são 14 dígitos (AAAAMMDDhhmmss)."
+            exit 1
+          fi
+          if ! [[ "$ALTERNATIVAS_ACEITAS" =~ ^((numerica|texto)(,(numerica|texto))*)?$ ]]; then
+            echo "::error::alternativas_aceitas inválido: numerica, texto ou numerica,texto."
             exit 1
           fi
 
@@ -104,8 +113,12 @@ jobs:
       # (contrato/jogo.openapi.json) e com os inputs. Inválido recusa aqui,
       # antes de publicar; sem manifesto, publica com aviso no resumo. O
       # game.json válido sobe junto, em public/games/<id>/<versao>/game.json.
+      # Tipo de alternativa (ADR 0014 passo 2, #183): o run não tem token da
+      # API, então o cadastro do jogo chega pelo input alternativas_aceitas
+      # (padrão numerica, o de todo jogo de hoje). Divergência com o manifesto
+      # só avisa no resumo, não recusa.
       - name: Conferir o manifesto da versão (game.json)
-        run: node scripts/manifesto-do-jogo.mjs "$RUNNER_TEMP/jogo/versao" --id "$GAME_ID" --versao "$VERSION"
+        run: node scripts/manifesto-do-jogo.mjs "$RUNNER_TEMP/jogo/versao" --id "$GAME_ID" --versao "$VERSION" --alternativas-aceitas "$ALTERNATIVAS_ACEITAS"
 
       # 7c) Segredo (ADR 0015 passo 1, #186): StreamingAssets/ é servido a quem
       # abre o jogo. JSON de lá com campo de chave preenchido recusa a versão;
