@@ -58,3 +58,42 @@ export function linhaDoGerador(doc) {
   const frase = motivo ? `${rotulo}: ${motivo}.` : `${rotulo}.`
   return revisar ? `${frase} ${CONVITE_A_REVISAR}` : frase
 }
+
+/**
+ * A geração foi cortada antes do fim (adapt2learn#402): o processamento do
+ * documento esgotou o tempo ou as tentativas. As questões gravadas até ali
+ * ficam, e o professor completa com "Gerar mais exemplos". O backend manda
+ * `interrompido: true`, `motivo_da_interrupcao` (um CÓDIGO) e
+ * `questoes_ao_interromper`; documento não interrompido vem sem os campos.
+ */
+const MOTIVOS_DA_INTERRUPCAO = {
+  prazo_esgotado: 'o tempo de processamento acabou',
+  tentativas_esgotadas: 'o processamento parou no meio',
+}
+
+/** O que o professor faz com isso. */
+export const CONVITE_A_COMPLETAR = 'Use “Gerar mais exemplos” para completar.'
+
+/**
+ * A linha de aviso da lista, ou `null` quando a geração não foi interrompida.
+ * Por exemplo: "Geração interrompida: o tempo de processamento acabou. 8
+ * questões foram geradas. Use “Gerar mais exemplos” para completar."
+ * @param {{ interrompido?: unknown, motivo_da_interrupcao?: unknown, questoes_ao_interromper?: unknown } | null | undefined} doc
+ * @returns {string | null}
+ */
+export function linhaDaInterrupcao(doc) {
+  if (doc?.interrompido !== true) return null
+  const codigo = doc.motivo_da_interrupcao
+  const motivo =
+    typeof codigo === 'string' && Object.hasOwn(MOTIVOS_DA_INTERRUPCAO, codigo)
+      ? MOTIVOS_DA_INTERRUPCAO[codigo]
+      : MOTIVOS_DA_INTERRUPCAO.tentativas_esgotadas
+  const n = doc.questoes_ao_interromper
+  let quantas = ''
+  if (Number.isInteger(n) && n >= 0) {
+    if (n === 0) quantas = ' Nenhuma questão foi gerada.'
+    else if (n === 1) quantas = ' 1 questão foi gerada.'
+    else quantas = ` ${n} questões foram geradas.`
+  }
+  return `Geração interrompida: ${motivo}.${quantas} ${CONVITE_A_COMPLETAR}`
+}

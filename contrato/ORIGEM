@@ -1,4 +1,4 @@
-matheus-prandini/adapt2learn@fef982f (branch claude/analise-sem-colisao, adapt2learn#390)
+matheus-prandini/adapt2learn@823cd2f (branch claude/upload-interrompido, adapt2learn#403)
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e
