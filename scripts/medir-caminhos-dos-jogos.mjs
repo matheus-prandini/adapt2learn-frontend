@@ -22,6 +22,24 @@
  * - **neutro**: string que começa com `/api/`. A API não muda de lugar com a
  *   versão, então chamar `/api/…` por caminho absoluto continua certo.
  *
+ * Por onde o jogo chama a API (front #116, ADR 0011 do backend). Cada chamada
+ * achada vai para uma de três vias:
+ *
+ * - **hosting**: `/api/…` sem host antes (passa pela reescrita `/api/**` do
+ *   `firebase.json`), ou URL com host do Hosting (`*.web.app`,
+ *   `*.firebaseapp.com`) e caminho `/api/…`, que passa pela mesma reescrita;
+ * - **run-app**: URL com host `*.run.app` (o Cloud Run direto, sem o Hosting);
+ * - **outro-host**: URL com outro host e caminho `/api/…` (domínio próprio,
+ *   localhost de desenvolvimento esquecido…). Fica listado, porque um domínio
+ *   próprio pode apontar para o Hosting: quem decide é gente.
+ *
+ * E o jogo cai numa classe: `relativa` (só hosting), `absoluta` (só fora do
+ * Hosting), `as-duas` ou `nenhuma`. **Limite conhecido**: no binário, o jogo
+ * pode guardar a base (`https://x.run.app`) e o caminho (`/api/…`) em strings
+ * separadas e juntá-las em runtime. Por isso host `*.run.app` sozinho, sem
+ * caminho, já conta como run-app: um jogo com ele e com `/api/…` solto sai
+ * `as-duas`, e não `relativa`.
+ *
  * O resultado só tem caminho de arquivo e o trecho do caminho achado. Nada de
  * dado de aluno passa por aqui: bundle é código de jogo.
  *
@@ -151,6 +169,56 @@ export function classificarBinario(texto) {
   return achados
 }
 
+// URL com host, em texto ou binário. O host não pode vir colado a outra letra
+// antes do esquema (`xhttps://` não é URL).
+const URL_COM_HOST =
+  /(?<![A-Za-z0-9])(https?:\/\/([A-Za-z0-9.-]+)(?::\d+)?)(\/[A-Za-z0-9_.\-/%]*)?/g
+const HOST_DO_HOSTING = /(?:^|\.)(?:web\.app|firebaseapp\.com)$/i
+const HOST_DO_RUN = /\.run\.app$/i
+
+/**
+ * Chamadas da API com host, num texto ou num binário lido como latin1. As sem
+ * host (`/api/…` solto) já saem como `neutro` de `classificarTexto` e
+ * `classificarBinario`; `viaDaApi` junta as duas.
+ * @param {string} texto
+ * @returns {{ via: 'hosting' | 'run-app' | 'outro-host', trecho: string }[]}
+ */
+export function chamadasComHost(texto) {
+  /** @type {{ via: 'hosting' | 'run-app' | 'outro-host', trecho: string }[]} */
+  const achadas = []
+  const vistos = new Set()
+  for (const m of texto.matchAll(URL_COM_HOST)) {
+    const host = m[2].toLowerCase()
+    const caminho = m[3] ?? ''
+    const ehApi = caminho === '/api' || caminho.startsWith('/api/')
+    let via = null
+    if (HOST_DO_RUN.test(host)) via = 'run-app'
+    else if (!ehApi) continue
+    else if (HOST_DO_HOSTING.test(host)) via = 'hosting'
+    else via = 'outro-host'
+    const trecho = corta(`${m[1]}${caminho}`)
+    if (vistos.has(trecho)) continue
+    vistos.add(trecho)
+    achadas.push({ via, trecho })
+  }
+  return achadas
+}
+
+/**
+ * Classe do jogo pela via das chamadas da API.
+ * @param {{ api?: { via: string }[] }} medida
+ * @returns {'relativa' | 'absoluta' | 'as-duas' | 'nenhuma'}
+ */
+export function entradaDaApi(medida) {
+  const vias = new Set((medida.api ?? []).map(a => a.via))
+  const peloHosting = vias.has('hosting')
+  const fora = vias.has('run-app') || vias.has('outro-host')
+  if (peloHosting && fora) return 'as-duas'
+  if (peloHosting) return 'relativa'
+  if (fora) return 'absoluta'
+  return 'nenhuma'
+}
+
 /** @param {string} pasta */
 function* arquivosDe(pasta) {
   for (const entrada of readdirSync(pasta, { withFileTypes: true })) {
@@ -170,6 +238,15 @@ export function medirJogo(pasta) {
   let binarios = 0
   const ilegiveis = []
   const achados = []
+  const api = []
+  const apiVista = new Set()
+  const juntaApi = (arquivo, lista) => {
+    for (const a of lista) {
+      if (apiVista.has(`${a.via} ${a.trecho}`)) continue
+      apiVista.add(`${a.via} ${a.trecho}`)
+      api.push({ arquivo, ...a })
+    }
+  }
   for (const caminho of arquivosDe(pasta)) {
     const nome = relative(pasta, caminho)
     const binario = ehBinario(nome)
@@ -187,14 +264,25 @@ export function medirJogo(pasta) {
     }
     if (binario) {
       binarios += 1
-      for (const a of classificarBinario(texto)) achados.push({ arquivo: nome, ...a })
+      const doBinario = classificarBinario(texto)
+      for (const a of doBinario) achados.push({ arquivo: nome, ...a })
+      juntaApi(nome, semHost(doBinario))
+      juntaApi(nome, chamadasComHost(texto))
       continue
     }
     lidos += 1
     const html = ['.html', '.htm'].includes(extensao(base))
-    for (const a of classificarTexto(texto, { html })) achados.push({ arquivo: nome, ...a })
+    const doTexto = classificarTexto(texto, { html })
+    for (const a of doTexto) achados.push({ arquivo: nome, ...a })
+    juntaApi(nome, semHost(doTexto))
+    juntaApi(nome, chamadasComHost(texto))
   }
-  return { lidos, binarios, ilegiveis, achados }
+  return { lidos, binarios, ilegiveis, achados, api }
+}
+
+/** Os `/api/…` sem host (achados `neutro`) passam pela reescrita do Hosting. */
+function semHost(achados) {
+  return achados.filter(a => a.tipo === 'neutro').map(a => ({ via: 'hosting', trecho: a.trecho }))
 }
 
 /**
@@ -220,7 +308,7 @@ export function medirTodos(raiz) {
     .sort()
   return jogos.map(id => {
     const medida = medirJogo(join(raiz, id))
-    return { id, veredito: veredito(medida), ...medida }
+    return { id, veredito: veredito(medida), entrada: entradaDaApi(medida), ...medida }
   })
 }
 
@@ -249,6 +337,40 @@ export function relatorio(resultados) {
     '',
     `Jogos: ${resultados.length}. quebra: ${total('quebra')}. conferir: ${total('conferir')}. ` +
       `relativo: ${total('relativo')}. sem-texto: ${total('sem-texto')}.`
+  )
+  linhas.push('', relatorioDaEntrada(resultados))
+  return linhas.join('\n')
+}
+
+/** Classes em que a reescrita `/api/**` do Hosting importa, na ordem do resumo. */
+export const CLASSES_DA_ENTRADA = Object.freeze(['relativa', 'as-duas', 'absoluta', 'nenhuma'])
+
+/**
+ * Por onde cada jogo chama a API (front #116): contagem e ids por classe, e as
+ * chamadas que não passam pelo Hosting, para conferir. Id de jogo e URL de
+ * serviço não são dado de aluno.
+ */
+export function relatorioDaEntrada(resultados) {
+  const linhas = ['## Por onde os jogos chamam a API (ADR 0011)', '']
+  linhas.push('| classe | jogos | ids |', '|---|---|---|')
+  for (const classe of CLASSES_DA_ENTRADA) {
+    const ids = resultados.filter(r => (r.entrada ?? entradaDaApi(r)) === classe).map(r => r.id)
+    linhas.push(`| ${classe} | ${ids.length} | ${ids.join(', ') || '—'} |`)
+  }
+  for (const r of resultados) {
+    const fora = (r.api ?? []).filter(a => a.via !== 'hosting')
+    if (fora.length === 0) continue
+    linhas.push('', `### ${r.id} (${r.entrada ?? entradaDaApi(r)})`)
+    for (const a of fora) linhas.push(`- ${a.via}: \`${a.trecho}\` em \`${a.arquivo}\``)
+  }
+  const relativas = resultados.filter(r =>
+    ['relativa', 'as-duas'].includes(r.entrada ?? entradaDaApi(r))
+  )
+  linhas.push(
+    '',
+    relativas.length === 0
+      ? 'Nenhum jogo chama a API pela reescrita do Hosting.'
+      : `${relativas.length} jogo(s) chamam a API pela reescrita do Hosting: ela fica.`
   )
   return linhas.join('\n')
 }
