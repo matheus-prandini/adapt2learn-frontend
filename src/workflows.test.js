@@ -327,6 +327,33 @@ describe('sync_deploy.yml: trava dos jogos (#184 passo 4)', () => {
   })
 })
 
+describe('deploy_homologacao.yml: cópia das versões ativas (#184 passo 4)', () => {
+  const yaml = fs.readFileSync(path.join(PASTA, 'deploy_homologacao.yml'), 'utf8')
+  const passo = 'node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" --aplicar'
+
+  test('copia no lote da homologação, antes do Hosting e do E2E', () => {
+    expect(yaml).toContain(passo)
+    expect(yaml.indexOf(passo)).toBeLessThan(yaml.indexOf('name: Deploy Hosting (homologação)'))
+    expect(yaml.indexOf(passo)).toBeLessThan(yaml.indexOf('e2e:'))
+  })
+
+  test('recusa bucket vazio ou de produção no próprio passo', () => {
+    const bloco = yaml.slice(yaml.indexOf('name: Copiar as versões ativas'), yaml.indexOf(passo))
+    expect(bloco).toContain(
+      '\'\'|*adapt2learn-api*) echo "::error::Bucket da cópia não é o da homologação."; exit 1'
+    )
+  })
+
+  test('o BUCKET do job é o da homologação, nunca uma constante', () => {
+    expect(yaml).toMatch(/^ {6}BUCKET: \$\{\{ vars\.STAGING_STORAGE_BUCKET \}\}$/m)
+  })
+
+  test('produção não copia sozinha', () => {
+    const prod = fs.readFileSync(path.join(PASTA, 'sync_deploy.yml'), 'utf8')
+    expect(prod).not.toContain('copiar-versoes-ativas.mjs')
+  })
+})
+
 describe('faixa de homologação (#154)', () => {
   it('só o deploy da homologação define VITE_AMBIENTE, e com o valor da faixa', () => {
     const definem = WORKFLOWS.filter(([, yaml]) => /\bVITE_AMBIENTE\s*:/.test(yaml)).map(

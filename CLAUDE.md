@@ -340,6 +340,9 @@ passe.
   dado sintético · versão" no topo (front #154; `src/workflows.test.js`
   confere). Em todo build, a versão fica em `<meta name="version">` e num
   `console.info`.
+  Antes do Hosting, o lote copia a versão ativa de cada jogo para a pasta
+  versionada do bucket da homologação (`copiar-versoes-ativas.mjs --aplicar`,
+  #184 passo 4), e o E2E testa o jogo abrindo por ela.
   Preparação e variables: `docs/HOMOLOGACAO.md` do backend.
 - `.github/workflows/deploy_servegame.yml` — publica a function `serveGame`
   de **produção** como `servegame@` (só manual; confere o hash do

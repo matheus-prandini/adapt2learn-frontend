@@ -167,6 +167,21 @@ jobs:
             --set-env-vars "^@^FIREBASE_CONFIG={\"projectId\":\"${PROJECT_ID}\",\"storageBucket\":\"${BUCKET}\"}" \
             --quiet
 
+      # Copia a versão ativa de cada jogo para a pasta versionada do bucket DA
+      # HOMOLOGAÇÃO (#184 passo 4; Matheus, 09/12): o jogo abre por ela, e o E2E
+      # que vem depois testa isso. Idempotente (pula o que tem .publicada), nunca
+      # apaga nem sobrescreve. Só homologação: o BUCKET já foi conferido acima e
+      # é conferido de novo aqui. Falha de cópia não segura o lote: o jogo recua
+      # para o apelido, e a falha fica no resumo do run.
+      - name: Copiar as versões ativas dos jogos (homologação)
+        continue-on-error: true
+        shell: bash
+        run: |
+          case "$BUCKET" in
+            ''|*adapt2learn-api*) echo "::error::Bucket da cópia não é o da homologação."; exit 1 ;;
+          esac
+          node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" --aplicar
+
       - name: Deploy Hosting (homologação)
         run: npx firebase-tools@15.34.1 deploy --only hosting --project "$PROJECT_ID" --non-interactive
 
