@@ -35,6 +35,7 @@ describe('lerOfertaDaEscola (adapt2learn#291)', () => {
       jogos: null,
       disciplinas: ['Matemática'],
       subareas: null,
+      leituraEmVozAlta: false,
     })
   })
 

@@ -52,8 +52,9 @@ export function preferirGrafia(atual, nova) {
  * A oferta da escola (adapt2learn#291): o que a escola do token deixa o
  * aluno escolher. `null` num tipo quer dizer "tudo". Sem restrição, ou
  * quando a rota falha, nada é filtrado: o aluno nunca perde a tela por causa
- * da oferta.
- * @typedef {{ restrita: boolean, jogos: string[] | null, disciplinas: string[] | null, subareas: string[] | null }} Oferta
+ * da oferta. `leituraEmVozAlta` (adapt2learn#348) mostra o botão Ouvir; ele
+ * não depende de `restrita`, e fica desligado quando o campo não vem.
+ * @typedef {{ restrita: boolean, jogos: string[] | null, disciplinas: string[] | null, subareas: string[] | null, leituraEmVozAlta: boolean }} Oferta
  */
 
 /** @type {Readonly<Oferta>} */
@@ -62,6 +63,7 @@ export const SEM_RESTRICAO = Object.freeze({
   jogos: null,
   disciplinas: null,
   subareas: null,
+  leituraEmVozAlta: false,
 })
 
 /** @param {unknown} v */
@@ -75,15 +77,19 @@ const listaOuTudo = v =>
  * @returns {Oferta}
  */
 export function normalizarOferta(bruto) {
-  if (!bruto || typeof bruto !== 'object' || /** @type {any} */ (bruto).restrita !== true) {
-    return SEM_RESTRICAO
-  }
+  if (!bruto || typeof bruto !== 'object') return SEM_RESTRICAO
   const o = /** @type {Record<string, unknown>} */ (bruto)
+  // Só `true` liga a leitura: campo ausente (backend antes da #348) desliga.
+  const leituraEmVozAlta = o.leitura_em_voz_alta === true
+  if (o.restrita !== true) {
+    return leituraEmVozAlta ? { ...SEM_RESTRICAO, leituraEmVozAlta } : SEM_RESTRICAO
+  }
   return {
     restrita: true,
     jogos: listaOuTudo(o.jogos),
     disciplinas: listaOuTudo(o.disciplinas),
     subareas: listaOuTudo(o.subareas),
+    leituraEmVozAlta,
   }
 }
 
