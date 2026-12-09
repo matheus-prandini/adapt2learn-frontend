@@ -1,0 +1,74 @@
+name: Observar rede dos jogos (homologação)
+
+# adapt2learn#401: um jogo chama de fato uma rota da API que a plataforma não
+# serve (ex.: /api/logs, /api/rankings), ou é código morto no binário? Abre os
+# jogos pedidos na HOMOLOGAÇÃO como o aluno sintético da semente e escreve no
+# resumo do run o que cada um pediu à API: método, caminho normalizado e
+# status. Sem corpo, sem query, sem uid. Chamada a /api/ fora da homologação,
+# ou a host da produção, é bloqueada antes de sair.
+#
+# Só manual e só homologação. Não tem veredito: o run fica verde depois de
+# observar; falha só se faltar segredo, se o jogo não estiver na lista do
+# aluno ou se a página não abrir. Sem trace, sem vídeo, sem captura (o
+# repositório é público).
+
+on:
+  workflow_dispatch:
+    inputs:
+      jogos:
+        description: 'Ids dos jogos, inteiros ou o começo de cada um (vírgula ou espaço)'
+        required: true
+        type: string
+      segundos:
+        description: 'Segundos de observação por jogo (15 a 300)'
+        required: false
+        type: string
+        default: '90'
+
+jobs:
+  observar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: homologacao
+    permissions:
+      contents: read
+    env:
+      PROJECT_ID: ${{ vars.STAGING_GCP_PROJECT }}
+      E2E_BASE_URL: ${{ vars.STAGING_E2E_URL }}
+      E2E_ALUNO_SENHA: ${{ secrets.HOMOLOG_SENHA_ALUNO }}
+      OBSERVAR_JOGOS: ${{ github.event.inputs.jogos }}
+      OBSERVAR_SEGUNDOS: ${{ github.event.inputs.segundos }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Conferir o alvo (nunca a produção)
+        shell: bash
+        run: |
+          alvo="${E2E_BASE_URL:-https://${PROJECT_ID}.web.app}"
+          case "$alvo" in
+            https://*) ;;
+            *) echo "::error::URL da homologação precisa ser https."; exit 1 ;;
+          esac
+          case "$alvo" in
+            *adapt2learn-api*) echo "::error::A URL aponta para a PRODUÇÃO."; exit 1 ;;
+          esac
+          [ -n "$E2E_ALUNO_SENHA" ] || {
+            echo "::error::Falta o secret HOMOLOG_SENHA_ALUNO no environment homologacao."; exit 1
+          }
+          echo "E2E_BASE_URL=$alvo" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.x'
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Aquecer o backend da homologação
+        run: node scripts/e2e/aquecer.mjs
+
+      - name: Observar
+        run: npx playwright test --config playwright.observar.config.js --trace off
