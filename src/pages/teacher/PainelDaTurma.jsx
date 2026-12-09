@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { LuUsers, LuUserCheck, LuUserX, LuTriangleAlert, LuTarget } from 'react-icons/lu'
 import { listarTurmas, painelDaTurma } from '../../api/turmasApi'
-import { gravarMetaDaEscola, lerMetaDaEscola } from '../../api/metaDaEscolaApi'
 import { useProfile } from '../../auth/ProfileContext'
-import { celulaDaMeta, lerCampoDeMinutos, podeMudarMeta } from '../../utils/metaDaEscola'
+import { celulaDaMeta, podeMudarMeta } from '../../utils/metaDaEscola'
+import LinkInterno from '../../components/LinkInterno'
 import {
   destaques,
   estadoDoPainel,
@@ -114,7 +114,13 @@ export default function PainelDaTurma() {
         </Field>
       )}
 
-      {podeMudarMeta(profile) && <MetaDaEscola aoGravar={() => setTentativa(n => n + 1)} />}
+      {/* A meta é da escola: muda em Minha escola (front #145); aqui fica só a leitura. */}
+      {podeMudarMeta(profile) && (
+        <p style={{ margin: '0 0 20px', color: 'var(--a2l-ink-600)' }}>
+          A meta semanal da escola agora fica em{' '}
+          <LinkInterno to="/escola">Minha escola</LinkInterno>.
+        </p>
+      )}
 
       {turmaId && (
         <ConteudoDoPainel
@@ -276,96 +282,6 @@ function CelulaDaMeta({ celula }) {
  * aparece para quem o backend deixa gravar; escola com estudo recebe 409 de
  * lá, e a mensagem do backend aparece aqui.
  */
-function MetaDaEscola({ aoGravar }) {
-  const [atual, setAtual] = useState(undefined)
-  const [campo, setCampo] = useState('')
-  const [erro, setErro] = useState(null)
-  const [aviso, setAviso] = useState(null)
-  const [gravando, setGravando] = useState(false)
-
-  useEffect(() => {
-    let vivo = true
-    lerMetaDaEscola()
-      .then(m => {
-        if (!vivo) return
-        setAtual(m)
-        setCampo(m === null ? '' : String(m))
-      })
-      .catch(err => {
-        if (vivo) setErro(err?.message || 'Não foi possível ler a meta.')
-      })
-    return () => {
-      vivo = false
-    }
-  }, [])
-
-  const gravar = async e => {
-    e.preventDefault()
-    setAviso(null)
-    const lido = lerCampoDeMinutos(campo)
-    if (!lido.ok) {
-      setErro(lido.erro)
-      return
-    }
-    setErro(null)
-    setGravando(true)
-    try {
-      const m = await gravarMetaDaEscola(lido.minutos)
-      setAtual(m)
-      setCampo(m === null ? '' : String(m))
-      setAviso(m === null ? 'Meta desligada.' : `Meta gravada: ${m} minutos por semana.`)
-      aoGravar()
-    } catch (err) {
-      setErro(err?.message || 'Não foi possível gravar a meta.')
-    } finally {
-      setGravando(false)
-    }
-  }
-
-  return (
-    <Card style={{ marginBottom: 20 }}>
-      <CardHeader
-        icon={<LuTarget size={18} />}
-        title="Meta semanal da escola"
-        subtitle={
-          atual === undefined
-            ? 'Carregando…'
-            : atual === null
-              ? 'Desligada. Os alunos não veem meta nenhuma.'
-              : `Ligada: ${atual} minutos de prática por aluno, por semana.`
-        }
-      />
-      <form
-        onSubmit={gravar}
-        style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}
-      >
-        <Field
-          label="Minutos por semana"
-          hint="Deixe vazio para desligar. Cada aluno vê só o próprio progresso, sem ranking."
-          error={erro}
-          style={{ maxWidth: 280 }}
-        >
-          <input
-            type="text"
-            inputMode="numeric"
-            value={campo}
-            onChange={e => setCampo(e.target.value)}
-            disabled={atual === undefined || gravando}
-          />
-        </Field>
-        <Button type="submit" variant="primary" disabled={atual === undefined || gravando}>
-          {gravando ? 'Gravando…' : 'Gravar'}
-        </Button>
-      </form>
-      {aviso && (
-        <Alert tone="success" style={{ marginTop: 12 }}>
-          {aviso}
-        </Alert>
-      )}
-    </Card>
-  )
-}
-
 function Tabela({ cabecalho, linhas }) {
   return (
     <div className="a2l-table-wrap">

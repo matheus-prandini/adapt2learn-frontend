@@ -100,6 +100,8 @@ export interface paths {
         /**
          * Painel Da Turma
          * @description Quem jogou, tempo respondendo, acerto por habilidade e travas da semana (#150).
+         *
+         *     Cada habilidade vem com o texto curto do catálogo ao lado do código (#355).
          */
         get: operations["painel_da_turma_api_classes__class_id__painel_get"];
         put?: never;
@@ -1577,6 +1579,8 @@ export interface components {
         AcertoNaHabilidade: {
             /** Acertos */
             acertos: number;
+            /** Descricao */
+            descricao?: string | null;
             /** Skill */
             skill: string;
             /** Tentativas */
@@ -3916,6 +3920,8 @@ export interface components {
          * @description Habilidade em que o aluno terminou a semana errando seguidamente.
          */
         Travado: {
+            /** Descricao */
+            descricao?: string | null;
             /** Erros Seguidos */
             erros_seguidos: number;
             /** Skill */

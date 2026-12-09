@@ -8,6 +8,17 @@
             "title": "Acertos",
             "type": "integer"
           },
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
           "skill": {
             "title": "Skill",
             "type": "string"
@@ -5852,6 +5863,17 @@
         "additionalProperties": false,
         "description": "Habilidade em que o aluno terminou a semana errando seguidamente.",
         "properties": {
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
           "erros_seguidos": {
             "title": "Erros Seguidos",
             "type": "integer"
@@ -7084,7 +7106,7 @@
     },
     "/api/classes/{class_id}/painel": {
       "get": {
-        "description": "Quem jogou, tempo respondendo, acerto por habilidade e travas da semana (#150).",
+        "description": "Quem jogou, tempo respondendo, acerto por habilidade e travas da semana (#150).\n\nCada habilidade vem com o texto curto do catálogo ao lado do código (#355).",
         "operationId": "painel_da_turma_api_classes__class_id__painel_get",
         "parameters": [
           {
