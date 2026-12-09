@@ -64,6 +64,16 @@ test.describe('turma', () => {
       const formulario = aluno.locator('form').filter({ has: campo })
       const botao = formulario.getByRole('button', { name: 'Entrar', exact: true })
 
+      // O aluno sintético já entrou em turmas de execuções anteriores. Com a
+      // turma no /me (front #136, adapt2learn#354), o painel diz em que turma
+      // ele está e o código fica atrás de "Trocar de turma".
+      await test.step('abre o código (atrás de "Trocar de turma", se já tem turma)', async () => {
+        const trocar = aluno.getByRole('button', { name: 'Trocar de turma' })
+        await expect(campo.or(trocar).first()).toBeVisible()
+        if (await trocar.isVisible()) await trocar.click()
+        await expect(campo).toBeVisible()
+      })
+
       await test.step('código errado: o erro aparece abaixo do campo', async () => {
         await campo.fill(codigoErradoPara(codigo))
         await botao.click()
@@ -73,9 +83,19 @@ test.describe('turma', () => {
       })
 
       await test.step('código certo: o aluno está na turma', async () => {
+        const resposta = aluno.waitForResponse(
+          r =>
+            new URL(r.url()).pathname === '/api/classes/entrar' && r.request().method() === 'POST'
+        )
         await campo.fill(codigo)
         await botao.click()
-        await expect(formulario.getByText(`Pronto! Você está na turma ${nome}.`)).toBeVisible()
+        expect((await resposta).status(), 'POST /classes/entrar').toBeLessThan(300)
+        // Sem turma antes, o cartão do código some ao entrar (o perfil recarrega
+        // e o painel toma o lugar); trocando, ele fica com o "Pronto!". O estado
+        // que dura é o do /me: na tela nova, o painel diz qual é a turma.
+        await aluno.goto('/')
+        await expect(aluno.getByText(`Você está na turma ${nome}`, { exact: true })).toBeVisible()
+        await expect(aluno.getByRole('button', { name: 'Trocar de turma' })).toBeVisible()
       })
 
       // Aluno sem escola (front #136): em /select, o campo do código vem com
@@ -123,7 +143,9 @@ test.describe('turma', () => {
 
       await test.step('aluno sem escola: o painel mostra a turma', async () => {
         await semEscola.goto('/')
-        await expect(semEscola.getByText(`Você está na turma ${nome}`)).toBeVisible()
+        await expect(
+          semEscola.getByText(`Você está na turma ${nome}`, { exact: true })
+        ).toBeVisible()
         await expect(semEscola.getByRole('button', { name: 'Trocar de turma' })).toBeVisible()
       })
     } finally {
