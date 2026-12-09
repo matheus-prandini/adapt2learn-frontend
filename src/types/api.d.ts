@@ -2085,10 +2085,25 @@ export interface components {
             /** Id */
             id: string;
             /**
+             * Interrompido
+             * @description A geração foi cortada antes do fim (#402): o job esgotou as tentativas. As questões gravadas até ali ficam; o professor pode gerar de novo. Ausente quando a geração não foi interrompida.
+             */
+            interrompido?: boolean | null;
+            /**
+             * Motivo Da Interrupcao
+             * @description Código do motivo da interrupção: prazo_esgotado ou tentativas_esgotadas.
+             */
+            motivo_da_interrupcao?: string | null;
+            /**
              * Motivo Do Legado
              * @description Código do motivo do fallback, quando o legado entrou: sem_trechos_pedagogicos, sem_planos_de_questao, todas_reprovadas_na_validacao, falha_no_modelo, falha_na_geracao_pedagogica ou erro_inesperado.
              */
             motivo_do_legado?: string | null;
+            /**
+             * Questoes Ao Interromper
+             * @description Quantas questões o documento tinha quando a geração foi interrompida.
+             */
+            questoes_ao_interromper?: number | null;
             /** Subarea */
             subarea?: string | null;
         } & {

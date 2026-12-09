@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { CONVITE_A_REVISAR, descreverGerador, linhaDoGerador } from './geradorDoDocumento'
+import {
+  CONVITE_A_COMPLETAR,
+  CONVITE_A_REVISAR,
+  descreverGerador,
+  linhaDaInterrupcao,
+  linhaDoGerador,
+} from './geradorDoDocumento'
 
 describe('descreverGerador (adapt2learn#285, #155)', () => {
   it('documento antigo ou em processamento, sem os campos, mostra "—"', () => {
@@ -83,5 +89,60 @@ describe('descreverGerador (adapt2learn#285, #155)', () => {
     for (const d of docs) {
       expect(linhaDoGerador(d)).not.toMatch(/Gerador|antigo|[Pp]edag[óo]gic|legado/)
     }
+  })
+})
+
+describe('linhaDaInterrupcao (adapt2learn#402)', () => {
+  it('documento não interrompido não mostra aviso', () => {
+    expect(linhaDaInterrupcao({})).toBeNull()
+    expect(linhaDaInterrupcao(null)).toBeNull()
+    expect(linhaDaInterrupcao(undefined)).toBeNull()
+    expect(linhaDaInterrupcao({ interrompido: false })).toBeNull()
+    expect(linhaDaInterrupcao({ interrompido: 'true' })).toBeNull()
+  })
+
+  it('prazo esgotado, com as questões que ficaram', () => {
+    expect(
+      linhaDaInterrupcao({
+        interrompido: true,
+        motivo_da_interrupcao: 'prazo_esgotado',
+        questoes_ao_interromper: 8,
+      })
+    ).toBe(
+      `Geração interrompida: o tempo de processamento acabou. 8 questões foram geradas. ${CONVITE_A_COMPLETAR}`
+    )
+  })
+
+  it('singular, zero e tentativas esgotadas', () => {
+    expect(
+      linhaDaInterrupcao({
+        interrompido: true,
+        motivo_da_interrupcao: 'tentativas_esgotadas',
+        questoes_ao_interromper: 1,
+      })
+    ).toBe(
+      `Geração interrompida: o processamento parou no meio. 1 questão foi gerada. ${CONVITE_A_COMPLETAR}`
+    )
+    expect(linhaDaInterrupcao({ interrompido: true, questoes_ao_interromper: 0 })).toContain(
+      'Nenhuma questão foi gerada.'
+    )
+  })
+
+  it('código desconhecido nunca aparece cru, e contagem estranha some', () => {
+    const linha = linhaDaInterrupcao({
+      interrompido: true,
+      motivo_da_interrupcao: 'codigo_novo',
+      questoes_ao_interromper: '8',
+    })
+    expect(linha).toBe(
+      `Geração interrompida: o processamento parou no meio. ${CONVITE_A_COMPLETAR}`
+    )
+    expect(linha).not.toContain('codigo_novo')
+    expect(
+      linhaDaInterrupcao({ interrompido: true, motivo_da_interrupcao: 'toString' })
+    ).not.toContain('toString')
+    expect(linhaDaInterrupcao({ interrompido: true, questoes_ao_interromper: -1 })).not.toMatch(
+      /questão|questões/
+    )
   })
 })

@@ -1293,6 +1293,30 @@
             "title": "Id",
             "type": "string"
           },
+          "interrompido": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A geração foi cortada antes do fim (#402): o job esgotou as tentativas. As questões gravadas até ali ficam; o professor pode gerar de novo. Ausente quando a geração não foi interrompida.",
+            "title": "Interrompido"
+          },
+          "motivo_da_interrupcao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Código do motivo da interrupção: prazo_esgotado ou tentativas_esgotadas.",
+            "title": "Motivo Da Interrupcao"
+          },
           "motivo_do_legado": {
             "anyOf": [
               {
@@ -1304,6 +1328,18 @@
             ],
             "description": "Código do motivo do fallback, quando o legado entrou: sem_trechos_pedagogicos, sem_planos_de_questao, todas_reprovadas_na_validacao, falha_no_modelo, falha_na_geracao_pedagogica ou erro_inesperado.",
             "title": "Motivo Do Legado"
+          },
+          "questoes_ao_interromper": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quantas questões o documento tinha quando a geração foi interrompida.",
+            "title": "Questoes Ao Interromper"
           },
           "subarea": {
             "anyOf": [
