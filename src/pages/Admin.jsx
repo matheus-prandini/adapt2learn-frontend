@@ -12,6 +12,7 @@ import {
   LuListChecks,
   LuSchool,
   LuSparkles,
+  LuBot,
 } from 'react-icons/lu'
 import { listGamesWithIcons } from '../api/games'
 import { useProfile } from '../auth/ProfileContext'
@@ -27,6 +28,7 @@ import ProfessoresTab from './admin/ProfessoresTab'
 import EquipeTab from './admin/EquipeTab'
 import EscolasTab from './admin/EscolasTab'
 import CustoDeIaTab from './admin/CustoDeIaTab'
+import IaDosJogosTab from './admin/IaDosJogosTab'
 import { veCustoDeIa } from '../utils/custoDeIa'
 import { escolaInicial } from './admin/escolaInicial'
 import { useEscolas } from '../hooks/useEscolas'
@@ -44,6 +46,7 @@ const ADMIN_TABS = [
   { id: 'escolas', label: 'Escolas', icon: <LuListChecks size={16} /> },
   // Só para a marca platform_admin (front #124, ABAS_DA_PLATAFORMA); a API recusa os demais.
   { id: 'custo-ia', label: 'Custo de IA', icon: <LuSparkles size={16} /> },
+  { id: 'ia-jogos', label: 'IA dos jogos', icon: <LuBot size={16} /> },
 ]
 
 /**
@@ -185,6 +188,7 @@ export default function Admin() {
         {panel('equipe', <EquipeTab school={selectedSchool} onSchoolChange={setSelectedSchool} />)}
         {panel('escolas', <EscolasTab />)}
         {veCustoDeIa(profile) && panel('custo-ia', <CustoDeIaTab />)}
+        {veCustoDeIa(profile) && panel('ia-jogos', <IaDosJogosTab />)}
       </div>
     </AppShell>
   )
