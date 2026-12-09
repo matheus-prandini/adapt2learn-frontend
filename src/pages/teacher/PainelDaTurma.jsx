@@ -3,6 +3,8 @@ import { LuUsers, LuUserCheck, LuUserX, LuTriangleAlert, LuTarget } from 'react-
 import { listarTurmas, painelDaTurma } from '../../api/turmasApi'
 import { gravarMetaDaEscola, lerMetaDaEscola } from '../../api/metaDaEscolaApi'
 import { useProfile } from '../../auth/ProfileContext'
+import { habilidadesParaSugerir } from '../../utils/sugestaoDeAtividade'
+import SugestaoDeAtividade from './SugestaoDeAtividade'
 import { guardarUltimaTurma, lerUltimaTurma, turmaParaAbrir } from '../../utils/orientacaoDaEquipe'
 import { celulaDaMeta, lerCampoDeMinutos, podeMudarMeta } from '../../utils/metaDaEscola'
 import {
@@ -130,6 +132,7 @@ export default function PainelDaTurma() {
 
       {turmaId && (
         <ConteudoDoPainel
+          turmaId={turmaId}
           estado={estadoDoPainel({ carregando, erro, painel })}
           painel={painel}
           erro={erro}
@@ -140,7 +143,7 @@ export default function PainelDaTurma() {
   )
 }
 
-function ConteudoDoPainel({ estado, painel, erro, tentarDeNovo }) {
+function ConteudoDoPainel({ turmaId, estado, painel, erro, tentarDeNovo }) {
   if (estado === 'carregando') return <Loader label="Carregando o painel…" />
   if (estado === 'erro') {
     return (
@@ -164,6 +167,7 @@ function ConteudoDoPainel({ estado, painel, erro, tentarDeNovo }) {
 
   const janela = `nos últimos ${painel.janelaEmDias} dias`
   const travados = destaques(painel)
+  const paraSugerir = habilidadesParaSugerir(travados)
   const alunos = ordemDosAlunos(painel.alunos, painel.errosParaDestaque)
   const comMeta = painel.metaSemanalMinutos !== null
 
@@ -224,6 +228,14 @@ function ConteudoDoPainel({ estado, painel, erro, tentarDeNovo }) {
               </li>
             ))}
           </ul>
+          {paraSugerir.map(h => (
+            <SugestaoDeAtividade
+              key={`${turmaId}-${h.skill}`}
+              turmaId={turmaId}
+              skill={h.skill}
+              alunos={h.alunos}
+            />
+          ))}
         </Card>
       )}
 
