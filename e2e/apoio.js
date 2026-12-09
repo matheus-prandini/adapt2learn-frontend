@@ -19,6 +19,14 @@ export const CONTAS = {
     senha: process.env.E2E_ALUNO_SENHA || '',
     senhaEm: 'E2E_ALUNO_SENHA',
   },
+  // Aluno sem escola (front #136, adapt2learn#353): entra pela primeira vez
+  // por código de turma. O smoke do backend devolve o perfil dele ao da
+  // semente a cada lote (scripts/resetar_aluno_sem_escola.py).
+  alunoSemEscola: {
+    email: process.env.E2E_ALUNO_SEM_ESCOLA_EMAIL || `aluno-sem-escola@${DOMINIO}`,
+    senha: process.env.E2E_ALUNO_SENHA || '',
+    senhaEm: 'E2E_ALUNO_SENHA',
+  },
   professor: {
     email: process.env.E2E_PROFESSOR_EMAIL || `professor.sintetico@${DOMINIO}`,
     senha: process.env.E2E_PROFESSOR_SENHA || '',

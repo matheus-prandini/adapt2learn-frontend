@@ -5,7 +5,10 @@
 //
 // Não há rota para desativar turma (a API tem só criar, listar, trocar código e
 // painel). Cada execução deixa uma turma com o prefixo "E2E " na escola
-// sintética, e a limpeza fica com o backend (ver a PR).
+// sintética; a semente do backend desativa as de mais de 24 h (adapt2learn#356).
+//
+// O mesmo código serve ao aluno sem escola (front #136), que entra pela
+// primeira vez por ele.
 import { expect, test } from '@playwright/test'
 import { entrar } from './apoio.js'
 import { codigoDoRotulo, codigoErradoPara, nomeDaTurmaDoE2E } from '../scripts/e2e/regras.mjs'
@@ -17,6 +20,7 @@ test.describe('turma', () => {
     // Professor e aluno em contextos separados: sessões do Firebase separadas.
     const contextoDoProfessor = await browser.newContext()
     const contextoDoAluno = await browser.newContext()
+    const contextoDoAlunoSemEscola = await browser.newContext()
     try {
       const professor = await contextoDoProfessor.newPage()
       await entrar(professor, 'professor')
@@ -73,7 +77,57 @@ test.describe('turma', () => {
         await botao.click()
         await expect(formulario.getByText(`Pronto! Você está na turma ${nome}.`)).toBeVisible()
       })
+
+      // Aluno sem escola (front #136): em /select, o campo do código vem com
+      // foco no lugar do aviso de "sem escola". Com o código aceito, a grade
+      // de jogos carrega na mesma tela, sem recarregar a página, e o painel
+      // passa a dizer em que turma ele está (adapt2learn#354).
+      const semEscola = await contextoDoAlunoSemEscola.newPage()
+      await entrar(semEscola, 'alunoSemEscola')
+      await test.step('aluno sem escola: o código da turma no lugar dos jogos', async () => {
+        await semEscola.goto('/select')
+        await expect(semEscola.getByRole('heading', { name: 'Escolha um jogo' })).toBeVisible()
+        const campoSemEscola = semEscola.getByLabel('Código da turma')
+        const temCampo = await campoSemEscola
+          .waitFor({ timeout: 15_000 })
+          .then(() => true)
+          .catch(() => false)
+        if (!temCampo) {
+          throw new Error(
+            'o aluno sem escola não viu o campo do código: a conta já tem escola, ' +
+              'e o reset do smoke da homologação (resetar_aluno_sem_escola) não rodou'
+          )
+        }
+        await expect(campoSemEscola).toBeFocused()
+        await expect(semEscola.getByText(/Fale com o administrador/)).toHaveCount(0)
+      })
+
+      await test.step('aluno sem escola: entra e vê a grade, sem recarregar', async () => {
+        // Marca na janela: some se a página recarregar (F5 ou navegação completa).
+        await semEscola.evaluate(() => {
+          window.__e2eSemRecarga = true
+        })
+        const campoSemEscola = semEscola.getByLabel('Código da turma')
+        await campoSemEscola.fill(codigo)
+        await semEscola
+          .locator('form')
+          .filter({ has: campoSemEscola })
+          .getByRole('button', { name: 'Entrar', exact: true })
+          .click()
+        await expect(semEscola.getByLabel('Código da turma')).toHaveCount(0)
+        await expect(semEscola.getByRole('heading', { name: 'Escolha um jogo' })).toBeVisible()
+        await expect(semEscola.locator('[role="button"].a2l-card').first()).toBeVisible()
+        const semRecarga = await semEscola.evaluate(() => window.__e2eSemRecarga === true)
+        expect(semRecarga, 'a tela recarregou para mostrar os jogos').toBe(true)
+      })
+
+      await test.step('aluno sem escola: o painel mostra a turma', async () => {
+        await semEscola.goto('/')
+        await expect(semEscola.getByText(`Você está na turma ${nome}`)).toBeVisible()
+        await expect(semEscola.getByRole('button', { name: 'Trocar de turma' })).toBeVisible()
+      })
     } finally {
+      await contextoDoAlunoSemEscola.close()
       await contextoDoAluno.close()
       await contextoDoProfessor.close()
     }
