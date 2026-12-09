@@ -8,6 +8,7 @@ import {
   LuSettings,
   LuActivity,
   LuUserCheck,
+  LuListChecks,
   LuSchool,
 } from 'react-icons/lu'
 import { listGamesWithIcons } from '../api/games'
@@ -22,6 +23,7 @@ import { useAcessoAoCatalogo } from '../auth/useAcessoAoCatalogo'
 import AdaptacaoTab from './admin/AdaptacaoTab'
 import ProfessoresTab from './admin/ProfessoresTab'
 import EquipeTab from './admin/EquipeTab'
+import EscolasTab from './admin/EscolasTab'
 import { escolaInicial } from './admin/escolaInicial'
 import { useEscolas } from '../hooks/useEscolas'
 
@@ -34,6 +36,7 @@ const ADMIN_TABS = [
   { id: 'adaptacao', label: 'Adaptação', icon: <LuActivity size={16} /> },
   { id: 'professores', label: 'Professores', icon: <LuUserCheck size={16} /> },
   { id: 'equipe', label: 'Equipe', icon: <LuSchool size={16} /> },
+  { id: 'escolas', label: 'Escolas', icon: <LuListChecks size={16} /> },
 ]
 
 /**
@@ -140,6 +143,7 @@ export default function Admin() {
         {panel('adaptacao', <AdaptacaoTab />)}
         {panel('professores', <ProfessoresTab />)}
         {panel('equipe', <EquipeTab school={selectedSchool} onSchoolChange={setSelectedSchool} />)}
+        {panel('escolas', <EscolasTab />)}
       </div>
     </AppShell>
   )
