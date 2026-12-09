@@ -35,6 +35,10 @@ const ANOTACOES = new Set(['$id', '$schema', 'title', 'description'])
 
 /** Palavras que o validador sabe conferir. */
 const CONFERIDAS = new Set([
+  'anyOf',
+  'const',
+  'minItems',
+  'maxItems',
   'type',
   'properties',
   'required',
@@ -72,6 +76,20 @@ export function validarPeloEsquema(valor, esquema, onde = '') {
   }
   if (erros.length) return erros
 
+  if (esquema.anyOf !== undefined) {
+    const tentativas = esquema.anyOf.map(sub => validarPeloEsquema(valor, sub, onde))
+    if (!tentativas.some(t => t.length === 0)) {
+      erros.push(
+        `${lugar}: não casa com nenhuma das ${esquema.anyOf.length} formas aceitas (${tentativas
+          .map(t => t[0])
+          .join(' | ')})`
+      )
+      return erros
+    }
+  }
+  if (esquema.const !== undefined && !iguais(esquema.const, valor)) {
+    erros.push(`${lugar}: tem de ser ${JSON.stringify(esquema.const)}`)
+  }
   const tipo = tipoDe(valor)
   if (esquema.type !== undefined) {
     const esperado = esquema.type
@@ -94,6 +112,12 @@ export function validarPeloEsquema(valor, esquema, onde = '') {
     }
   }
   if (tipo === 'array') {
+    if (esquema.minItems !== undefined && valor.length < esquema.minItems) {
+      erros.push(`${lugar}: menos de ${esquema.minItems} item(ns)`)
+    }
+    if (esquema.maxItems !== undefined && valor.length > esquema.maxItems) {
+      erros.push(`${lugar}: mais de ${esquema.maxItems} itens`)
+    }
     if (esquema.uniqueItems === true) {
       const vistos = new Set()
       for (const item of valor) {

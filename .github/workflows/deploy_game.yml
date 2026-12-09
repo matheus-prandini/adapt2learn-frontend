@@ -107,6 +107,12 @@ jobs:
       - name: Conferir o manifesto da versão (game.json)
         run: node scripts/manifesto-do-jogo.mjs "$RUNNER_TEMP/jogo/versao" --id "$GAME_ID" --versao "$VERSION"
 
+      # 7c) Segredo (ADR 0015 passo 1, #186): StreamingAssets/ é servido a quem
+      # abre o jogo. JSON de lá com campo de chave preenchido recusa a versão;
+      # o resumo diz o arquivo e o campo, nunca o valor.
+      - name: Recusar chave em StreamingAssets
+        run: node scripts/recusar-chave-no-jogo.mjs "$RUNNER_TEMP/jogo/versao"
+
       # 8) Versão imutável (ADR 0009 §1): public/games/<id>/<versao>/ é escrita
       # uma vez e nunca sobrescrita. O marcador .publicada sobe por último, então
       # uma execução que parou no meio não conta como publicada e é refeita.

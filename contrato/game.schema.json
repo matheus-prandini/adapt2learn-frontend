@@ -5,10 +5,23 @@
   "description": "Manifesto de uma versão de jogo (ADR 0012). Gerado por scripts/gerar_openapi.py a partir de contrato/jogo.openapi.json: não edite à mão.",
   "properties": {
     "alternativas": {
-      "description": "Formato das alternativas que o jogo exibe. Só 'numerica' hoje.",
-      "enum": [
-        "numerica"
-      ]
+      "anyOf": [
+        {
+          "items": {
+            "enum": [
+              "numerica",
+              "texto"
+            ]
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        {
+          "const": "numerica"
+        }
+      ],
+      "description": "Tipos de alternativa que o jogo desenha: lista de 'numerica' e 'texto' (ADR 0014). O texto 'numerica' sozinho, formato de antes, vale ['numerica']."
     },
     "eventos": {
       "description": "Nomes de evento (event_type) que o jogo grava em POST /api/events/game.",
