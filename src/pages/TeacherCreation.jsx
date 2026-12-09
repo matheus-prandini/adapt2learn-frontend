@@ -5,6 +5,8 @@ import { apiJson } from '../api/httpClient'
 import { useProfile } from '../auth/ProfileContext'
 import { listWordChallengesForSchool } from '../api/wordChallengesApi'
 import { buildContentCatalog, grafiaDoCatalogo } from '../utils/contentOptions'
+import { lerItensDoJogoPorTipo } from '../api/itensPorTipoApi'
+import { avisoDosItensForaDoTipo } from '../utils/itensForaDoTipo'
 import DocumentsSection from './teacher/DocumentsSection'
 import WordChallengesSection from './teacher/WordChallengesSection'
 import ContentContextFields from './teacher/ContentContextFields'
@@ -30,6 +32,8 @@ export default function TeacherCreation() {
   const [disciplineIsCustom, setDisciplineIsCustom] = useState(false)
   const [activeTab, setActiveTab] = useState('documents')
   const [loading, setLoading] = useState(true)
+  const [avisoDoTipo, setAvisoDoTipo] = useState(null)
+  const [rodadaDoCatalogo, setRodadaDoCatalogo] = useState(0)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -90,6 +94,7 @@ export default function TeacherCreation() {
       console.error(err)
     } finally {
       setLoadingContentOptions(false)
+      setRodadaDoCatalogo(n => n + 1)
     }
   }, [schoolId])
 
@@ -100,6 +105,26 @@ export default function TeacherCreation() {
   const disciplinaEfetiva = grafiaDoCatalogo(discipline, disciplineOptions)
   const subareaOptions = contentCatalog.getSubareas(disciplinaEfetiva)
   const subareaEfetiva = grafiaDoCatalogo(subarea, subareaOptions)
+
+  // Quantos itens da subárea o jogo não desenha pelo tipo de alternativa
+  // (#184). Espera a digitação parar e recomeça quando o catálogo recarrega
+  // (documento novo muda a conta). Sem contagem, sem aviso.
+  useEffect(() => {
+    setAvisoDoTipo(null)
+    if (!gameId || !disciplinaEfetiva || !subareaEfetiva) return undefined
+    let vivo = true
+    const espera = setTimeout(async () => {
+      const contagem = await lerItensDoJogoPorTipo(gameId, {
+        discipline: disciplinaEfetiva,
+        subarea: subareaEfetiva,
+      })
+      if (vivo) setAvisoDoTipo(avisoDosItensForaDoTipo(contagem))
+    }, 400)
+    return () => {
+      vivo = false
+      clearTimeout(espera)
+    }
+  }, [gameId, disciplinaEfetiva, subareaEfetiva, rodadaDoCatalogo])
 
   const handleGameChange = newGameId => {
     setGameId(newGameId)
@@ -158,6 +183,7 @@ export default function TeacherCreation() {
           disciplineOptions={disciplineOptions}
           subareaOptions={subareaOptions}
           loadingOptions={loadingContentOptions}
+          avisoDoTipo={avisoDoTipo}
         />
       </div>
 
