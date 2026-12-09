@@ -1,10 +1,4 @@
-matheus-prandini/adapt2learn@1e614d899da3d6f1ece5379d043540a93108523c
-contrato/openapi.json do backend na branch claude/me-sem-escola (adapt2learn#374),
-que é a main do backend mais uma mudança: `school_id` deixa de ser obrigatório
-na resposta de GET /me (UserPublic). Aluno sem escola recebe 200 sem o campo,
-em vez de 500. O oasdiff marca isso como quebra (response-property-became-optional),
-mas este lado já trata o campo ausente (`situacaoDaTurma` devolve `sem-escola`,
-e as telas leem `profile?.school_id`). Este PR entra primeiro.
+matheus-prandini/adapt2learn@fef982f (branch claude/analise-sem-colisao, adapt2learn#390)
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e

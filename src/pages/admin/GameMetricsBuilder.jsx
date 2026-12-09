@@ -5,6 +5,7 @@ import { apiJson, jsonBody } from '../../api/httpClient'
 import { Button, Field, Stat, EmptyState, Card } from '../../components/ui'
 import { numeroBr } from '../../utils/formatoBr'
 import SectionTitle from './SectionTitle'
+import { linhasDoResultado } from './resultadosDaAnalise'
 
 const OPERATIONS = [
   { value: 'count', label: 'Contagem' },
@@ -267,10 +268,10 @@ export default function GameMetricsBuilder({ games, range }) {
       {results && (
         <section>
           <SectionTitle>Resultados</SectionTitle>
-          {Object.keys(results.results || {}).length > 0 ? (
+          {linhasDoResultado(results).length > 0 ? (
             <div className="a2l-grid a2l-grid--stats">
-              {Object.entries(results.results).map(([key, value]) => (
-                <Stat key={key} label={key.replace(/_/g, ' ')} value={formatValue(value)} />
+              {linhasDoResultado(results).map(linha => (
+                <Stat key={linha.chave} label={linha.rotulo} value={formatValue(linha.valor)} />
               ))}
             </div>
           ) : (

@@ -1671,11 +1671,18 @@ export interface components {
          * AnaliseCustomizada
          * @description `POST /events/game/custom`.
          *
-         *     As chaves de `results` são montadas pelo pedido (`count_<campo>`,
-         *     `avg_<campo>`...), e o valor pode ser número, `null` ou uma mensagem de
-         *     operação não suportada: por isso `Dict[str, Any]`.
+         *     `resultados` tem uma entrada por operação, na ordem pedida, e é o que não
+         *     colide (#390). `results` é o dicionário de antes: a chave é sempre
+         *     `<operação>_<último pedaço do campo>` (`count_acertou`), e duas operações
+         *     com a mesma chave guardam só a última. O valor pode ser número, `null` ou
+         *     uma mensagem de operação não suportada: por isso `Dict[str, Any]`.
          */
         AnaliseCustomizada: {
+            /**
+             * Resultados
+             * @default []
+             */
+            resultados?: components["schemas"]["ResultadoDaOperacao"][];
             /** Results */
             results: {
                 [key: string]: unknown;
@@ -3508,6 +3515,29 @@ export interface components {
             saved_count: number;
             /** Status */
             status: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * ResultadoDaOperacao
+         * @description Uma operação de `POST /events/game/custom`, na ordem do pedido (#390).
+         *
+         *     `campo`, `operacao` e `condicao` voltam como vieram, para quem lê saber de
+         *     qual operação é cada valor. `valor` pode ser número, `null` (campo sem
+         *     valor nos eventos, ou média sem nenhum valor que case) ou a mensagem de
+         *     operação não suportada.
+         */
+        ResultadoDaOperacao: {
+            /** Campo */
+            campo: string;
+            /** Condicao */
+            condicao?: {
+                [key: string]: unknown;
+            } | null;
+            /** Operacao */
+            operacao: string;
+            /** Valor */
+            valor?: unknown;
         } & {
             [key: string]: unknown;
         };
