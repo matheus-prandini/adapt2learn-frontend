@@ -256,6 +256,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/escola/jogos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Os jogos do catálogo como a escola do token os configurou (versão e ativo) */
+        get: operations["jogos_da_escola_api_escola_jogos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/escola/jogos/{game_id}": {
         parameters: {
             query?: never;
@@ -318,6 +335,24 @@ export interface paths {
         };
         /** O que a escola do token oferece aos alunos: jogos, disciplinas e subáreas */
         get: operations["oferta_da_escola_do_token_api_escola_oferta_get"];
+        /** O school_admin grava a oferta da própria escola: jogos, disciplinas e subáreas */
+        put: operations["gravar_oferta_api_escola_oferta_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/escola/oferta/configurada": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A oferta gravada no cadastro da escola do token (coordenação) */
+        get: operations["oferta_configurada_api_escola_oferta_configurada_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2619,6 +2654,26 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * JogoNaEscola
+         * @description Um jogo do catálogo como a escola do token o configurou (#363).
+         */
+        JogoNaEscola: {
+            /** Ativo */
+            ativo: boolean;
+            /** Caminho */
+            caminho?: string | null;
+            /** Game Id */
+            game_id: string;
+            /** Nome */
+            nome?: string | null;
+            /** Versao */
+            versao?: string | null;
+            /** Versao Padrao */
+            versao_padrao?: string | null;
+            /** Versoes */
+            versoes: components["schemas"]["VersaoPublicadaDoJogo"][];
+        };
+        /**
          * JogoNaLista
          * @description Um item de `GET /games` (a tela de escolha de jogo do aluno).
          *
@@ -2643,6 +2698,16 @@ export interface components {
             path?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * JogosDaEscola
+         * @description `GET /escola/jogos`: todos os jogos do catálogo, inclusive os desativados.
+         */
+        JogosDaEscola: {
+            /** Com Estudo */
+            com_estudo: boolean;
+            /** Jogos */
+            jogos: components["schemas"]["JogoNaEscola"][];
         };
         /** JogosDasMetricas */
         JogosDasMetricas: {
@@ -2891,6 +2956,23 @@ export interface components {
              */
             serie?: string | null;
         };
+        /**
+         * OfertaConfigurada
+         * @description A oferta gravada no cadastro da escola, como a coordenação a configura.
+         *
+         *     Diferente de ``GET /escola/oferta``, que diz o que o aluno vê: aqui é o que
+         *     está gravado, inclusive em escola com estudo (onde a oferta não filtra).
+         */
+        OfertaConfigurada: {
+            /** Com Estudo */
+            com_estudo: boolean;
+            /** Disciplinas */
+            disciplinas?: string[] | null;
+            /** Jogos */
+            jogos?: string[] | null;
+            /** Subareas */
+            subareas?: string[] | null;
+        };
         /** OfertaDaEscola */
         OfertaDaEscola: {
             /** Disciplinas */
@@ -3038,6 +3120,32 @@ export interface components {
              * @example 60
              */
             minutos: number | null;
+        };
+        /**
+         * PedidoDeOferta
+         * @description O ``PUT``: as três chaves são obrigatórias (``null`` para "todos"), como num
+         *     ``PUT`` que substitui a oferta inteira.
+         */
+        PedidoDeOferta: {
+            /**
+             * Disciplinas
+             * @example [
+             *       "Matemática"
+             *     ]
+             */
+            disciplinas: string[] | null;
+            /**
+             * Jogos
+             * @example [
+             *       "jogoSintetico"
+             *     ]
+             */
+            jogos: string[] | null;
+            /**
+             * Subareas
+             * @example null
+             */
+            subareas: string[] | null;
         };
         /**
          * PedidoDeSugestao
@@ -4010,6 +4118,16 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * VersaoPublicadaDoJogo
+         * @description Uma versão que a plataforma publicou para o jogo (``game_deploys``).
+         */
+        VersaoPublicadaDoJogo: {
+            /** Publicada Em */
+            publicada_em?: string | null;
+            /** Versao */
+            versao: string;
+        };
         /** WarmupExampleResponse */
         WarmupExampleResponse: {
             /** Example Id */
@@ -4596,6 +4714,26 @@ export interface operations {
             };
         };
     };
+    jogos_da_escola_api_escola_jogos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JogosDaEscola"];
+                };
+            };
+        };
+    };
     escolher_versao_do_jogo_api_escola_jogos__game_id__put: {
         parameters: {
             query?: never;
@@ -4753,6 +4891,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OfertaDaEscola"];
+                };
+            };
+        };
+    };
+    gravar_oferta_api_escola_oferta_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeOferta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfertaConfigurada"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    oferta_configurada_api_escola_oferta_configurada_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfertaConfigurada"];
                 };
             };
         };
