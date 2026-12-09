@@ -381,7 +381,13 @@ passe.
   o teste falha dizendo que é preciso semear); e a guarda de papel da
   coordenação (entra em `/turma`, `/turmas` e `/escola`, não em `/creation` nem
   `/admin`) e do professor (sem "Minha escola", barrado em `/escola`, #133). Cada execução deixa uma turma `E2E <run>`
-  na escola sintética: não há rota para desativar turma, e a limpeza é do backend. **Como ligar:** no environment
+  na escola sintética: não há rota para desativar turma, e a limpeza é do backend. Antes do
+  Playwright, o job devolve o aluno sem escola e a escola de piloto ao estado
+  da semente com os scripts do próprio backend (`resetar_aluno_sem_escola`,
+  `resetar_escola_piloto`, #195), senão o lote seguinte falha nesses dois casos
+  e não sai tag `homolog-*`. Precisa do secret `BACKEND_LEITURA_TOKEN`
+  (`contents: read` no backend) e de escrita no Firestore da homologação para a
+  `STAGING_DEPLOY_SA`; sem o secret, avisa e segue. **Como ligar:** no environment
   `homologacao` deste repositório, os secrets `HOMOLOG_SENHA_ALUNO`,
   `HOMOLOG_SENHA_PROFESSOR`, `HOMOLOG_SENHA_COORDENACAO` e `HOMOLOG_SENHA_ADMIN`
   (as senhas da semente) e a variable de repositório
