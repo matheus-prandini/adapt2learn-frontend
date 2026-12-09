@@ -308,23 +308,131 @@ export function caminhosDaApi(texto, { binario = false } = {}) {
   const achados = []
   const vistos = new Set()
   for (const m of texto.matchAll(CAMINHO_DA_API)) {
-    const caminho = normalizarCaminho(m[1])
-    if (!caminho) continue
     const fim = m.index + m[0].length
-    const metodo = binario
-      ? null
-      : metodoDaChamada(
-          texto
-            .slice(Math.max(0, m.index - JANELA_ANTES), m.index)
-            .replace(/https?:\/\/[A-Za-z0-9.:-]+$/, ''),
-          texto.slice(fim, fim + JANELA_DEPOIS)
-        )
-    const chave = `${metodo ?? ''} ${caminho}`
-    if (vistos.has(chave)) continue
-    vistos.add(chave)
-    achados.push({ caminho, metodo })
+    // No binário as strings vêm coladas: um achado pode ter vários caminhos.
+    for (const pedaco of binario ? separarColados(m[1]) : [m[1]]) {
+      const caminho = normalizarCaminho(pedaco)
+      if (!caminho) continue
+      const metodo = binario
+        ? null
+        : metodoDaChamada(
+            texto
+              .slice(Math.max(0, m.index - JANELA_ANTES), m.index)
+              .replace(/https?:\/\/[A-Za-z0-9.:-]+$/, ''),
+            texto.slice(fim, fim + JANELA_DEPOIS)
+          )
+      const chave = `${metodo ?? ''} ${caminho}`
+      if (vistos.has(chave)) continue
+      vistos.add(chave)
+      achados.push({ caminho, metodo })
+    }
   }
   return achados
+}
+
+/**
+ * Separa caminhos colados numa string do binário (#167). As strings do C#
+ * ficam lado a lado, sem separador, e o extrator lê até o primeiro caractere
+ * fora do caminho. Corta em três lugares: no próximo `/api/` (começa outro
+ * caminho), no próximo `http` (começa uma URL) e antes do primeiro trecho com
+ * ponto (rota desta API não tem ponto: `system.runtime…` é outra string).
+ * @param {string} bruto
+ * @returns {string[]}
+ */
+export function separarColados(bruto) {
+  const pedacos = String(bruto)
+    .split(/(?=\/api\/)/)
+    .filter(p => p.startsWith('/api/'))
+  return pedacos.map(p => {
+    let corte = p.replace(/https?.*$/, '')
+    const segmentos = corte.split('/')
+    const comPonto = segmentos.findIndex((seg, i) => i > 1 && seg.includes('.'))
+    if (comPonto > -1) corte = segmentos.slice(0, comPonto).join('/')
+    return corte
+  })
+}
+
+/**
+ * As rotas do contrato (`contrato/openapi.json`) como listas de trechos, com
+ * `*` no lugar de cada `{parametro}`.
+ * @param {unknown} openapi
+ * @returns {string[][]}
+ */
+export function rotasDoContrato(openapi) {
+  const caminhos = /** @type {any} */ (openapi)?.paths
+  if (!caminhos || typeof caminhos !== 'object') return []
+  return Object.keys(caminhos)
+    .filter(c => c.startsWith('/api/'))
+    .map(c =>
+      c
+        .slice('/api/'.length)
+        .split('/')
+        .filter(Boolean)
+        .map(seg => (/^\{[^{}]+\}$/.test(seg) ? '*' : seg))
+    )
+}
+
+const casaRota = (segs, rota) =>
+  segs.length === rota.length &&
+  segs.every((seg, i) => rota[i] === '*' || seg === '{param}' || seg === rota[i])
+
+/**
+ * Confere um caminho normalizado com o contrato (#167). `confere`: é uma rota
+ * do contrato (ou, terminado em `…`, o começo de uma). `cortado`: só um começo
+ * dele é rota; devolve esse começo, o maior. `fora`: nada confere; devolve o
+ * caminho como veio. Sem rotas (contrato ausente), `sem-contrato`.
+ * @param {string} caminho
+ * @param {string[][]} rotas
+ * @returns {{ caminho: string, contrato: 'confere' | 'cortado' | 'fora' | 'sem-contrato' }}
+ */
+export function conferirComContrato(caminho, rotas) {
+  if (!rotas || rotas.length === 0) return { caminho, contrato: 'sem-contrato' }
+  const prefixo = caminho.endsWith('/…')
+  const corpo = caminho.replace(/\/…$/, '').slice('/api/'.length)
+  const segs = corpo === '…' ? [] : corpo.split('/').filter(Boolean)
+  if (prefixo || segs.length === 0) {
+    const algumaComeca = rotas.some(
+      r =>
+        r.length > segs.length &&
+        segs.every((seg, i) => r[i] === '*' || seg === '{param}' || seg === r[i])
+    )
+    return { caminho, contrato: algumaComeca ? 'confere' : 'fora' }
+  }
+  for (let k = segs.length; k >= 1; k--) {
+    const parte = segs.slice(0, k)
+    if (rotas.some(r => casaRota(parte, r))) {
+      return k === segs.length
+        ? { caminho, contrato: 'confere' }
+        : { caminho: `/api/${parte.join('/')}`, contrato: 'cortado' }
+    }
+  }
+  return { caminho, contrato: 'fora' }
+}
+
+/**
+ * Passa os caminhos de um jogo pelo contrato e junta de novo (o corte pode
+ * fazer dois caminhos virarem um só). Guarda a pior marca de cada um.
+ * @param {{ caminho: string, metodos: string[] }[]} caminhos
+ * @param {string[][]} rotas
+ */
+export function caminhosConferidos(caminhos, rotas) {
+  const ordem = { confere: 0, 'sem-contrato': 1, cortado: 2, fora: 3 }
+  /** @type {Map<string, { metodos: Set<string>, contrato: string }>} */
+  const porCaminho = new Map()
+  for (const c of caminhos) {
+    const { caminho, contrato } = conferirComContrato(c.caminho, rotas)
+    const item = porCaminho.get(caminho) ?? { metodos: new Set(), contrato }
+    for (const m of c.metodos) item.metodos.add(m)
+    if (ordem[contrato] > ordem[item.contrato]) item.contrato = contrato
+    porCaminho.set(caminho, item)
+  }
+  return [...porCaminho.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([caminho, { metodos, contrato }]) => ({
+      caminho,
+      metodos: METODOS.filter(m => metodos.has(m)),
+      contrato,
+    }))
 }
 
 /** Rótulo do método no relatório. */
@@ -436,14 +544,15 @@ export function veredito(medida) {
  * Mede cada subpasta (um jogo por subpasta) e devolve as linhas do relatório.
  * @param {string} raiz
  */
-export function medirTodos(raiz) {
+export function medirTodos(raiz, { rotas = [] } = {}) {
   const jogos = readdirSync(raiz, { withFileTypes: true })
     .filter(e => e.isDirectory())
     .map(e => e.name)
     .sort()
   return jogos.map(id => {
     const medida = medirJogo(join(raiz, id))
-    return { id, veredito: veredito(medida), entrada: entradaDaApi(medida), ...medida }
+    const caminhos = caminhosConferidos(medida.caminhos, rotas)
+    return { id, veredito: veredito(medida), entrada: entradaDaApi(medida), ...medida, caminhos }
   })
 }
 
@@ -485,26 +594,39 @@ export function relatorio(resultados) {
  * @returns {{ caminho: string, metodos: string[], jogos: number }[]}
  */
 export function agregarCaminhos(resultados) {
-  /** @type {Map<string, { metodos: Set<string>, jogos: number }>} */
+  /** @type {Map<string, { metodos: Set<string>, jogos: number, contrato?: string }>} */
   const porCaminho = new Map()
+  const ordem = { confere: 0, 'sem-contrato': 1, cortado: 2, fora: 3 }
   for (const r of resultados) {
-    for (const { caminho, metodos } of r.caminhos ?? []) {
+    for (const { caminho, metodos, contrato } of r.caminhos ?? []) {
       if (!porCaminho.has(caminho)) porCaminho.set(caminho, { metodos: new Set(), jogos: 0 })
       const item = porCaminho.get(caminho)
       item.jogos += 1
       for (const m of metodos) item.metodos.add(m)
+      if (contrato && (item.contrato === undefined || ordem[contrato] > ordem[item.contrato])) {
+        item.contrato = contrato
+      }
     }
   }
   return [...porCaminho.entries()]
-    .map(([caminho, { metodos, jogos }]) => ({
+    .map(([caminho, { metodos, jogos, contrato }]) => ({
       caminho,
       metodos: METODOS.filter(m => metodos.has(m)),
       jogos,
+      ...(contrato ? { contrato } : {}),
     }))
     .sort(
       (a, b) => b.jogos - a.jogos || (a.caminho < b.caminho ? -1 : a.caminho > b.caminho ? 1 : 0)
     )
 }
+
+/** Como o relatório mostra a conferência com o contrato (#167). */
+export const ROTULO_DO_CONTRATO = Object.freeze({
+  confere: 'confere',
+  cortado: 'cortado pelo contrato',
+  fora: 'fora do contrato',
+  'sem-contrato': '—',
+})
 
 const rotuloDosMetodos = metodos => (metodos.length ? metodos.join(', ') : METODO_NAO_INFERIDO)
 
@@ -519,9 +641,11 @@ export function relatorioDosCaminhos(resultados) {
     linhas.push('Nenhum caminho `/api/…` achado nos jogos.')
     return linhas.join('\n')
   }
-  linhas.push('| caminho | método | jogos |', '|---|---|---|')
+  linhas.push('| caminho | método | jogos | contrato |', '|---|---|---|---|')
   for (const a of agregado) {
-    linhas.push(`| \`${a.caminho}\` | ${rotuloDosMetodos(a.metodos)} | ${a.jogos} |`)
+    linhas.push(
+      `| \`${a.caminho}\` | ${rotuloDosMetodos(a.metodos)} | ${a.jogos} | ${ROTULO_DO_CONTRATO[a.contrato] ?? '—'} |`
+    )
   }
   // Uma linha por jogo (e não um título por jogo, como nas seções de cima, que
   // só listam o jogo com achado): aqui quase todo jogo tem caminho.
@@ -581,7 +705,16 @@ function principal(argv) {
     console.error('uso: node scripts/medir-caminhos-dos-jogos.mjs <pasta-com-um-jogo-por-subpasta>')
     return 2
   }
-  const resultados = medirTodos(raiz)
+  // O contrato do repositório (#167): sem ele, os caminhos saem sem conferência.
+  let rotas = []
+  try {
+    rotas = rotasDoContrato(
+      JSON.parse(readFileSync(new URL('../contrato/openapi.json', import.meta.url), 'utf8'))
+    )
+  } catch {
+    console.error('contrato/openapi.json não lido: os caminhos saem sem conferência')
+  }
+  const resultados = medirTodos(raiz, { rotas })
   if (resultados.length === 0) {
     console.error(`nenhum jogo em ${raiz}`)
     return 2
