@@ -79,6 +79,12 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
     if (!consoleDoJogo) return
     const tipo = msg.type()
     consoleDoJogo.porTipo[tipo] = (consoleDoJogo.porTipo[tipo] ?? 0) + 1
+    const chave = /rank|leaderboard|\blogs?\b|\/api\/|http|server|score|pontua/i
+    if (tipo === 'log' && consoleDoJogo.chave.length < 25 && chave.test(msg.text())) {
+      let texto = msg.text()
+      for (const v of sensiveis) if (v) texto = texto.split(v).join('{param}')
+      consoleDoJogo.chave.push(texto.replace(/\?[^\s]*/g, '?…').slice(0, 160))
+    }
     if ((tipo === 'error' || tipo === 'warning') && consoleDoJogo.amostra.length < 8) {
       let texto = msg.text()
       for (const v of sensiveis) if (v) texto = texto.split(v).join('{param}')
@@ -144,7 +150,7 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
   const resultados = []
   for (const jogo of achados) {
     registrosDoJogo = []
-    consoleDoJogo = { porTipo: {}, amostra: [] }
+    consoleDoJogo = { porTipo: {}, amostra: [], chave: [] }
     porHost.clear()
     const qs = new URLSearchParams({
       user_id: String(perfil.uid),
@@ -182,6 +188,7 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
     registrosDoJogo = null
     console.log(`--- ${jogo.id}: console ${JSON.stringify(consoleDoJogo.porTipo)}`)
     for (const linha of consoleDoJogo.amostra) console.log(`    ${linha}`)
+    for (const linha of consoleDoJogo.chave) console.log(`    log: ${linha}`)
     mostrarHosts()
     consoleDoJogo = null
   }
