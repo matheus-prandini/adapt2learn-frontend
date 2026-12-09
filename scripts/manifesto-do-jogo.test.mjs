@@ -1,0 +1,147 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import {
+  conferirManifesto,
+  operacoesDoRecorte,
+  resumoDoManifesto,
+  validarPeloEsquema,
+} from './manifesto-do-jogo.mjs'
+
+const esquema = JSON.parse(
+  readFileSync(new URL('../contrato/game.schema.json', import.meta.url), 'utf8')
+)
+const recorte = JSON.parse(
+  readFileSync(new URL('../contrato/jogo.openapi.json', import.meta.url), 'utf8')
+)
+
+const ID = 'jogoSintetico01'
+const VERSAO = '20261209120000'
+const valido = () => ({
+  id: ID,
+  versao: VERSAO,
+  parametros_lidos: ['user_id', 'game_id', 'session_number'],
+  operacoes: ['POST /api/igplato/answer', 'POST /api/events/game'],
+  eventos: ['inicio', 'fim'],
+  alternativas: 'numerica',
+})
+const conferir = (obj, extra = {}) =>
+  conferirManifesto({
+    texto: typeof obj === 'string' ? obj : JSON.stringify(obj),
+    esquema,
+    recorte,
+    gameId: ID,
+    versao: VERSAO,
+    ...extra,
+  })
+
+describe('manifesto da versão (#162, ADR 0012 passo 4)', () => {
+  it('manifesto completo e coerente é válido', () => {
+    expect(conferir(valido())).toEqual({ situacao: 'valido', erros: [] })
+    expect(conferir({ ...valido(), sdk: '1.2.0' }).situacao).toBe('valido')
+  })
+
+  it('sem manifesto: ausente, publica com aviso', () => {
+    expect(conferir(null, { texto: null })).toEqual({ situacao: 'ausente', erros: [] })
+  })
+
+  it('controle: alternativa em texto recusa', () => {
+    const r = conferir({ ...valido(), alternativas: 'texto' })
+    expect(r.situacao).toBe('invalido')
+    expect(r.erros.join('\n')).toMatch(/alternativas: "texto" não está entre/)
+  })
+
+  it('controle: operação fora do recorte recusa', () => {
+    const r = conferir({ ...valido(), operacoes: ['GET /api/rankings'] })
+    expect(r.situacao).toBe('invalido')
+    expect(r.erros.join('\n')).toMatch(/fora do recorte dos jogos/)
+  })
+
+  it('id e versão têm de bater com os inputs do deploy', () => {
+    const r = conferir({ ...valido(), id: 'outroJogo', versao: '20250101000000' })
+    expect(r.situacao).toBe('invalido')
+    expect(r.erros.some(e => e.startsWith('id:'))).toBe(true)
+    expect(r.erros.some(e => e.startsWith('versao:'))).toBe(true)
+  })
+
+  it('JSON quebrado, campo faltando, campo a mais e repetido recusam', () => {
+    expect(conferir('{ não é json').situacao).toBe('invalido')
+    const { eventos: _, ...semEventos } = valido()
+    expect(conferir(semEventos).erros).toContain('(raiz): falta o campo eventos')
+    expect(conferir({ ...valido(), extra: 1 }).erros).toContain(
+      'extra: campo não previsto no esquema'
+    )
+    expect(conferir({ ...valido(), eventos: ['a', 'a'] }).erros.join()).toMatch(/item repetido/)
+    expect(conferir({ ...valido(), parametros_lidos: ['uid'] }).situacao).toBe('invalido')
+    expect(conferir({ ...valido(), eventos: [''] }).erros.join()).toMatch(/menor que 1/)
+    expect(conferir([]).situacao).toBe('invalido')
+  })
+
+  it('id com formato errado recusa pelo pattern', () => {
+    const r = conferir({ ...valido(), id: 'jogo-com-hifen' }, { gameId: 'jogo-com-hifen' })
+    expect(r.erros.join()).toMatch(/não segue o formato/)
+  })
+
+  it('falha fechada: palavra de esquema desconhecida vira erro', () => {
+    expect(validarPeloEsquema('x', { type: 'string', format: 'uri' })).toEqual([
+      '(raiz): palavra do esquema não suportada pelo validador: format',
+    ])
+    // E o esquema copiado do backend só usa palavras conhecidas.
+    expect(validarPeloEsquema(valido(), esquema)).toEqual([])
+  })
+
+  it('maxLength conta caractere, não byte', () => {
+    expect(validarPeloEsquema('ãã', { type: 'string', maxLength: 2 })).toEqual([])
+    expect(validarPeloEsquema('ããã', { type: 'string', maxLength: 2 })).toHaveLength(1)
+  })
+
+  it('operações do recorte em "MÉTODO /caminho", e recorte vazio recusa', () => {
+    const ops = operacoesDoRecorte(recorte)
+    expect(ops.has('POST /api/igplato/answer')).toBe(true)
+    expect(ops.has('GET /api/igplato/answer')).toBe(false)
+    expect(operacoesDoRecorte(null).size).toBe(0)
+    expect(conferir(valido(), { recorte: {} }).erros).toContain(
+      'recorte dos jogos vazio ou ilegível'
+    )
+  })
+
+  it('o enum do esquema e o recorte dizem as mesmas operações', () => {
+    expect(new Set(esquema.properties.operacoes.items.enum)).toEqual(operacoesDoRecorte(recorte))
+  })
+
+  it('resumo diz o que aconteceu', () => {
+    const alvo = { gameId: ID, versao: VERSAO }
+    expect(resumoDoManifesto({ situacao: 'ausente', erros: [] }, alvo)).toMatch(/Sem manifesto/)
+    expect(resumoDoManifesto({ situacao: 'valido', erros: [] }, alvo)).toMatch(/válido/)
+    expect(resumoDoManifesto({ situacao: 'invalido', erros: ['x: y'] }, alvo)).toMatch(/- x: y/)
+  })
+})
+
+describe('linha de comando', () => {
+  const pastas = []
+  afterEach(() => {
+    while (pastas.length) rmSync(pastas.pop(), { recursive: true, force: true })
+  })
+  const rodar = (conteudo, args = ['--id', ID, '--versao', VERSAO]) => {
+    const pasta = mkdtempSync(join(tmpdir(), 'manifesto-'))
+    pastas.push(pasta)
+    mkdirSync(pasta, { recursive: true })
+    writeFileSync(join(pasta, 'index.html'), '<p/>')
+    if (conteudo !== undefined) writeFileSync(join(pasta, 'game.json'), conteudo)
+    const script = new URL('./manifesto-do-jogo.mjs', import.meta.url).pathname
+    return spawnSync(process.execPath, [script, pasta, ...args], {
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_STEP_SUMMARY: '' },
+    }).status
+  }
+
+  it('sai 0 válido, 0 ausente, 1 inválido, 2 sem argumentos', () => {
+    expect(rodar(JSON.stringify(valido()))).toBe(0)
+    expect(rodar(undefined)).toBe(0)
+    expect(rodar(JSON.stringify({ ...valido(), alternativas: 'texto' }))).toBe(1)
+    expect(rodar(JSON.stringify(valido()), [])).toBe(2)
+  })
+})

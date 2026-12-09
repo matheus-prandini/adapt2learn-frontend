@@ -1,0 +1,1304 @@
+{
+  "components": {
+    "schemas": {
+      "EventPayload": {
+        "properties": {
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          }
+        },
+        "required": [
+          "event_type",
+          "payload"
+        ],
+        "title": "EventPayload",
+        "type": "object"
+      },
+      "EventoDeJogoGravado": {
+        "additionalProperties": true,
+        "description": "`POST /events/game`.",
+        "properties": {
+          "doc_id": {
+            "title": "Doc Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "doc_id"
+        ],
+        "title": "EventoDeJogoGravado",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "IGPlatoAnswerItem": {
+        "description": "Resposta a um item GERADO pelo jogo (numeracia).\n\nExiste porque `/user_responses` exige que `example_id` exista em\n`session_questions`/`adaptive_questions` e devolve 404 quando não existe —\nitem gerado no jogo não tem documento de banco, e é por isso que hoje ele é\nenviado com `example_id` nulo e some do dado.\n\nO `question_id` aqui é sintético e descreve o item (`num:adicao:3+4`). Isso é\no bastante para o Learner Model: ele precisa saber QUAL item foi respondido,\nnão em que coleção ele mora.",
+        "properties": {
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id"
+          },
+          "chosen_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen Answer"
+          },
+          "correct": {
+            "title": "Correct",
+            "type": "boolean"
+          },
+          "correct_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Answer"
+          },
+          "domain": {
+            "example": "numeracia",
+            "title": "Domain",
+            "type": "string"
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          },
+          "phase": {
+            "default": "treino",
+            "pattern": "^(sondagem|treino)$",
+            "title": "Phase",
+            "type": "string"
+          },
+          "question_id": {
+            "example": "num:adicao:3+4",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "session_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Number"
+          },
+          "skill": {
+            "example": "adicao",
+            "title": "Skill",
+            "type": "string"
+          },
+          "time_to_answer": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time To Answer"
+          }
+        },
+        "required": [
+          "domain",
+          "skill",
+          "question_id",
+          "correct"
+        ],
+        "title": "IGPlatoAnswerItem",
+        "type": "object"
+      },
+      "LetterPuzzleModel": {
+        "properties": {
+          "letters": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Letters",
+            "type": "array"
+          },
+          "num_letters": {
+            "title": "Num Letters",
+            "type": "integer"
+          },
+          "target_slots": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Slots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "num_letters",
+          "letters",
+          "target_slots"
+        ],
+        "title": "LetterPuzzleModel",
+        "type": "object"
+      },
+      "LetterPuzzleResponse": {
+        "properties": {
+          "challenge_id": {
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "puzzle": {
+            "$ref": "#/components/schemas/LetterPuzzleModel"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "word",
+          "image_url",
+          "puzzle"
+        ],
+        "title": "LetterPuzzleResponse",
+        "type": "object"
+      },
+      "MessageItem": {
+        "properties": {
+          "content": {
+            "title": "Content"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "MessageItem",
+        "type": "object"
+      },
+      "PlanoDaSessao": {
+        "additionalProperties": true,
+        "description": "`GET /study/session-plan`: qual bloco o aluno joga agora.\n\n`weight_values` é `weights` como lista alinhada a `skill_ids`, porque o\n`JsonUtility` do Unity não desserializa dicionário. `probe_items` só vem na\nsondagem de numeracia.",
+        "properties": {
+          "arm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arm"
+          },
+          "block": {
+            "title": "Block",
+            "type": "string"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "n_items": {
+            "title": "N Items",
+            "type": "integer"
+          },
+          "ordered": {
+            "title": "Ordered",
+            "type": "boolean"
+          },
+          "probe_done": {
+            "title": "Probe Done",
+            "type": "integer"
+          },
+          "probe_items": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probe Items"
+          },
+          "probe_total": {
+            "title": "Probe Total",
+            "type": "integer"
+          },
+          "session_number": {
+            "title": "Session Number",
+            "type": "integer"
+          },
+          "skill_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skill Ids",
+            "type": "array"
+          },
+          "weight_values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Weight Values",
+            "type": "array"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Weights",
+            "type": "object"
+          }
+        },
+        "required": [
+          "session_number",
+          "domain",
+          "block",
+          "n_items",
+          "probe_total",
+          "probe_done",
+          "ordered",
+          "weights",
+          "skill_ids",
+          "weight_values"
+        ],
+        "title": "PlanoDaSessao",
+        "type": "object"
+      },
+      "RespostaDePalavraSalva": {
+        "additionalProperties": true,
+        "description": "`POST /word-challenges/responses` (chamada pelos jogos de palavra).\n\n`event_id` é `null` quando o espelho em `events` não grava (o jogo não\nmanda o que o Learner Model precisa, ou a gravação falha): a chave vem\nsempre, o valor pode faltar.",
+        "properties": {
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "RespostaDePalavraSalva",
+        "type": "object"
+      },
+      "RespostaIGPlatoGravada": {
+        "additionalProperties": true,
+        "description": "`POST /igplato/answer`.",
+        "properties": {
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "event_id"
+        ],
+        "title": "RespostaIGPlatoGravada",
+        "type": "object"
+      },
+      "RespostasDeAlunoSalvas": {
+        "additionalProperties": true,
+        "description": "`POST /user_responses`.",
+        "properties": {
+          "saved_count": {
+            "title": "Saved Count",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "saved_count"
+        ],
+        "title": "RespostasDeAlunoSalvas",
+        "type": "object"
+      },
+      "UserResponseItem": {
+        "properties": {
+          "example_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example Id"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageItem"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "session_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Number"
+          }
+        },
+        "required": [
+          "messages"
+        ],
+        "title": "UserResponseItem",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "WeightPuzzle": {
+        "properties": {
+          "num_weights": {
+            "title": "Num Weights",
+            "type": "integer"
+          },
+          "solution_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Solution Indices",
+            "type": "array"
+          },
+          "weights": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Weights",
+            "type": "array"
+          }
+        },
+        "required": [
+          "num_weights",
+          "weights",
+          "solution_indices"
+        ],
+        "title": "WeightPuzzle",
+        "type": "object"
+      },
+      "WeightPuzzleRequest": {
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "example": 30,
+            "title": "Answer"
+          },
+          "max_weights": {
+            "anyOf": [
+              {
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 6,
+            "example": 6,
+            "title": "Max Weights"
+          },
+          "min_weights": {
+            "anyOf": [
+              {
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 3,
+            "example": 3,
+            "title": "Min Weights"
+          },
+          "question": {
+            "example": "João caminha 10km em 1 dia...",
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "WeightPuzzleRequest",
+        "type": "object"
+      },
+      "WeightPuzzleResponse": {
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Answer"
+          },
+          "puzzles": {
+            "items": {
+              "$ref": "#/components/schemas/WeightPuzzle"
+            },
+            "title": "Puzzles",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer",
+          "puzzles"
+        ],
+        "title": "WeightPuzzleResponse",
+        "type": "object"
+      },
+      "WordChallengeResponse": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "word",
+          "image_url"
+        ],
+        "title": "WordChallengeResponse",
+        "type": "object"
+      },
+      "WordChallengeResponseItem": {
+        "description": "Resposta a um desafio de palavra.\n\nOs quatro campos abaixo de `correct` são o que o Learner Model do I-GPLATO\nprecisa e o jogo ainda não mandava. Todos OPCIONAIS: o Chasing Letters e o\nMaze Revolution em produção hoje só enviam os três primeiros, e uma versão\nnova do backend não pode recusar a telemetria de um build de Unity já\ninstalado na Associação. O evento é gravado com o que houver.",
+        "properties": {
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tentativa (liga processo e desfecho)",
+            "title": "Attempt Id"
+          },
+          "challenge_id": {
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "chosen_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Palavra montada pelo aluno",
+            "title": "Chosen Answer"
+          },
+          "correct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct"
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "maze_palavra",
+            "title": "Game Id"
+          },
+          "game_session_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Session Number"
+          },
+          "n_placements": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Letras colocadas",
+            "title": "N Placements"
+          },
+          "n_removals": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Letras removidas (tateio)",
+            "title": "N Removals"
+          },
+          "time_to_answer": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Segundos até responder",
+            "title": "Time To Answer"
+          }
+        },
+        "required": [
+          "challenge_id"
+        ],
+        "title": "WordChallengeResponseItem",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "FastAPI: recorte dos jogos",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/events/game": {
+      "post": {
+        "operationId": "log_game_event_api_events_game_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventoDeJogoGravado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Log Game Event",
+        "tags": [
+          "jogo"
+        ]
+      }
+    },
+    "/api/igplato/answer": {
+      "post": {
+        "description": "Grava o evento de um item que o jogo gerou.\n\nEm leitura o backend manda o conteúdo, então ele sabe o que foi servido e\nderiva tudo. Em numeracia o jogo GERA o item sob as restrições do domínio —\ne aí só quem gerou sabe qual operação saiu. Por isso `skill` e `phase` vêm\ndo cliente aqui, e não derivados: não há de onde derivá-los.\n\n`domain` e `skill` são validados contra o Domain Model. Um rótulo que não\nexiste é recusado em vez de gravado: evento com habilidade fantasma seria\ndescartado silenciosamente pelo Learner Model, e silêncio é o que não se\nquer num dado que sustenta a medida.",
+        "operationId": "post_igplato_answer_api_igplato_answer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IGPlatoAnswerItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaIGPlatoGravada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registra a resposta a um item GERADO pelo jogo (numeracia). Aluno autenticado.",
+        "tags": [
+          "jogo"
+        ]
+      }
+    },
+    "/api/puzzles": {
+      "post": {
+        "operationId": "generate_weight_puzzles_api_puzzles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeightPuzzleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeightPuzzleResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Gera puzzles de pesos determinísticos a partir de uma pergunta e resposta",
+        "tags": [
+          "jogo"
+        ]
+      }
+    },
+    "/api/study/session-plan": {
+      "get": {
+        "description": "O cérebro da orquestração — o jogo pergunta e obedece.\n\nNão é rota de admin: quem chama é o **jogo**, com o token do aluno, no início\nda execução. O jogo não decide se está na sondagem ou no treino — não teria\ncomo saber, e não deveria: a estrutura da sessão é definição do estudo, e\nmudá-la não pode exigir um build novo.\n\nA resposta é derivada do que já foi RESPONDIDO nesta sessão, não de um\ncontador de chamadas: se a criança sai no meio da sondagem e volta, o plano\nmanda continuar de onde parou.",
+        "operationId": "get_study_session_plan_api_study_session_plan_get",
+        "parameters": [
+          {
+            "description": "leitura | numeracia",
+            "in": "query",
+            "name": "domain",
+            "required": true,
+            "schema": {
+              "description": "leitura | numeracia",
+              "title": "Domain",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subarea",
+            "required": true,
+            "schema": {
+              "title": "Subarea",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "session_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanoDaSessao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Qual bloco o aluno deve jogar agora (sondagem ou treino). Aluno autenticado.",
+        "tags": [
+          "jogo"
+        ]
+      }
+    },
+    "/api/user_responses": {
+      "post": {
+        "operationId": "save_user_responses_api_user_responses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/UserResponseItem"
+                },
+                "title": "Items",
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostasDeAlunoSalvas"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save User Responses",
+        "tags": [
+          "jogo"
+        ]
+      }
+    },
+    "/api/word-challenges": {
+      "get": {
+        "operationId": "get_word_challenge_api_word_challenges_get",
+        "parameters": [
+          {
+            "description": "ID da escola",
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "description": "ID da escola",
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Disciplina",
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "description": "Disciplina",
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Subárea",
+            "in": "query",
+            "name": "subarea",
+            "required": true,
+            "schema": {
+              "description": "Subárea",
+              "title": "Subarea",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Quantidade de desafios (1 = objeto único)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "Quantidade de desafios (1 = objeto único)",
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "auto (default) = o BACKEND compõe o lote: régua primeiro, treino no que sobrar. sondagem/treino forçam um só, para um build que saiba pedir.",
+            "in": "query",
+            "name": "phase",
+            "required": false,
+            "schema": {
+              "default": "auto",
+              "description": "auto (default) = o BACKEND compõe o lote: régua primeiro, treino no que sobrar. sondagem/treino forçam um só, para um build que saiba pedir.",
+              "pattern": "^(auto|sondagem|treino)$",
+              "title": "Phase",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Quantos itens da régua a criança já respondeu nesta sessão (`probe_done` do session-plan). Sem ele, retomar no meio serve os primeiros itens de novo e omite os que faltam.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Quantos itens da régua a criança já respondeu nesta sessão (`probe_done` do session-plan). Sem ele, retomar no meio serve os primeiros itens de novo e omite os que faltam.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WordChallengeResponse"
+                    },
+                    {
+                      "items": {
+                        "$ref": "#/components/schemas/WordChallengeResponse"
+                      },
+                      "type": "array"
+                    }
+                  ],
+                  "title": "Response Get Word Challenge Api Word Challenges Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Recupera um ou N desafios palavra–imagem para o jogo (limit=1 retorna objeto)",
+        "tags": [
+          "jogo"
+        ]
+      }
+    },
+    "/api/word-challenges/puzzles": {
+      "get": {
+        "operationId": "get_word_puzzle_api_word_challenges_puzzles_get",
+        "parameters": [
+          {
+            "description": "ID da escola",
+            "in": "query",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "description": "ID da escola",
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Disciplina",
+            "in": "query",
+            "name": "discipline",
+            "required": true,
+            "schema": {
+              "description": "Disciplina",
+              "title": "Discipline",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Subárea",
+            "in": "query",
+            "name": "subarea",
+            "required": true,
+            "schema": {
+              "description": "Subárea",
+              "title": "Subarea",
+              "type": "string"
+            }
+          },
+          {
+            "description": "sondagem = régua fixa, nunca adaptativa; treino = intervenção",
+            "in": "query",
+            "name": "phase",
+            "required": false,
+            "schema": {
+              "default": "treino",
+              "description": "sondagem = régua fixa, nunca adaptativa; treino = intervenção",
+              "pattern": "^(sondagem|treino)$",
+              "title": "Phase",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Posição na sondagem (só com phase=sondagem): 0 = primeiro item",
+            "in": "query",
+            "name": "index",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Posição na sondagem (só com phase=sondagem): 0 = primeiro item",
+              "minimum": 0,
+              "title": "Index",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LetterPuzzleResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sorteia um desafio palavra–imagem e devolve o puzzle de letras embaralhado",
+        "tags": [
+          "jogo"
+        ]
+      }
+    },
+    "/api/word-challenges/responses": {
+      "post": {
+        "operationId": "save_word_challenge_response_api_word_challenges_responses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WordChallengeResponseItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaDePalavraSalva"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registra que o usuário viu/respondeu um desafio palavra–imagem",
+        "tags": [
+          "jogo"
+        ]
+      }
+    }
+  }
+}

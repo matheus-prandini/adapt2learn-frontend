@@ -1,4 +1,6 @@
 matheus-prandini/adapt2learn@823cd2f (branch claude/upload-interrompido, adapt2learn#403)
+contrato/game.schema.json e contrato/jogo.openapi.json (manifesto e recorte dos jogos, ADR 0012):
+matheus-prandini/adapt2learn@059fcb0 (main, adapt2learn#385/#399)
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e

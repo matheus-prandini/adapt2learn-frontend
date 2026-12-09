@@ -382,7 +382,10 @@ passe.
   imutável e o apelido. Não builda nem republica a SPA **quando a trava dos
   jogos passa**; enquanto ela não passa (a produção ainda serve os jogos pelo
   Hosting, cujos estáticos ficam na frente do rewrite), republica o Hosting com
-  os apelidos, como antes da #81.
+  os apelidos, como antes da #81. Antes de publicar, confere o `game.json` da
+  versão (ADR 0012 passo 4, #162; `scripts/manifesto-do-jogo.mjs`) contra
+  `contrato/game.schema.json` e o recorte `contrato/jogo.openapi.json`, ambos
+  copiados do backend: inválido recusa o run; sem manifesto, publica com aviso.
 - `.github/workflows/observar_rede_dos_jogos.yml` — abre jogos pedidos na
   **homologação** como o aluno sintético e escreve no resumo o que cada um
   pediu à API (método, caminho normalizado, status; sem corpo, query nem uid),
