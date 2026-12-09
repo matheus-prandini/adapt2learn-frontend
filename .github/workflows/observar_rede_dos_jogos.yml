@@ -36,6 +36,8 @@ jobs:
       PROJECT_ID: ${{ vars.STAGING_GCP_PROJECT }}
       E2E_BASE_URL: ${{ vars.STAGING_E2E_URL }}
       E2E_ALUNO_SENHA: ${{ secrets.HOMOLOG_SENHA_ALUNO }}
+      # A SPA da homologação chama o Cloud Run dela direto: essa origem é liberada.
+      E2E_API_URL: ${{ vars.STAGING_API_BASE_URL }}
       OBSERVAR_JOGOS: ${{ github.event.inputs.jogos }}
       OBSERVAR_SEGUNDOS: ${{ github.event.inputs.segundos }}
     steps:
@@ -49,7 +51,7 @@ jobs:
             https://*) ;;
             *) echo "::error::URL da homologação precisa ser https."; exit 1 ;;
           esac
-          case "$alvo" in
+          case "$alvo $E2E_API_URL" in
             *adapt2learn-api*) echo "::error::A URL aponta para a PRODUÇÃO."; exit 1 ;;
           esac
           [ -n "$E2E_ALUNO_SENHA" ] || {
