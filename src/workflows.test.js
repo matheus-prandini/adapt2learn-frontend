@@ -156,16 +156,40 @@ describe('deploy_game.yml: versão imutável e apelido', () => {
     expect(p).toMatch(/rsync -d -r -x '\^\[0-9\]\{14\}\/'/)
   })
 
-  // #184 passo 4 (ADR 0009 §4): publicar um jogo não builda nem republica a SPA.
-  test('não builda nem publica o Hosting', () => {
-    expect(DEPLOY_GAME).not.toMatch(/npm run build/)
-    expect(DEPLOY_GAME).not.toMatch(/firebase-tools[^\n]*deploy/)
-    expect(DEPLOY_GAME).not.toMatch(/(^|\s)public\/games(\s|$)/m)
+  // #184 passo 4 (ADR 0009 §4): publicar um jogo não builda nem republica a
+  // SPA, salvo enquanto a produção ainda serve os jogos pelo Hosting (a trava
+  // não passa): aí os estáticos ficam na frente do rewrite, e o Hosting precisa
+  // do apelido novo, como antes da #81.
+  test('o build e o Hosting só rodam quando a trava não passa', () => {
+    const condicionais = [
+      'Sync all public/games from GCS (regime antigo)',
+      'Install & Build frontend (regime antigo)',
+      'Deploy to Firebase Hosting (regime antigo)',
+    ]
+    for (const nome of condicionais) {
+      expect(passo(nome)).toContain("if: steps.trava.outputs.pronta != 'true'")
+    }
+    const comBuild = passos.filter(p =>
+      /npm run build|firebase-tools[^\n]*deploy|rsync[^\n]*public\/games$/m.test(p)
+    )
+    expect(comBuild.length).toBeGreaterThan(0)
+    for (const p of comBuild) expect(p).toContain("if: steps.trava.outputs.pronta != 'true'")
   })
 
-  test('o último passo é o apelido no bucket', () => {
-    const nomes = [...DEPLOY_GAME.matchAll(/^\s+- name: (.+)$/gm)].map(m => m[1])
-    expect(nomes.at(-1)).toBe('Sync alias (versão padrão) to GCS')
+  test('a trava roda depois do apelido no bucket, e saída inesperada falha', () => {
+    const p = passo('Trava dos jogos (a produção já serve os jogos do bucket?)')
+    expect(p).toContain(
+      'node scripts/trava-dos-jogos.mjs --bucket adapt2learn-api.firebasestorage.app'
+    )
+    expect(p).toContain('0) echo "pronta=true"')
+    expect(p).toContain('1) echo "pronta=false"')
+    expect(p).toMatch(/\*\) echo "::error::[^\n]*exit 1/)
+    expect(ordem('Trava dos jogos (a produção já serve os jogos do bucket?)')).toBeGreaterThan(
+      ordem('Sync alias (versão padrão) to GCS')
+    )
+    expect(ordem('Deploy to Firebase Hosting (regime antigo)')).toBeGreaterThan(
+      ordem('Trava dos jogos (a produção já serve os jogos do bucket?)')
+    )
   })
 })
 

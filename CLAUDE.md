@@ -378,8 +378,11 @@ passe.
   naquele sha. Fora do `ci.yml` de propósito, e o vitest não carrega `e2e/`.
   Na mão: `E2E_BASE_URL=… E2E_ALUNO_SENHA=… E2E_PROFESSOR_SENHA=… E2E_COORDENACAO_SENHA=… E2E_ADMIN_SENHA=… npx playwright test`.
 - `.github/workflows/deploy_game.yml` — publica a versão de **um** jogo
-  (`workflow_dispatch`, recebe `game_id` e `version`) só no bucket: a pasta
-  imutável e o apelido. Não builda nem republica a SPA.
+  (`workflow_dispatch`, recebe `game_id` e `version`) no bucket: a pasta
+  imutável e o apelido. Não builda nem republica a SPA **quando a trava dos
+  jogos passa**; enquanto ela não passa (a produção ainda serve os jogos pelo
+  Hosting, cujos estáticos ficam na frente do rewrite), republica o Hosting com
+  os apelidos, como antes da #81.
 - `.github/workflows/copiar_versoes_ativas.yml` — copia a versão ativa de
   **todos** os jogos para `public/games/<id>/<versao>/`, numa execução (#84,
   pré-requisito do passo 4 da adapt2learn#184). Só manual. Os inputs são
