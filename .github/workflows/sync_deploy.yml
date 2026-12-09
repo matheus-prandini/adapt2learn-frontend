@@ -92,21 +92,22 @@ jobs:
         with:
           project_id: adapt2learn-api
 
-      # 4) Sincroniza todos os jogos de public/games do bucket para local
-      - name: Sync all public/games from GCS
-        run: |
-          mkdir -p public/games
-          # As pastas de versão (<id>/<14 dígitos>/) ficam de fora: a serveGame as
-          # serve do bucket (ADR 0009). No build vai só o apelido /games/<id>/.
-          gsutil -m rsync -r -x '^[^/]+/[0-9]{14}/' \
-            gs://adapt2learn-api.firebasestorage.app/public/games \
-            public/games
+      # 4) Os jogos não vão mais no build (ADR 0009 §4, #184 passo 4): /games/**
+      # cai sempre na serveGame, que serve do bucket a versão e o apelido.
 
       # 5) Setup Node.js para build
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
           node-version: '22.x'
+
+      # Trava (#184 passo 4): como o build não leva os jogos, publicar antes de
+      # a serveGame versionada estar no ar e de a versão ativa de cada jogo
+      # estar copiada deixaria jogo sem abrir. Só lê o bucket e faz um HEAD por
+      # jogo no site; um jogo que não passa bloqueia o deploy inteiro.
+      # Lógica e teste: scripts/trava-dos-jogos.mjs (.test.mjs).
+      - name: Trava dos jogos (versão ativa copiada e servida)
+        run: node scripts/trava-dos-jogos.mjs --bucket adapt2learn-api.firebasestorage.app --site https://adapt2learn-api.web.app
 
       # 6) Instala dependências
       - name: Install dependencies

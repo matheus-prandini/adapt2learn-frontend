@@ -156,18 +156,59 @@ describe('deploy_game.yml: versão imutável e apelido', () => {
     expect(p).toMatch(/rsync -d -r -x '\^\[0-9\]\{14\}\/'/)
   })
 
-  test('o build não leva as pastas de versão', () => {
-    expect(passo('Sync all public/games from GCS')).toContain("-x '^[^/]+/[0-9]{14}/'")
+  // #184 passo 4 (ADR 0009 §4): publicar um jogo não builda nem republica a
+  // SPA, salvo enquanto a produção ainda serve os jogos pelo Hosting (a trava
+  // não passa): aí os estáticos ficam na frente do rewrite, e o Hosting precisa
+  // do apelido novo, como antes da #81.
+  test('o build e o Hosting só rodam quando a trava não passa', () => {
+    const condicionais = [
+      'Sync all public/games from GCS (regime antigo)',
+      'Install & Build frontend (regime antigo)',
+      'Deploy to Firebase Hosting (regime antigo)',
+    ]
+    for (const nome of condicionais) {
+      expect(passo(nome)).toContain("if: steps.trava.outputs.pronta != 'true'")
+    }
+    const comBuild = passos.filter(p =>
+      /npm run build|firebase-tools[^\n]*deploy|rsync[^\n]*public\/games$/m.test(p)
+    )
+    expect(comBuild.length).toBeGreaterThan(0)
+    for (const p of comBuild) expect(p).toContain("if: steps.trava.outputs.pronta != 'true'")
+  })
+
+  test('a trava roda depois do apelido no bucket, e saída inesperada falha', () => {
+    const p = passo('Trava dos jogos (a produção já serve os jogos do bucket?)')
+    expect(p).toContain(
+      'node scripts/trava-dos-jogos.mjs --bucket adapt2learn-api.firebasestorage.app'
+    )
+    expect(p).toContain('0) echo "pronta=true"')
+    expect(p).toContain('1) echo "pronta=false"')
+    expect(p).toMatch(/\*\) echo "::error::[^\n]*exit 1/)
+    expect(ordem('Trava dos jogos (a produção já serve os jogos do bucket?)')).toBeGreaterThan(
+      ordem('Sync alias (versão padrão) to GCS')
+    )
+    expect(ordem('Deploy to Firebase Hosting (regime antigo)')).toBeGreaterThan(
+      ordem('Trava dos jogos (a produção já serve os jogos do bucket?)')
+    )
   })
 })
 
-describe('sync e homologação: o Hosting não leva as pastas de versão', () => {
-  test.each([
-    ['sync_deploy.yml', "-x '^[^/]+/[0-9]{14}/'"],
-    ['deploy_homologacao.yml', "--exclude='^[^/]+/[0-9]{14}/'"],
-  ])('%s', (nome, trecho) => {
-    const yaml = fs.readFileSync(path.join(PASTA, nome), 'utf8')
-    expect(yaml).toContain(trecho)
+// #184 passo 4 (ADR 0009 §4): os jogos saem do build; /games/** cai sempre na
+// serveGame, que serve do bucket.
+describe('sync e homologação: o Hosting não leva jogo nenhum', () => {
+  test.each([['sync_deploy.yml'], ['deploy_homologacao.yml']])(
+    '%s não traz public/games do bucket',
+    nome => {
+      const yaml = fs.readFileSync(path.join(PASTA, nome), 'utf8')
+      expect(yaml).not.toMatch(/rsync[^\n]*public\/games/)
+      expect(yaml).not.toMatch(/mkdir -p public\/games/)
+      expect(yaml).toMatch(/npm run build/)
+    }
+  )
+
+  test('o firebase.json manda /games/** para a serveGame', () => {
+    const fb = JSON.parse(fs.readFileSync(path.join(PASTA, '..', '..', 'firebase.json'), 'utf8'))
+    expect(fb.hosting.rewrites).toContainEqual({ source: '/games/**', function: 'serveGame' })
   })
 
   test('o padrão de exclusão casa a pasta de versão e não o apelido', () => {
@@ -292,6 +333,50 @@ describe('copiar_versoes_ativas.yml', () => {
   test('não escreve no bucket por conta própria: só o script, que não usa -d', () => {
     expect(yaml).not.toMatch(/gsutil|gcloud storage (cp|rsync|rm)/)
     expect(yaml).toContain('node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" $MODO')
+  })
+})
+
+describe('sync_deploy.yml: trava dos jogos (#184 passo 4)', () => {
+  const yaml = fs.readFileSync(path.join(PASTA, 'sync_deploy.yml'), 'utf8')
+  const passo =
+    'node scripts/trava-dos-jogos.mjs --bucket adapt2learn-api.firebasestorage.app --site https://adapt2learn-api.web.app'
+
+  test('a trava roda no deploy de produção, sem if que a pule', () => {
+    expect(yaml).toContain(passo)
+    const bloco = yaml.slice(yaml.lastIndexOf('- name:', yaml.indexOf(passo)), yaml.indexOf(passo))
+    expect(bloco).not.toMatch(/\bif:|continue-on-error/)
+  })
+
+  test('a trava vem antes do deploy no Hosting', () => {
+    expect(yaml.indexOf(passo)).toBeGreaterThan(-1)
+    expect(yaml.indexOf(passo)).toBeLessThan(yaml.indexOf('firebase-tools@'))
+  })
+})
+
+describe('deploy_homologacao.yml: cópia das versões ativas (#184 passo 4)', () => {
+  const yaml = fs.readFileSync(path.join(PASTA, 'deploy_homologacao.yml'), 'utf8')
+  const passo = 'node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" --aplicar'
+
+  test('copia no lote da homologação, antes do Hosting e do E2E', () => {
+    expect(yaml).toContain(passo)
+    expect(yaml.indexOf(passo)).toBeLessThan(yaml.indexOf('name: Deploy Hosting (homologação)'))
+    expect(yaml.indexOf(passo)).toBeLessThan(yaml.indexOf('e2e:'))
+  })
+
+  test('recusa bucket vazio ou de produção no próprio passo', () => {
+    const bloco = yaml.slice(yaml.indexOf('name: Copiar as versões ativas'), yaml.indexOf(passo))
+    expect(bloco).toContain(
+      '\'\'|*adapt2learn-api*) echo "::error::Bucket da cópia não é o da homologação."; exit 1'
+    )
+  })
+
+  test('o BUCKET do job é o da homologação, nunca uma constante', () => {
+    expect(yaml).toMatch(/^ {6}BUCKET: \$\{\{ vars\.STAGING_STORAGE_BUCKET \}\}$/m)
+  })
+
+  test('produção não copia sozinha', () => {
+    const prod = fs.readFileSync(path.join(PASTA, 'sync_deploy.yml'), 'utf8')
+    expect(prod).not.toContain('copiar-versoes-ativas.mjs')
   })
 })
 

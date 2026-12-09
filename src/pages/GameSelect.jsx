@@ -6,7 +6,8 @@ import { toast } from 'react-toastify'
 import { apiJson, jsonBody } from '../api/httpClient'
 import { logPlatformEvent } from '../api/events'
 import { listGamesWithIcons } from '../api/games'
-import { aberturaDoJogo, caminhoDoJogoValido } from '../utils/urlDoJogo'
+import { aberturaDoJogo, caminhoParaAbrir } from '../utils/urlDoJogo'
+import { pastaDoJogoResponde } from '../utils/sondaDoJogo'
 import { useProfile } from '../auth/ProfileContext'
 import { listWordChallengesForSchool } from '../api/wordChallengesApi'
 import { lerOfertaDaEscola } from '../api/ofertaDaEscolaApi'
@@ -168,12 +169,15 @@ export default function GameSelect() {
       setTentouIniciar(true)
       return
     }
-    // Confere o caminho antes de criar a sessão, para não deixar sessão órfã.
-    if (!caminhoDoJogoValido(selectedGame?.path)) {
+    setLoadingSession(true)
+    // Escolhe o caminho antes de criar a sessão, para não deixar sessão órfã: a
+    // versão da escola (`caminho`) quando está publicada, senão o apelido.
+    const caminhoDoJogo = await caminhoParaAbrir(selectedGame, pastaDoJogoResponde)
+    if (!caminhoDoJogo) {
+      setLoadingSession(false)
       toast.error('Este jogo está com o endereço inválido. Fale com o professor.')
       return
     }
-    setLoadingSession(true)
     try {
       const sessionNumber = await createSession(selectedGameId)
 
@@ -184,7 +188,7 @@ export default function GameSelect() {
       )
 
       const abertura = aberturaDoJogo({
-        caminho: selectedGame.path,
+        caminho: caminhoDoJogo,
         comAquecimento: selectedGame.has_warmup && profile.group !== 'grupo3',
         parametros: {
           user_id: profile.uid,

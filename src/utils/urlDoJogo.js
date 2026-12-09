@@ -59,6 +59,35 @@ export function urlDoJogo(caminho, parametros) {
 }
 
 /**
+ * Qual caminho abrir (ADR 0009 do backend, #184 passo 4). `GET /games` traz o
+ * `caminho` versionado, resolvido pela escola do token (`games/<id>/<versao>`),
+ * e o `path` de sempre (o apelido `games/<id>`).
+ *
+ * Usa o `caminho` quando ele é válido e a sonda confirma que a versão está
+ * publicada; senão, recua para o `path`. O recuo cobre o jogo sem versão
+ * (`caminho: null`), backend antigo sem o campo e versão ainda não copiada
+ * para a pasta própria. Nada disso deixa o aluno sem jogo.
+ *
+ * @param {{ caminho?: unknown, path?: unknown } | null | undefined} jogo
+ * @param {(url: string) => Promise<boolean>} sonda diz se a URL responde
+ * @returns {Promise<string | null>} `null` quando nenhum dos dois é um jogo
+ */
+export async function caminhoParaAbrir(jogo, sonda) {
+  const recuo = caminhoDoJogoValido(jogo?.path) ? /** @type {string} */ (jogo.path) : null
+  const caminho = jogo?.caminho
+  if (!caminhoDoJogoValido(caminho)) return recuo
+  if (caminho === recuo) return caminho
+  const url = `/${/** @type {string} */ (caminho).replace(/\/+$/, '')}/`
+  const publicado = await Promise.resolve()
+    .then(() => sonda(url))
+    .then(
+      r => r === true,
+      () => false
+    )
+  return publicado ? /** @type {string} */ (caminho) : (recuo ?? null)
+}
+
+/**
  * Para onde o início da sessão leva o aluno (GameSelect). Com aquecimento, a
  * tela `/warmup` recebe os seis parâmetros e mais o `game_path`, que só ela
  * usa. Sem aquecimento, o jogo recebe só os seis (front #103). `url` é `null`

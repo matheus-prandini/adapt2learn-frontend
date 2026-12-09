@@ -125,11 +125,8 @@ jobs:
         with:
           project_id: ${{ vars.STAGING_GCP_PROJECT }}
 
-      - name: Jogos do bucket da homologação
-        run: |
-          mkdir -p public/games
-          gcloud storage rsync -r --exclude='^[^/]+/[0-9]{14}/' "gs://${BUCKET}/public/games" public/games || \
-            echo "::warning::Sem jogos em gs://${BUCKET}/public/games (copie de produção: docs/HOMOLOGACAO.md)."
+      # Os jogos não vão no build (ADR 0009 §4): a serveGame da homologação os
+      # serve do bucket dela.
 
       - uses: actions/setup-node@v6
         with:
@@ -169,6 +166,21 @@ jobs:
             --service-account "servegame@${PROJECT_ID}.iam.gserviceaccount.com" \
             --set-env-vars "^@^FIREBASE_CONFIG={\"projectId\":\"${PROJECT_ID}\",\"storageBucket\":\"${BUCKET}\"}" \
             --quiet
+
+      # Copia a versão ativa de cada jogo para a pasta versionada do bucket DA
+      # HOMOLOGAÇÃO (#184 passo 4; Matheus, 09/12): o jogo abre por ela, e o E2E
+      # que vem depois testa isso. Idempotente (pula o que tem .publicada), nunca
+      # apaga nem sobrescreve. Só homologação: o BUCKET já foi conferido acima e
+      # é conferido de novo aqui. Falha de cópia não segura o lote: o jogo recua
+      # para o apelido, e a falha fica no resumo do run.
+      - name: Copiar as versões ativas dos jogos (homologação)
+        continue-on-error: true
+        shell: bash
+        run: |
+          case "$BUCKET" in
+            ''|*adapt2learn-api*) echo "::error::Bucket da cópia não é o da homologação."; exit 1 ;;
+          esac
+          node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" --aplicar
 
       - name: Deploy Hosting (homologação)
         run: npx firebase-tools@15.34.1 deploy --only hosting --project "$PROJECT_ID" --non-interactive

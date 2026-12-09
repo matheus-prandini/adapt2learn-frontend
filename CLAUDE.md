@@ -304,9 +304,14 @@ passe.
   `/games/**` para a function `serveGame` (`firebase.json`). Em
   desenvolvimento esses rewrites não existem: o proxy do `vite.config.js` os
   replica, e como a requisição sai do Node não há preflight nem CORS.
-- Os bundles vivem no bucket do Storage e entram em `public/games/` por
-  `gsutil rsync` **no deploy** (`.github/workflows/sync_deploy.yml`). Logo
-  `public/games/` fica **vazio** em dev e no CI, e o build não depende dele.
+- Os bundles vivem no bucket do Storage e **não entram no build** (ADR 0009 do
+  backend, #184 passo 4): `/games/**` cai sempre na `serveGame`, que serve do
+  bucket a versão imutável (`games/<id>/<versao>/`) e o apelido
+  (`games/<id>/`). `public/games/` fica vazio em todo lugar.
+- **O jogo abre pelo `caminho` versionado** que `GET /games` resolve pela escola
+  do token. `caminhoParaAbrir` (`utils/urlDoJogo.js`) sonda a pasta com um HEAD
+  (`utils/sondaDoJogo.js`, 3 s) e recua para o `path` (o apelido) quando o
+  `caminho` falta, é inválido ou a versão não responde.
 
 ## CI & deploy
 
@@ -315,15 +320,17 @@ passe.
   inicial do aluno: entrada **e** modulepreload do `build/index.html`, ver
   `scripts/carga-inicial.mjs`; medir só o chunk de entrada engana). Dispara em **`pull_request`
   (qualquer base)** e manualmente.
-- `.github/workflows/sync_deploy.yml` — sincroniza os jogos do GCS, testa,
-  builda e publica no Firebase Hosting de **produção**. **Por enquanto, só
+- `.github/workflows/sync_deploy.yml` — testa, builda e publica no Firebase Hosting de **produção**. **Por enquanto, só
   pelo Run workflow do Matheus** (adapt2learn#275, temporário até a
   homologação estabilizar); o disparo avisa no run se a homologação não está
   nesta versão. Com a variable `PRODUCAO_AGENDADA=on` volta o agendamento de
   07:17 BRT (repescagem 07:47), depois da produção do backend, só se a `main`
   mudou desde o último deploy bom e se a homologação já está nesta versão
   (`scripts/o-que-publicar.mjs`, adapt2learn#222). Agente nenhum dispara
-  produção.
+  produção. **Trava dos jogos** (#184 passo 4): antes do build, o
+  `scripts/trava-dos-jogos.mjs` bloqueia o deploy se algum jogo não tem a
+  versão ativa copiada (`.publicada`) ou se ela não abre pelo site (a
+  `serveGame` versionada não está no ar). O build não leva mais os jogos.
 - `.github/workflows/deploy_homologacao.yml` — publica a `main` na
   **homologação** às 06:17 e 13:17 BRT (repescagem 30 min depois), só com
   novidade, ou na hora pelo Run workflow (projeto GCP separado, só dado sintético): Hosting e a
@@ -333,6 +340,9 @@ passe.
   dado sintético · versão" no topo (front #154; `src/workflows.test.js`
   confere). Em todo build, a versão fica em `<meta name="version">` e num
   `console.info`.
+  Antes do Hosting, o lote copia a versão ativa de cada jogo para a pasta
+  versionada do bucket da homologação (`copiar-versoes-ativas.mjs --aplicar`,
+  #184 passo 4), e o E2E testa o jogo abrindo por ela.
   Preparação e variables: `docs/HOMOLOGACAO.md` do backend.
 - `.github/workflows/deploy_servegame.yml` — publica a function `serveGame`
   de **produção** como `servegame@` (só manual; confere o hash do
@@ -368,7 +378,11 @@ passe.
   naquele sha. Fora do `ci.yml` de propósito, e o vitest não carrega `e2e/`.
   Na mão: `E2E_BASE_URL=… E2E_ALUNO_SENHA=… E2E_PROFESSOR_SENHA=… E2E_COORDENACAO_SENHA=… E2E_ADMIN_SENHA=… npx playwright test`.
 - `.github/workflows/deploy_game.yml` — publica a versão de **um** jogo
-  (`workflow_dispatch`, recebe `game_id` e `version`).
+  (`workflow_dispatch`, recebe `game_id` e `version`) no bucket: a pasta
+  imutável e o apelido. Não builda nem republica a SPA **quando a trava dos
+  jogos passa**; enquanto ela não passa (a produção ainda serve os jogos pelo
+  Hosting, cujos estáticos ficam na frente do rewrite), republica o Hosting com
+  os apelidos, como antes da #81.
 - `.github/workflows/copiar_versoes_ativas.yml` — copia a versão ativa de
   **todos** os jogos para `public/games/<id>/<versao>/`, numa execução (#84,
   pré-requisito do passo 4 da adapt2learn#184). Só manual. Os inputs são

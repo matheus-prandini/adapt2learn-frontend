@@ -88,7 +88,7 @@ jobs:
           mv "$target_dir"/* versao/
           rm -rf tmp deploy.zip
 
-      # 6) Setup Node.js (medição e build)
+      # 6) Setup Node.js (medição)
       - name: Setup Node.js 22
         uses: actions/setup-node@v6
         with:
@@ -120,36 +120,47 @@ jobs:
             "$RUNNER_TEMP/jogo/versao" \
             "gs://adapt2learn-api.firebasestorage.app/public/games/$GAME_ID"
 
-      # 10) Traz os apelidos de todos os jogos para o build. As pastas de versão
-      # ficam de fora: elas são servidas pela serveGame, não pelo Hosting.
-      - name: Sync all public/games from GCS
+      # Publicar um jogo não builda nem republica a SPA (ADR 0009 §4): a serveGame
+      # serve /games/** do bucket, tanto a versão quanto o apelido. MAS só depois
+      # que a produção sair do Hosting: enquanto o último sync_deploy ainda levou
+      # os jogos, os estáticos do Hosting ficam na frente do rewrite e o aluno
+      # veria a versão velha. A trava (a mesma do sync_deploy) diz se a produção
+      # já está pronta; se não, o Hosting é republicado como antes da #81.
+      - name: Trava dos jogos (a produção já serve os jogos do bucket?)
+        id: trava
+        shell: bash
+        run: |
+          set +e
+          node scripts/trava-dos-jogos.mjs --bucket adapt2learn-api.firebasestorage.app --site https://adapt2learn-api.web.app
+          codigo=$?
+          set -e
+          case "$codigo" in
+            0) echo "pronta=true" >> "$GITHUB_OUTPUT" ;;
+            1) echo "pronta=false" >> "$GITHUB_OUTPUT"
+               echo "::notice::A produção ainda serve jogos pelo Hosting: o Hosting é republicado com o apelido novo." ;;
+            *) echo "::error::A trava não rodou (saída $codigo)."; exit 1 ;;
+          esac
+
+      # Regime antigo (até a trava passar): traz os apelidos de todos os jogos
+      # para o build. As pastas de versão ficam de fora.
+      - name: Sync all public/games from GCS (regime antigo)
+        if: steps.trava.outputs.pronta != 'true'
         run: |
           mkdir -p public/games
           gsutil -m rsync -r -x '^[^/]+/[0-9]{14}/' \
             gs://adapt2learn-api.firebasestorage.app/public/games \
             public/games
 
-      # 11) Build do frontend (o apelido /games/<id>/ ainda vai no Hosting até a
-      # serveGame nova estar no ar em produção; ver ADR 0009 §4, ordem obrigatória) (CRA copia tudo de public/ para build/)
-      - name: Install & Build frontend
-        env:
-          CI: false
-          NODE_OPTIONS: --openssl-legacy-provider
+      - name: Install & Build frontend (regime antigo)
+        if: steps.trava.outputs.pronta != 'true'
         run: |
           npm ci
           npm run build
 
-      # 12) Deploy no Firebase Hosting
-      # firebase-tools direto (autentica via ADC exportado pelo
-      # google-github-actions/auth -> GOOGLE_APPLICATION_CREDENTIALS).
-      # Versao fixa de proposito: com o range ^15 o CI pegou a 15.34.1
-      # sozinho, que passou a checar a API do Hosting via serviceusage
-      # antes do deploy, e quebrou sem ninguem ter mexido no workflow.
-      # Ao reenviar/atualizar um jogo que ja existe, o build pode sair identico
-      # ao que ja esta no ar; o Firebase deduplica a versao e recusa a release
-      # com 400 "is the current active version". Isso NAO e falha real (nada
-      # mudou), entao engolimos SO esse erro e propagamos qualquer outro.
-      - name: Deploy to Firebase Hosting
+      # firebase-tools com versão fixa (ver sync_deploy.yml). Build idêntico ao
+      # que está no ar volta 400 "is the current active version": não é falha.
+      - name: Deploy to Firebase Hosting (regime antigo)
+        if: steps.trava.outputs.pronta != 'true'
         shell: bash
         run: |
           set -o pipefail
@@ -158,7 +169,7 @@ jobs:
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             if grep -q "is the current active version" deploy.log; then
-              echo "::notice::Nada mudou desde a ultima publicacao; versao identica ja esta no ar. Tratando como sucesso."
+              echo "::notice::Nada mudou desde a ultima publicacao. Tratando como sucesso."
               exit 0
             fi
             exit "$status"

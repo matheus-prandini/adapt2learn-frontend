@@ -2,6 +2,7 @@ import {
   PARAMETROS_DO_JOGO,
   aberturaDoJogo,
   caminhoDoJogoValido,
+  caminhoParaAbrir,
   parametrosDoJogo,
   urlDoJogo,
 } from './urlDoJogo'
@@ -90,6 +91,97 @@ describe('urlDoJogo', () => {
     const d = destino(urlDoJogo('games/x', { school_id: undefined, session_number: null }))
     expect(d.searchParams.get('school_id')).toBe('')
     expect(d.searchParams.get('session_number')).toBe('')
+  })
+})
+
+// ADR 0009 do backend (#184 passo 4): o caminho versionado, com recuo.
+describe('caminhoParaAbrir', () => {
+  const VERSIONADO = 'games/jogo1/20250713153206'
+  const APELIDO = 'games/jogo1'
+  const sondaQueResponde = valor => {
+    const chamadas = []
+    const sonda = async url => {
+      chamadas.push(url)
+      return valor
+    }
+    return { sonda, chamadas }
+  }
+
+  test('versão publicada: abre o caminho versionado, e sonda a pasta dele', async () => {
+    const { sonda, chamadas } = sondaQueResponde(true)
+    expect(await caminhoParaAbrir({ caminho: VERSIONADO, path: APELIDO }, sonda)).toBe(VERSIONADO)
+    expect(chamadas).toEqual(['/games/jogo1/20250713153206/'])
+  })
+
+  test('versão ainda não copiada (sonda diz não): recua para o apelido', async () => {
+    const { sonda } = sondaQueResponde(false)
+    expect(await caminhoParaAbrir({ caminho: VERSIONADO, path: APELIDO }, sonda)).toBe(APELIDO)
+  })
+
+  test('sonda que falha ou devolve coisa que não é true: recua', async () => {
+    const falha = async () => {
+      throw new Error('rede')
+    }
+    expect(await caminhoParaAbrir({ caminho: VERSIONADO, path: APELIDO }, falha)).toBe(APELIDO)
+    const falhaSincrona = () => {
+      throw new Error('sem fetch')
+    }
+    expect(await caminhoParaAbrir({ caminho: VERSIONADO, path: APELIDO }, falhaSincrona)).toBe(
+      APELIDO
+    )
+    expect(await caminhoParaAbrir({ caminho: VERSIONADO, path: APELIDO }, async () => 'sim')).toBe(
+      APELIDO
+    )
+  })
+
+  test.each([
+    [null, 'jogo sem versão publicada'],
+    [undefined, 'backend antigo, sem o campo'],
+    ['', 'vazio'],
+  ])('caminho %j (%s): usa o apelido sem sondar', async caminho => {
+    const { sonda, chamadas } = sondaQueResponde(true)
+    expect(await caminhoParaAbrir({ caminho, path: APELIDO }, sonda)).toBe(APELIDO)
+    expect(chamadas).toEqual([])
+  })
+
+  test.each([
+    ['/games/jogo1/20250713153206', 'barra inicial'],
+    ['//outro.exemplo/games/x', 'outro domínio'],
+    ['https://outro.exemplo/games/x', 'URL absoluta'],
+    ['games/jogo1/../../admin', 'ponto ponto'],
+  ])('caminho inválido %j (%s) nunca é sondado nem aberto', async caminho => {
+    const { sonda, chamadas } = sondaQueResponde(true)
+    expect(await caminhoParaAbrir({ caminho, path: APELIDO }, sonda)).toBe(APELIDO)
+    expect(chamadas).toEqual([])
+  })
+
+  test('caminho válido com path inválido: abre o caminho se publicado, senão nada', async () => {
+    expect(await caminhoParaAbrir({ caminho: VERSIONADO, path: '/fora' }, async () => true)).toBe(
+      VERSIONADO
+    )
+    expect(
+      await caminhoParaAbrir({ caminho: VERSIONADO, path: '/fora' }, async () => false)
+    ).toBeNull()
+  })
+
+  test('nenhum dos dois válido, ou jogo ausente: null (quem chama não navega)', async () => {
+    const { sonda } = sondaQueResponde(true)
+    expect(await caminhoParaAbrir({ caminho: null, path: '' }, sonda)).toBeNull()
+    expect(await caminhoParaAbrir(null, sonda)).toBeNull()
+    expect(await caminhoParaAbrir(undefined, sonda)).toBeNull()
+  })
+
+  test('caminho igual ao apelido não gasta sonda', async () => {
+    const { sonda, chamadas } = sondaQueResponde(false)
+    expect(await caminhoParaAbrir({ caminho: APELIDO, path: APELIDO }, sonda)).toBe(APELIDO)
+    expect(chamadas).toEqual([])
+  })
+
+  test('a URL final do versionado mantém os parâmetros dos jogos', async () => {
+    const caminho = await caminhoParaAbrir({ caminho: VERSIONADO, path: APELIDO }, async () => true)
+    const u = destino(urlDoJogo(caminho, PARAMS))
+    expect(u.pathname).toBe('/games/jogo1/20250713153206/')
+    expect(Object.fromEntries(u.searchParams)).toEqual({ ...PARAMS, session_number: '3' })
   })
 })
 

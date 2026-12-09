@@ -9,7 +9,8 @@ name: Copiar versões ativas dos jogos
 # - Idempotente: versão com .publicada é pulada; rodar de novo não refaz nada.
 # - Nunca apaga nem sobrescreve: rsync sem -d, e o marcador sobe por último.
 # - A produção só roda escolhendo `producao` no disparo.
-# Só manual, e só o Matheus dispara.
+# Só manual, e só o Matheus dispara. Na homologação, o deploy_homologacao.yml
+# também copia a cada lote (mesmo script, com --aplicar).
 
 on:
   workflow_dispatch:
