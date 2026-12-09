@@ -82,11 +82,40 @@ describe('painelDaTurma', () => {
       jogou: true,
       tempoRespondendoMs: 120000,
       tentativas: 4,
-      habilidades: [{ skill: 'EF07MA01', acertos: 3, tentativas: 4 }],
-      travadoEm: [{ skill: 'EF07MA02', errosSeguidos: 3 }],
+      habilidades: [{ skill: 'EF07MA01', descricao: null, acertos: 3, tentativas: 4 }],
+      travadoEm: [{ skill: 'EF07MA02', descricao: null, errosSeguidos: 3 }],
       meta: null,
     })
     expect(p.metaSemanalMinutos).toBeNull()
+  })
+  it('traz a descrição da habilidade quando o backend a manda (#137, adapt2learn#355)', async () => {
+    const aluno = PAINEL.alunos[0]
+    apiJsonFalso.mockResolvedValue({
+      ...PAINEL,
+      habilidades_da_turma: [
+        {
+          skill: 'EF06MA07',
+          descricao: ' Resolver problemas com frações ',
+          acertos: 1,
+          tentativas: 2,
+        },
+        { skill: 'soma', descricao: null, acertos: 1, tentativas: 1 },
+      ],
+      alunos: [
+        {
+          ...aluno,
+          travado_em: [
+            { skill: 'EF06MA07', descricao: 'Resolver problemas com frações', erros_seguidos: 4 },
+          ],
+        },
+      ],
+    })
+    const p = await painelDaTurma('turma-sintetica')
+    expect(p.habilidadesDaTurma.map(h => h.descricao)).toEqual([
+      'Resolver problemas com frações',
+      null,
+    ])
+    expect(p.alunos[0].travadoEm[0].descricao).toBe('Resolver problemas com frações')
   })
 })
 
