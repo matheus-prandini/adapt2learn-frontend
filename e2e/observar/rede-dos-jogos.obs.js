@@ -72,6 +72,27 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
         [...porHost.entries()].map(([k, n]) => `  ${k} ×${n}`).join('\n')
     )
 
+  // Console do jogo, para saber se o Unity rodou: por tipo, e até 8 erros por
+  // jogo, sem os valores da sessão e cortados em 160 caracteres.
+  let consoleDoJogo = null
+  page.on('console', msg => {
+    if (!consoleDoJogo) return
+    const tipo = msg.type()
+    consoleDoJogo.porTipo[tipo] = (consoleDoJogo.porTipo[tipo] ?? 0) + 1
+    if ((tipo === 'error' || tipo === 'warning') && consoleDoJogo.amostra.length < 8) {
+      let texto = msg.text()
+      for (const v of sensiveis) if (v) texto = texto.split(v).join('{param}')
+      consoleDoJogo.amostra.push(`${tipo}: ${texto.replace(/\?[^\s]*/g, '?…').slice(0, 160)}`)
+    }
+  })
+  page.on('pageerror', erro => {
+    if (consoleDoJogo && consoleDoJogo.amostra.length < 8) {
+      let texto = String(erro?.message ?? erro)
+      for (const v of sensiveis) if (v) texto = texto.split(v).join('{param}')
+      consoleDoJogo.amostra.push(`pageerror: ${texto.slice(0, 160)}`)
+    }
+  })
+
   page.on('request', req => {
     if (!registrosDoJogo) return
     const r = registroDaRequisicao(req.url(), req.method(), origem, sensiveis)
@@ -123,6 +144,8 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
   const resultados = []
   for (const jogo of achados) {
     registrosDoJogo = []
+    consoleDoJogo = { porTipo: {}, amostra: [] }
+    porHost.clear()
     const qs = new URLSearchParams({
       user_id: String(perfil.uid),
       school_id: String(perfil.school_id ?? ''),
@@ -157,6 +180,10 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
       linhas: agregar(registrosDoJogo, rotas),
     })
     registrosDoJogo = null
+    console.log(`--- ${jogo.id}: console ${JSON.stringify(consoleDoJogo.porTipo)}`)
+    for (const linha of consoleDoJogo.amostra) console.log(`    ${linha}`)
+    mostrarHosts()
+    consoleDoJogo = null
   }
 
   const md = relatorio(resultados)
