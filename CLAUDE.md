@@ -327,7 +327,10 @@ passe.
   07:17 BRT (repescagem 07:47), depois da produção do backend, só se a `main`
   mudou desde o último deploy bom e se a homologação já está nesta versão
   (`scripts/o-que-publicar.mjs`, adapt2learn#222). Agente nenhum dispara
-  produção.
+  produção. **Trava dos jogos** (#184 passo 4): antes do build, o
+  `scripts/trava-dos-jogos.mjs` bloqueia o deploy se algum jogo não tem a
+  versão ativa copiada (`.publicada`) ou se ela não abre pelo site (a
+  `serveGame` versionada não está no ar). O build não leva mais os jogos.
 - `.github/workflows/deploy_homologacao.yml` — publica a `main` na
   **homologação** às 06:17 e 13:17 BRT (repescagem 30 min depois), só com
   novidade, ou na hora pelo Run workflow (projeto GCP separado, só dado sintético): Hosting e a

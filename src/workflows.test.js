@@ -310,6 +310,23 @@ describe('copiar_versoes_ativas.yml', () => {
   })
 })
 
+describe('sync_deploy.yml: trava dos jogos (#184 passo 4)', () => {
+  const yaml = fs.readFileSync(path.join(PASTA, 'sync_deploy.yml'), 'utf8')
+  const passo =
+    'node scripts/trava-dos-jogos.mjs --bucket adapt2learn-api.firebasestorage.app --site https://adapt2learn-api.web.app'
+
+  test('a trava roda no deploy de produção, sem if que a pule', () => {
+    expect(yaml).toContain(passo)
+    const bloco = yaml.slice(yaml.lastIndexOf('- name:', yaml.indexOf(passo)), yaml.indexOf(passo))
+    expect(bloco).not.toMatch(/\bif:|continue-on-error/)
+  })
+
+  test('a trava vem antes do deploy no Hosting', () => {
+    expect(yaml.indexOf(passo)).toBeGreaterThan(-1)
+    expect(yaml.indexOf(passo)).toBeLessThan(yaml.indexOf('firebase-tools@'))
+  })
+})
+
 describe('faixa de homologação (#154)', () => {
   it('só o deploy da homologação define VITE_AMBIENTE, e com o valor da faixa', () => {
     const definem = WORKFLOWS.filter(([, yaml]) => /\bVITE_AMBIENTE\s*:/.test(yaml)).map(
