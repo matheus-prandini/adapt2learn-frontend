@@ -40,6 +40,15 @@
  * caminho, já conta como run-app: um jogo com ele e com `/api/…` solto sai
  * `as-duas`, e não `relativa`.
  *
+ * Quais caminhos da API cada jogo chama (front #161, ADR 0012 do backend, passo
+ * 1). Cada `/api/…` achado (solto ou depois de um host) vira um caminho
+ * normalizado: número, uuid e id longo viram `{param}`, a query sai, e um
+ * caminho que termina em `/` (o jogo completa em runtime) aparece com `…` no
+ * fim. O método só sai do texto (JS/HTML): `method: "POST"` logo depois do
+ * caminho, `.post(` logo antes, ou `fetch(` sem `method`, que é GET. No binário
+ * do jogo (`.data`/`.wasm`) as strings não carregam o método: lá sai "método
+ * não inferido". O resumo agrega caminho → quantos jogos o contêm.
+ *
  * O resultado só tem caminho de arquivo e o trecho do caminho achado. Nada de
  * dado de aluno passa por aqui: bundle é código de jogo.
  *
@@ -219,6 +228,129 @@ export function entradaDaApi(medida) {
   return 'nenhuma'
 }
 
+// Caminho da API, em texto ou binário: `/api/…` solto (sem letra, ponto, hífen
+// ou barra colado antes, para `/home/api/x` e `x/api/y` não contarem) ou logo
+// depois de um host (`https://x.run.app/api/…`).
+const CAMINHO_DA_API =
+  /(?:(?<=https?:\/\/[A-Za-z0-9.-]+(?::\d+)?)|(?<![A-Za-z0-9_.\-/]))(\/api\/[A-Za-z0-9_.\-/%{}]*)/g
+const METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+/** Quanto do texto, depois do caminho, ainda conta como a mesma chamada. */
+const JANELA_DEPOIS = 200
+/** Quanto do texto, antes do caminho, ainda conta como a mesma chamada. */
+const JANELA_ANTES = 40
+const METODO_DEPOIS = /\bmethod\s*:\s*["'`](GET|POST|PUT|PATCH|DELETE)["'`]/i
+const METODO_ANTES = /\.(get|post|put|patch|delete)\s*\(\s*["'`]?$/i
+const FETCH_ANTES = /\bfetch\s*\(\s*["'`]?$/
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** `true` quando o trecho do caminho é um identificador, e não nome de rota. */
+function ehParametro(segmento) {
+  if (/^\d+$/.test(segmento)) return true
+  if (UUID.test(segmento)) return true
+  if (/^[0-9a-f]{16,}$/i.test(segmento)) return true
+  if (/^\{[^{}]*\}$/.test(segmento) || /^%7B.*%7D$/i.test(segmento)) return true
+  // id do Firestore e afins: 20 ou mais caracteres, com letra e dígito.
+  return /^[A-Za-z0-9_-]{20,}$/.test(segmento) && /\d/.test(segmento) && /[A-Za-z]/.test(segmento)
+}
+
+/**
+ * Normaliza um caminho achado: tira query e ponto final, junta barra repetida,
+ * troca identificador por `{param}` e marca com `…` o que termina em `/` (o
+ * jogo completa em runtime). `null` quando não sobra nada depois de `/api/`.
+ * @param {string} bruto
+ * @returns {string | null}
+ */
+export function normalizarCaminho(bruto) {
+  let caminho = String(bruto)
+    .split(/[?#]/)[0]
+    .replace(/\/{2,}/g, '/')
+    .replace(/\.+$/, '')
+  if (!caminho.startsWith('/api/')) return null
+  const prefixo = caminho.endsWith('/')
+  const segmentos = caminho
+    .slice('/api/'.length)
+    .split('/')
+    .filter(Boolean)
+    .map(s => (ehParametro(s) ? '{param}' : s))
+  if (segmentos.length === 0) return '/api/…'
+  return `/api/${segmentos.join('/')}${prefixo ? '/…' : ''}`
+}
+
+/**
+ * Método de uma chamada pelo texto em volta, ou `null` quando não dá para dizer.
+ * @param {string} antes texto logo antes do caminho
+ * @param {string} depois texto logo depois do caminho
+ */
+export function metodoDaChamada(antes, depois) {
+  // A chamada termina no próximo `;`, na próxima chamada ou no próximo caminho
+  // da API: o `method` de uma chamada vizinha não é desta.
+  const fim = depois.search(/;|\bfetch\s*\(|\/api\//)
+  if (fim >= 0) depois = depois.slice(0, fim)
+  const explicito = depois.match(METODO_DEPOIS)
+  if (explicito) return explicito[1].toUpperCase()
+  const doNome = antes.match(METODO_ANTES)
+  if (doNome) return doNome[1].toUpperCase()
+  if (FETCH_ANTES.test(antes)) return 'GET'
+  return null
+}
+
+/**
+ * Caminhos da API num texto ou num binário lido como latin1, normalizados, com
+ * o método quando o texto diz (`binario` desliga a inferência: as strings do
+ * jogo compilado não carregam o método).
+ * @param {string} texto
+ * @param {{ binario?: boolean }} [opcoes]
+ * @returns {{ caminho: string, metodo: string | null }[]}
+ */
+export function caminhosDaApi(texto, { binario = false } = {}) {
+  /** @type {{ caminho: string, metodo: string | null }[]} */
+  const achados = []
+  const vistos = new Set()
+  for (const m of texto.matchAll(CAMINHO_DA_API)) {
+    const caminho = normalizarCaminho(m[1])
+    if (!caminho) continue
+    const fim = m.index + m[0].length
+    const metodo = binario
+      ? null
+      : metodoDaChamada(
+          texto
+            .slice(Math.max(0, m.index - JANELA_ANTES), m.index)
+            .replace(/https?:\/\/[A-Za-z0-9.:-]+$/, ''),
+          texto.slice(fim, fim + JANELA_DEPOIS)
+        )
+    const chave = `${metodo ?? ''} ${caminho}`
+    if (vistos.has(chave)) continue
+    vistos.add(chave)
+    achados.push({ caminho, metodo })
+  }
+  return achados
+}
+
+/** Rótulo do método no relatório. */
+export const METODO_NAO_INFERIDO = 'método não inferido'
+
+/**
+ * Junta os caminhos achados nos arquivos de um jogo: um por caminho, com os
+ * métodos inferidos em ordem fixa (vazio = não inferido em nenhum arquivo).
+ * @param {{ caminho: string, metodo: string | null }[]} achados
+ * @returns {{ caminho: string, metodos: string[] }[]}
+ */
+export function juntarCaminhos(achados) {
+  /** @type {Map<string, Set<string>>} */
+  const porCaminho = new Map()
+  for (const { caminho, metodo } of achados) {
+    if (!porCaminho.has(caminho)) porCaminho.set(caminho, new Set())
+    if (metodo) porCaminho.get(caminho).add(metodo)
+  }
+  return [...porCaminho.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([caminho, metodos]) => ({
+      caminho,
+      metodos: METODOS.filter(m => metodos.has(m)),
+    }))
+}
+
 /** @param {string} pasta */
 function* arquivosDe(pasta) {
   for (const entrada of readdirSync(pasta, { withFileTypes: true })) {
@@ -239,6 +371,7 @@ export function medirJogo(pasta) {
   const ilegiveis = []
   const achados = []
   const api = []
+  const brutos = []
   const apiVista = new Set()
   const juntaApi = (arquivo, lista) => {
     for (const a of lista) {
@@ -268,6 +401,7 @@ export function medirJogo(pasta) {
       for (const a of doBinario) achados.push({ arquivo: nome, ...a })
       juntaApi(nome, semHost(doBinario))
       juntaApi(nome, chamadasComHost(texto))
+      brutos.push(...caminhosDaApi(texto, { binario: true }))
       continue
     }
     lidos += 1
@@ -276,8 +410,9 @@ export function medirJogo(pasta) {
     for (const a of doTexto) achados.push({ arquivo: nome, ...a })
     juntaApi(nome, semHost(doTexto))
     juntaApi(nome, chamadasComHost(texto))
+    brutos.push(...caminhosDaApi(texto))
   }
-  return { lidos, binarios, ilegiveis, achados, api }
+  return { lidos, binarios, ilegiveis, achados, api, caminhos: juntarCaminhos(brutos) }
 }
 
 /** Os `/api/…` sem host (achados `neutro`) passam pela reescrita do Hosting. */
@@ -339,6 +474,71 @@ export function relatorio(resultados) {
       `relativo: ${total('relativo')}. sem-texto: ${total('sem-texto')}.`
   )
   linhas.push('', relatorioDaEntrada(resultados))
+  linhas.push('', relatorioDosCaminhos(resultados))
+  return linhas.join('\n')
+}
+
+/**
+ * Caminho → quantos jogos o contêm, com os métodos inferidos em algum deles.
+ * Ordem: mais jogos primeiro, depois o caminho.
+ * @param {{ caminhos?: { caminho: string, metodos: string[] }[] }[]} resultados
+ * @returns {{ caminho: string, metodos: string[], jogos: number }[]}
+ */
+export function agregarCaminhos(resultados) {
+  /** @type {Map<string, { metodos: Set<string>, jogos: number }>} */
+  const porCaminho = new Map()
+  for (const r of resultados) {
+    for (const { caminho, metodos } of r.caminhos ?? []) {
+      if (!porCaminho.has(caminho)) porCaminho.set(caminho, { metodos: new Set(), jogos: 0 })
+      const item = porCaminho.get(caminho)
+      item.jogos += 1
+      for (const m of metodos) item.metodos.add(m)
+    }
+  }
+  return [...porCaminho.entries()]
+    .map(([caminho, { metodos, jogos }]) => ({
+      caminho,
+      metodos: METODOS.filter(m => metodos.has(m)),
+      jogos,
+    }))
+    .sort(
+      (a, b) => b.jogos - a.jogos || (a.caminho < b.caminho ? -1 : a.caminho > b.caminho ? 1 : 0)
+    )
+}
+
+const rotuloDosMetodos = metodos => (metodos.length ? metodos.join(', ') : METODO_NAO_INFERIDO)
+
+/**
+ * Os caminhos da API que cada jogo contém (front #161, ADR 0012, passo 1):
+ * agregado e por jogo. Só caminho e id de jogo: nada de dado de aluno.
+ */
+export function relatorioDosCaminhos(resultados) {
+  const linhas = ['## Caminhos da API nos jogos (ADR 0012)', '']
+  const agregado = agregarCaminhos(resultados)
+  if (agregado.length === 0) {
+    linhas.push('Nenhum caminho `/api/…` achado nos jogos.')
+    return linhas.join('\n')
+  }
+  linhas.push('| caminho | método | jogos |', '|---|---|---|')
+  for (const a of agregado) {
+    linhas.push(`| \`${a.caminho}\` | ${rotuloDosMetodos(a.metodos)} | ${a.jogos} |`)
+  }
+  // Uma linha por jogo (e não um título por jogo, como nas seções de cima, que
+  // só listam o jogo com achado): aqui quase todo jogo tem caminho.
+  linhas.push('', 'Por jogo:', '')
+  for (const r of resultados) {
+    const caminhos = r.caminhos ?? []
+    if (caminhos.length === 0) continue
+    const lista = caminhos.map(c => `\`${c.caminho}\` (${rotuloDosMetodos(c.metodos)})`)
+    linhas.push(`- **${r.id}**: ${lista.join(', ')}`)
+  }
+  const semCaminho = resultados.filter(r => (r.caminhos ?? []).length === 0).map(r => r.id)
+  linhas.push(
+    '',
+    `Caminhos distintos: ${agregado.length}. Jogos sem caminho: ${semCaminho.length}` +
+      (semCaminho.length ? ` (${semCaminho.join(', ')}).` : '.') +
+      ' `…` no fim: o jogo completa o caminho em runtime.'
+  )
   return linhas.join('\n')
 }
 

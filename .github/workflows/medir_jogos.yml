@@ -10,9 +10,22 @@ name: Medir caminhos dos jogos
 # Desde a front #116 (ADR 0011 do backend), o resumo diz também por onde cada
 # jogo chama a API: pela reescrita /api/** do Hosting (relativa), direto na
 # run.app (absoluta), as duas, ou nenhuma.
+#
+# Desde a front #161 (ADR 0012 do backend, passo 1), lista também os caminhos
+# da API que cada jogo contém (caminho → quantos jogos) e roda na homologação
+# (padrão) ou na produção. Nos dois casos só lê o bucket.
 
 on:
   workflow_dispatch:
+    inputs:
+      ambiente:
+        description: 'De onde ler os jogos'
+        required: true
+        type: choice
+        default: homologacao
+        options:
+          - homologacao
+          - producao
 
 jobs:
   medir:
@@ -20,36 +33,62 @@ jobs:
     permissions:
       contents: 'read'
       id-token: 'write'
+    env:
+      AMBIENTE: ${{ github.event.inputs.ambiente }}
+      BUCKET_HOMOLOGACAO: ${{ vars.STAGING_STORAGE_BUCKET }}
     steps:
+      - name: Conferir o input e escolher o bucket
+        shell: bash
+        run: |
+          case "$AMBIENTE" in
+            producao) bucket="adapt2learn-api.firebasestorage.app" ;;
+            homologacao)
+              bucket="$BUCKET_HOMOLOGACAO"
+              if [ -z "$bucket" ]; then
+                echo "::error::Falta a variable STAGING_STORAGE_BUCKET."; exit 1
+              fi
+              case "$bucket" in
+                *adapt2learn-api*) echo "::error::O bucket da homologação aponta para a PRODUÇÃO."; exit 1 ;;
+              esac ;;
+            *) echo "::error::ambiente inválido"; exit 1 ;;
+          esac
+          echo "BUCKET=$bucket" >> "$GITHUB_ENV"
+
       - name: Checkout repo
         uses: actions/checkout@v7
 
-      # Mesma autenticação do deploy_game.yml: WIF quando as variables
-      # existem, a chave de antes enquanto não existem.
-      - name: Authenticate to GCP (WIF)
-        if: vars.GCP_WIF_PROVIDER != ''
+      # Produção: mesma autenticação do deploy_game.yml (WIF quando as
+      # variables existem, a chave de antes enquanto não existem).
+      - name: Authenticate to GCP (produção, WIF)
+        if: github.event.inputs.ambiente == 'producao' && vars.GCP_WIF_PROVIDER != ''
         uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SA }}
 
-      - name: Authenticate to GCP (chave, até as variables existirem)
-        if: vars.GCP_WIF_PROVIDER == ''
+      - name: Authenticate to GCP (produção, chave até as variables existirem)
+        if: github.event.inputs.ambiente == 'producao' && vars.GCP_WIF_PROVIDER == ''
         uses: google-github-actions/auth@v3
         with:
           credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
 
+      # Homologação: a mesma do deploy_homologacao.yml.
+      - name: Authenticate to GCP (homologação, WIF)
+        if: github.event.inputs.ambiente == 'homologacao'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.STAGING_WIF_PROVIDER }}
+          service_account: ${{ vars.STAGING_DEPLOY_SA }}
+
       - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v3
-        with:
-          project_id: adapt2learn-api
 
       # rsync do bucket para o disco: só lê o bucket.
       - name: Baixar os bundles publicados
         run: |
           mkdir -p "$RUNNER_TEMP/jogos"
           gsutil -m rsync -r \
-            gs://adapt2learn-api.firebasestorage.app/public/games \
+            "gs://$BUCKET/public/games" \
             "$RUNNER_TEMP/jogos"
 
       - name: Setup Node.js 22
