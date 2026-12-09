@@ -51,7 +51,28 @@ describe('manifesto da versão (#162, ADR 0012 passo 4)', () => {
   it('controle: alternativa em texto recusa', () => {
     const r = conferir({ ...valido(), alternativas: 'texto' })
     expect(r.situacao).toBe('invalido')
-    expect(r.erros.join('\n')).toMatch(/alternativas: "texto" não está entre/)
+    expect(r.erros.join('\n')).toMatch(/alternativas: não casa com nenhuma/)
+  })
+
+  it('alternativas na forma nova (lista, backend #428) e na antiga', () => {
+    expect(conferir({ ...valido(), alternativas: ['numerica'] }).situacao).toBe('valido')
+    expect(conferir({ ...valido(), alternativas: ['numerica', 'texto'] }).situacao).toBe('valido')
+    expect(conferir({ ...valido(), alternativas: [] }).situacao).toBe('invalido')
+    expect(conferir({ ...valido(), alternativas: ['libras'] }).situacao).toBe('invalido')
+    expect(conferir({ ...valido(), alternativas: ['texto', 'texto'] }).situacao).toBe('invalido')
+  })
+
+  it('anyOf, const, minItems e maxItems', () => {
+    const umOuOutro = { anyOf: [{ const: 'a' }, { type: 'array', minItems: 1, maxItems: 2 }] }
+    expect(validarPeloEsquema('a', umOuOutro)).toEqual([])
+    expect(validarPeloEsquema(['x'], umOuOutro)).toEqual([])
+    expect(validarPeloEsquema('b', umOuOutro)[0]).toMatch(/nenhuma das 2 formas/)
+    expect(validarPeloEsquema([], umOuOutro)).toHaveLength(1)
+    expect(validarPeloEsquema([1, 2, 3], umOuOutro)).toHaveLength(1)
+    expect(validarPeloEsquema(1, { const: 1 })).toEqual([])
+    expect(validarPeloEsquema('1', { const: 1 })).toEqual(['(raiz): tem de ser 1'])
+    // palavra desconhecida dentro do anyOf também recusa
+    expect(validarPeloEsquema('a', { anyOf: [{ format: 'x' }] })[0]).toMatch(/nenhuma/)
   })
 
   it('controle: operação fora do recorte recusa', () => {
