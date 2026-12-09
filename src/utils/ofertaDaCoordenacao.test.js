@@ -156,8 +156,13 @@ describe('mudou a oferta?', () => {
 })
 
 describe('erros da gravação', () => {
-  it('409 é a frase do estudo', () => {
-    expect(mensagemDaOferta({ status: 409, detail: 'qualquer' })).toBe(FRASE_DO_ESTUDO)
+  it('409 de escola com estudo é a frase do estudo; outro 409 mostra o detail', () => {
+    const estudo = 'Escola com estudo vinculado: mudar a oferta muda o que um braço recebe'
+    expect(mensagemDaOferta({ status: 409, detail: estudo })).toBe(FRASE_DO_ESTUDO)
+    expect(mensagemDaOferta({ status: 409 })).toBe(FRASE_DO_ESTUDO)
+    expect(
+      mensagemDaOferta({ status: 409, detail: 'A escola mudou durante a edição; tente de novo' })
+    ).toBe('A escola mudou durante a edição; tente de novo')
   })
 
   it('403, 422 com texto e 5xx em português', () => {

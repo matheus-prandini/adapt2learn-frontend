@@ -1,8 +1,8 @@
-matheus-prandini/adapt2learn@ef53f59e09d181739e12fc513f1e8f5e4834ef15
-contrato/openapi.json da main do backend em ef53f59. A mudança que este PR
-usa é a #336 (adapt2learn#333): GET /plataforma/escolas (EscolaCompleta com
-termos e termos_pendentes), GET /escola/termos (TermosDaMinhaEscola) e termos
-no PATCH /schools/{school_id}. Aditivo para este lado.
+matheus-prandini/adapt2learn@cfd266d757ebe6e52afb66e281e749f68eb19776
+contrato/openapi.json da PR 366 do backend (adapt2learn#363), em cfd266d. A
+mudança que este PR usa é GET /escola/oferta/configurada e PUT /escola/oferta
+(OfertaConfigurada, PedidoDeOferta). Aditivo para este lado. ANTES DO MERGE:
+recopiar da main do backend depois que a PR 366 entrar.
 
 Atualizar o contrato é sempre um PR: copie contrato/openapi.json do backend,
 escreva aqui o commit de origem e rode `npm run contrato:tipos` e

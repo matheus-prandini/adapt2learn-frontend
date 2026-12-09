@@ -97,6 +97,17 @@
             ],
             "title": "Estado"
           },
+          "leitura_em_voz_alta": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leitura Em Voz Alta"
+          },
           "motivo": {
             "maxLength": 500,
             "minLength": 3,
@@ -132,6 +143,19 @@
               }
             ],
             "title": "Oferta"
+          },
+          "orcamento_ia_usd_mes": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orcamento Ia Usd Mes"
           },
           "termos": {
             "anyOf": [
@@ -871,6 +895,30 @@
             "title": "Mes",
             "type": "string"
           },
+          "orcamento_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Orçamento mensal de IA da escola hoje (#345); nulo sem orçamento.",
+            "title": "Orcamento Usd"
+          },
+          "percentual_usado": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "100 * custo_usd / orcamento_usd, com uma casa; nulo sem orçamento.",
+            "title": "Percentual Usado"
+          },
           "por_categoria": {
             "$ref": "#/components/schemas/CustoPorCategoria"
           },
@@ -1326,6 +1374,17 @@
             "title": "Id",
             "type": "string"
           },
+          "leitura_em_voz_alta": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leitura Em Voz Alta"
+          },
           "meta_semanal_minutos": {
             "anyOf": [
               {
@@ -1347,6 +1406,17 @@
             },
             "title": "Oferta",
             "type": "array"
+          },
+          "orcamento_ia_usd_mes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orcamento Ia Usd Mes"
           },
           "termos": {
             "anyOf": [
@@ -2381,6 +2451,34 @@
         "title": "IconUploadUrlResponse",
         "type": "object"
       },
+      "IdeiaDeAtividade": {
+        "additionalProperties": false,
+        "description": "Uma ideia de atividade sugerida pela IA (#349): para o professor revisar.",
+        "properties": {
+          "material": {
+            "title": "Material",
+            "type": "string"
+          },
+          "passos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Passos",
+            "type": "array"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "passos",
+          "material"
+        ],
+        "title": "IdeiaDeAtividade",
+        "type": "object"
+      },
       "ItemDoBancoDePalavras": {
         "additionalProperties": true,
         "description": "Uma palavra com banda e sondagem. Não classificada vem com `classified: false`.",
@@ -2762,6 +2860,78 @@
         "title": "JogoMaisJogado",
         "type": "object"
       },
+      "JogoNaEscola": {
+        "additionalProperties": false,
+        "description": "Um jogo do catálogo como a escola do token o configurou (#363).",
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          },
+          "caminho": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caminho"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "string"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "versao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao"
+          },
+          "versao_padrao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao Padrao"
+          },
+          "versoes": {
+            "items": {
+              "$ref": "#/components/schemas/VersaoPublicadaDoJogo"
+            },
+            "title": "Versoes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "game_id",
+          "ativo",
+          "versoes"
+        ],
+        "title": "JogoNaEscola",
+        "type": "object"
+      },
       "JogoNaLista": {
         "additionalProperties": true,
         "description": "Um item de `GET /games` (a tela de escolha de jogo do aluno).\n\nA rota já declarava `list[Dict[str, Any]]`: serializa pelo pydantic.",
@@ -2854,6 +3024,29 @@
         "title": "JogoNaLista",
         "type": "object"
       },
+      "JogosDaEscola": {
+        "additionalProperties": false,
+        "description": "`GET /escola/jogos`: todos os jogos do catálogo, inclusive os desativados.",
+        "properties": {
+          "com_estudo": {
+            "title": "Com Estudo",
+            "type": "boolean"
+          },
+          "jogos": {
+            "items": {
+              "$ref": "#/components/schemas/JogoNaEscola"
+            },
+            "title": "Jogos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "jogos",
+          "com_estudo"
+        ],
+        "title": "JogosDaEscola",
+        "type": "object"
+      },
       "JogosDasMetricas": {
         "additionalProperties": true,
         "properties": {
@@ -2869,6 +3062,22 @@
           "most_played"
         ],
         "title": "JogosDasMetricas",
+        "type": "object"
+      },
+      "LeituraEmVozAlta": {
+        "additionalProperties": false,
+        "description": "Se o aluno da escola do token tem o botão \"Ouvir\".",
+        "properties": {
+          "ligada": {
+            "description": "O valor que vale para o aluno, já com o padrão aplicado.",
+            "title": "Ligada",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ligada"
+        ],
+        "title": "LeituraEmVozAlta",
         "type": "object"
       },
       "LetterPuzzleModel": {
@@ -3407,6 +3616,19 @@
             "title": "Oferta",
             "type": "array"
           },
+          "orcamento_ia_usd_mes": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orcamento Ia Usd Mes"
+          },
           "termos": {
             "anyOf": [
               {
@@ -3460,6 +3682,63 @@
         "title": "NovaTurma",
         "type": "object"
       },
+      "OfertaConfigurada": {
+        "additionalProperties": false,
+        "description": "A oferta gravada no cadastro da escola, como a coordenação a configura.\n\nDiferente de ``GET /escola/oferta``, que diz o que o aluno vê: aqui é o que\nestá gravado, inclusive em escola com estudo (onde a oferta não filtra).",
+        "properties": {
+          "com_estudo": {
+            "title": "Com Estudo",
+            "type": "boolean"
+          },
+          "disciplinas": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disciplinas"
+          },
+          "jogos": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jogos"
+          },
+          "subareas": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subareas"
+          }
+        },
+        "required": [
+          "com_estudo"
+        ],
+        "title": "OfertaConfigurada",
+        "type": "object"
+      },
       "OfertaDaEscola": {
         "additionalProperties": false,
         "properties": {
@@ -3490,6 +3769,11 @@
               }
             ],
             "title": "Jogos"
+          },
+          "leitura_em_voz_alta": {
+            "default": false,
+            "title": "Leitura Em Voz Alta",
+            "type": "boolean"
           },
           "restrita": {
             "default": false,
@@ -3788,6 +4072,22 @@
         "title": "PedidoDeEntrada",
         "type": "object"
       },
+      "PedidoDeLeitura": {
+        "additionalProperties": false,
+        "description": "O pedido de ``PUT``. Estrito: ``\"true\"`` e ``1`` não viram booleano.",
+        "properties": {
+          "ligada": {
+            "description": "true mostra o botão Ouvir; false esconde.",
+            "title": "Ligada",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ligada"
+        ],
+        "title": "PedidoDeLeitura",
+        "type": "object"
+      },
       "PedidoDeMeta": {
         "additionalProperties": false,
         "description": "O pedido de ``PUT``: ``minutos`` é obrigatório (``null`` para desligar).\n\nEstrito: ``\"60\"`` e ``true`` não viram número.",
@@ -3814,6 +4114,110 @@
           "minutos"
         ],
         "title": "PedidoDeMeta",
+        "type": "object"
+      },
+      "PedidoDeOferta": {
+        "additionalProperties": false,
+        "description": "O ``PUT``: as três chaves são obrigatórias (``null`` para \"todos\"), como num\n``PUT`` que substitui a oferta inteira.",
+        "properties": {
+          "disciplinas": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "examples": [
+              [
+                "Matemática"
+              ]
+            ],
+            "title": "Disciplinas"
+          },
+          "jogos": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[A-Za-z0-9]{1,64}$",
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "examples": [
+              [
+                "jogoSintetico"
+              ]
+            ],
+            "title": "Jogos"
+          },
+          "subareas": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "examples": [
+              null
+            ],
+            "title": "Subareas"
+          }
+        },
+        "required": [
+          "jogos",
+          "disciplinas",
+          "subareas"
+        ],
+        "title": "PedidoDeOferta",
+        "type": "object"
+      },
+      "PedidoDeSugestao": {
+        "additionalProperties": false,
+        "description": "A habilidade (código do jogo, como no painel) e se são \"outras ideias\".",
+        "properties": {
+          "habilidade": {
+            "examples": [
+              "adicao"
+            ],
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Habilidade",
+            "type": "string"
+          },
+          "outras_ideias": {
+            "default": false,
+            "title": "Outras Ideias",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "habilidade"
+        ],
+        "title": "PedidoDeSugestao",
         "type": "object"
       },
       "PedidoDeTermos": {
@@ -5281,6 +5685,65 @@
         "title": "StudyProbeBody",
         "type": "object"
       },
+      "SugestaoDeAtividade": {
+        "additionalProperties": false,
+        "description": "Até 3 ideias de atividade para a habilidade em que a turma travou (#349).\n\n``rotulo`` é sempre \"Gerada por IA. Revise antes de usar.\": a saída é para\no professor, nunca para o aluno. ``do_cache`` diz se a resposta veio da\nsugestão já gerada na semana (sem gasto de IA). ``outras_ideias_restantes``\né quantas vezes ainda dá para pedir \"outras ideias\" nesta semana.",
+        "properties": {
+          "class_id": {
+            "title": "Class Id",
+            "type": "string"
+          },
+          "do_cache": {
+            "title": "Do Cache",
+            "type": "boolean"
+          },
+          "gerada_em": {
+            "format": "date-time",
+            "title": "Gerada Em",
+            "type": "string"
+          },
+          "habilidade": {
+            "title": "Habilidade",
+            "type": "string"
+          },
+          "ideias": {
+            "items": {
+              "$ref": "#/components/schemas/IdeiaDeAtividade"
+            },
+            "title": "Ideias",
+            "type": "array"
+          },
+          "outras_ideias_restantes": {
+            "title": "Outras Ideias Restantes",
+            "type": "integer"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "semana": {
+            "title": "Semana",
+            "type": "string"
+          },
+          "versao_do_prompt": {
+            "title": "Versao Do Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "habilidade",
+          "semana",
+          "ideias",
+          "rotulo",
+          "versao_do_prompt",
+          "gerada_em",
+          "outras_ideias_restantes",
+          "do_cache"
+        ],
+        "title": "SugestaoDeAtividade",
+        "type": "object"
+      },
       "TermosDaMinhaEscola": {
         "additionalProperties": false,
         "description": "O que a coordenação vê do registro da própria escola (#333): versão e data.\n\nSem quem registrou: o uid da equipe da plataforma não interessa à escola.",
@@ -5514,6 +5977,25 @@
         "title": "Turma",
         "type": "object"
       },
+      "TurmaDoAluno": {
+        "description": "A turma do próprio aluno em ``GET /me`` (#354): só id e nome, nada da equipe.",
+        "properties": {
+          "class_id": {
+            "title": "Class Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "nome"
+        ],
+        "title": "TurmaDoAluno",
+        "type": "object"
+      },
       "UploadResponse": {
         "properties": {
           "document_id": {
@@ -5586,6 +6068,10 @@
           "school_id": {
             "title": "School Id",
             "type": "string"
+          },
+          "turma": {
+            "$ref": "#/components/schemas/TurmaDoAluno",
+            "title": "Turma"
           },
           "uid": {
             "title": "Uid",
@@ -5838,6 +6324,33 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VersaoPublicadaDoJogo": {
+        "additionalProperties": false,
+        "description": "Uma versão que a plataforma publicou para o jogo (``game_deploys``).",
+        "properties": {
+          "publicada_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicada Em"
+          },
+          "versao": {
+            "title": "Versao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "versao"
+        ],
+        "title": "VersaoPublicadaDoJogo",
         "type": "object"
       },
       "WarmupExampleResponse": {
@@ -6614,6 +7127,61 @@
         "summary": "Painel Da Turma"
       }
     },
+    "/api/classes/{class_id}/sugestao": {
+      "post": {
+        "description": "Até 3 ideias de atividade, geradas por IA a partir de números da turma.\n\nQuem pode é quem vê o painel (``exigir_turma``). Escola com estudo: 409.\nSó agregado vai para a IA (``ResumoDaHabilidade``), e a habilidade precisa\nser um código válido presente no painel (senão 422, sem chamar a IA). Uma\nsugestão por turma, habilidade e semana fica em cache; \"outras ideias\" no\nmáximo 2 vezes por semana (429 depois).",
+        "operationId": "sugerir_atividade_api_classes__class_id__sugestao_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeSugestao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SugestaoDeAtividade"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ideias de atividade por IA para a habilidade em que a turma travou (#349)"
+      }
+    },
     "/api/documents": {
       "get": {
         "description": "Lista arquivos de texto ou PDF que o usuário carregou.",
@@ -6886,6 +7454,29 @@
         "summary": "A coordenação vê a equipe da própria escola: nome, papel e estado, sem e-mail"
       }
     },
+    "/api/escola/jogos": {
+      "get": {
+        "operationId": "jogos_da_escola_api_escola_jogos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogosDaEscola"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Os jogos do catálogo como a escola do token os configurou (versão e ativo)"
+      }
+    },
     "/api/escola/jogos/{game_id}": {
       "put": {
         "operationId": "escolher_versao_do_jogo_api_escola_jogos__game_id__put",
@@ -6939,6 +7530,70 @@
           }
         ],
         "summary": "A escola do token escolhe a versão publicada e se o jogo fica ativo"
+      }
+    },
+    "/api/escola/leitura-em-voz-alta": {
+      "get": {
+        "operationId": "ler_leitura_em_voz_alta_api_escola_leitura_em_voz_alta_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeituraEmVozAlta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Se a escola do token mostra o botão Ouvir do enunciado"
+      },
+      "put": {
+        "operationId": "gravar_leitura_em_voz_alta_api_escola_leitura_em_voz_alta_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeLeitura"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeituraEmVozAlta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O school_admin liga ou desliga a leitura em voz alta da própria escola"
       }
     },
     "/api/escola/meta-semanal": {
@@ -7026,6 +7681,70 @@
           }
         ],
         "summary": "O que a escola do token oferece aos alunos: jogos, disciplinas e subáreas"
+      },
+      "put": {
+        "operationId": "gravar_oferta_api_escola_oferta_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeOferta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfertaConfigurada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O school_admin grava a oferta da própria escola: jogos, disciplinas e subáreas"
+      }
+    },
+    "/api/escola/oferta/configurada": {
+      "get": {
+        "operationId": "oferta_configurada_api_escola_oferta_configurada_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfertaConfigurada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A oferta gravada no cadastro da escola do token (coordenação)"
       }
     },
     "/api/escola/termos": {

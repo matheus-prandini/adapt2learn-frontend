@@ -9,14 +9,14 @@ import { normalizarOfertaConfigurada, ofertaParaGravar } from '../utils/ofertaDa
  * nunca rejeita: aqui o erro sobe, porque a coordenação precisa saber que não
  * leu nem gravou.
  *
- * FORMA PROPOSTA na adapt2learn#363, ainda fora do contrato: quando a rota
- * entrar, trocar pelos tipos `RespostaDe`/`CorpoDe` e ajustar os caminhos.
+ * @typedef {import('../types/contrato').RespostaDe<'/api/escola/oferta/configurada'>} OfertaConfiguradaBruta
+ * @typedef {import('../types/contrato').CorpoDe<'/api/escola/oferta', 'PUT'>} PedidoDeOferta
  */
 
 /** @returns {Promise<ReturnType<typeof normalizarOfertaConfigurada>>} */
 export async function lerOfertaConfigurada() {
+  /** @type {OfertaConfiguradaBruta} */
   const bruta = await apiJson(
-    // @ts-ignore rota da adapt2learn#363, ainda fora do contrato
     '/escola/oferta/configurada',
     undefined,
     'Não foi possível ler o que os alunos veem.'
@@ -29,9 +29,10 @@ export async function lerOfertaConfigurada() {
  * @returns {Promise<ReturnType<typeof normalizarOfertaConfigurada>>}
  */
 export async function gravarOferta(selecao) {
+  /** @type {PedidoDeOferta} */
   const corpo = ofertaParaGravar(selecao)
+  /** @type {OfertaConfiguradaBruta} */
   const bruta = await apiJson(
-    // @ts-ignore rota da adapt2learn#363, ainda fora do contrato
     '/escola/oferta',
     { method: 'PUT', body: JSON.stringify(corpo) },
     'Não foi possível gravar o que os alunos veem.'

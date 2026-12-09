@@ -192,17 +192,20 @@ export function mudouAOferta(gravada, selecao) {
 }
 
 /**
- * Erro da gravação em português. 409 é escola com estudo; 403, conta sem
+ * Erro da gravação em português. 409 é escola com estudo (o detail do backend
+ * começa por "Escola com estudo") ou outro conflito, cujo detail já vem em
+ * português (cadastro inválido, edição concorrente); 403, conta sem
  * permissão; 422, o detalhe da validação do backend quando é texto.
  * @param {{ status?: number, detail?: unknown, message?: string } | null | undefined} erro
  */
 export function mensagemDaOferta(erro) {
   const status = erro?.status
-  if (status === 409) return FRASE_DO_ESTUDO
-  if (status === 403) return 'Só a coordenação da escola muda o que os alunos veem.'
-  if (status === 422 && typeof erro?.detail === 'string' && erro.detail.trim()) {
-    return erro.detail.trim()
+  const detalhe = typeof erro?.detail === 'string' ? erro.detail.trim() : ''
+  if (status === 409) {
+    return detalhe && !/^escola com estudo/i.test(detalhe) ? detalhe : FRASE_DO_ESTUDO
   }
+  if (status === 403) return 'Só a coordenação da escola muda o que os alunos veem.'
+  if (status === 422 && detalhe) return detalhe
   if (typeof status === 'number' && status >= 500) {
     return 'Não foi possível gravar agora. Tente de novo em instantes.'
   }
