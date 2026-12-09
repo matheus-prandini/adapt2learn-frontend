@@ -6,6 +6,10 @@ name: Medir caminhos dos jogos
 # que o Hosting serve hoje (public/games do bucket), mede e escreve o veredito
 # no resumo da execução. Não escreve no bucket, não builda, não publica.
 # Só manual: roda quando alguém quer a medida, não em todo PR.
+#
+# Desde a front #116 (ADR 0011 do backend), o resumo diz também por onde cada
+# jogo chama a API: pela reescrita /api/** do Hosting (relativa), direto na
+# run.app (absoluta), as duas, ou nenhuma.
 
 on:
   workflow_dispatch:

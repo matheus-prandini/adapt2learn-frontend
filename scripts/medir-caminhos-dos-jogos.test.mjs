@@ -6,14 +6,18 @@ import { spawnSync } from 'node:child_process'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
+  CLASSES_DA_ENTRADA,
+  chamadasComHost,
   classificarBinario,
   classificarTexto,
   compressaoDe,
   ehBinario,
   ehTexto,
+  entradaDaApi,
   medirJogo,
   medirTodos,
   relatorio,
+  relatorioDaEntrada,
   veredito,
 } from './medir-caminhos-dos-jogos.mjs'
 
@@ -261,5 +265,111 @@ describe('linha de comando', () => {
     const r = roda(raiz)
     expect(r.status).toBe(0)
     expect(r.stdout).toContain('| jogoB | quebra |')
+  })
+})
+
+// front #116 (ADR 0011 do backend): por onde o jogo chama a API. Binários
+// sintéticos, no formato de string do IL2CPP (bytes soltos em volta, sem aspas).
+const bin = (...strings) =>
+  Buffer.concat(strings.flatMap(t => [Buffer.from([0, 7, 0x12]), Buffer.from(t, 'latin1')]))
+
+describe('chamadasComHost', () => {
+  it('separa run.app, Hosting e outro host; ignora URL sem /api que não é run.app', () => {
+    const texto =
+      'a "https://api-x7-uc.a.run.app/api/sessions" b https://jogo.web.app/api/eventos ' +
+      'https://proj.firebaseapp.com/api/z https://unity3d.com/webgl https://meu.dominio.br/api/y ' +
+      'http://localhost:8000/api/dev'
+    expect(chamadasComHost(texto)).toEqual([
+      { via: 'run-app', trecho: 'https://api-x7-uc.a.run.app/api/sessions' },
+      { via: 'hosting', trecho: 'https://jogo.web.app/api/eventos' },
+      { via: 'hosting', trecho: 'https://proj.firebaseapp.com/api/z' },
+      { via: 'outro-host', trecho: 'https://meu.dominio.br/api/y' },
+      { via: 'outro-host', trecho: 'http://localhost:8000/api/dev' },
+    ])
+  })
+
+  it('host run.app sozinho conta: a base pode ser juntada ao caminho em runtime', () => {
+    expect(chamadasComHost('\u0000https://api-x7-uc.a.run.app\u0000')).toEqual([
+      { via: 'run-app', trecho: 'https://api-x7-uc.a.run.app' },
+    ])
+  })
+
+  it('não confunde texto colado antes do esquema', () => {
+    expect(chamadasComHost('xhttps://a.run.app/api/x')).toEqual([])
+  })
+})
+
+describe('entradaDaApi', () => {
+  it('as quatro classes', () => {
+    expect(entradaDaApi({ api: [{ via: 'hosting' }] })).toBe('relativa')
+    expect(entradaDaApi({ api: [{ via: 'run-app' }] })).toBe('absoluta')
+    expect(entradaDaApi({ api: [{ via: 'outro-host' }] })).toBe('absoluta')
+    expect(entradaDaApi({ api: [{ via: 'hosting' }, { via: 'run-app' }] })).toBe('as-duas')
+    expect(entradaDaApi({ api: [] })).toBe('nenhuma')
+    expect(entradaDaApi({})).toBe('nenhuma')
+  })
+})
+
+describe('medirJogo + relatorioDaEntrada: as quatro classes com binário sintético', () => {
+  function quatroJogos() {
+    const raiz = pastaTemp()
+    // relativa: /api solto no .data comprimido e no index (Unity padrão).
+    jogo(raiz, 'jogoRelativo', {
+      'index.html': INDEX_RELATIVO,
+      'Build/jogo.data.gz': gzipSync(bin('/api/user_responses', 'Assets/x')),
+    })
+    // absoluta: só URL do Cloud Run no .wasm comprimido em brotli.
+    jogo(raiz, 'jogoAbsoluto', {
+      'index.html': '<html></html>',
+      'Build/jogo.wasm.br': brotliCompressSync(
+        bin('https://api-x7-uc.a.run.app/api/user_responses', 'UnityEngine')
+      ),
+    })
+    // as-duas: base run.app e caminho /api em strings separadas.
+    jogo(raiz, 'jogoAsDuas', {
+      'index.html': '<html></html>',
+      'Build/jogo.data': bin('https://api-x7-uc.a.run.app', '/api/igplato/answer'),
+    })
+    // nenhuma: não fala com a API.
+    jogo(raiz, 'jogoSemApi', {
+      'index.html': '<html></html>',
+      'Build/jogo.data': bin('https://unity3d.com/webgl', 'Assets/y'),
+    })
+    return medirTodos(raiz)
+  }
+
+  it('classifica cada jogo', () => {
+    const r = Object.fromEntries(quatroJogos().map(j => [j.id, j.entrada]))
+    expect(r).toEqual({
+      jogoAbsoluto: 'absoluta',
+      jogoAsDuas: 'as-duas',
+      jogoRelativo: 'relativa',
+      jogoSemApi: 'nenhuma',
+    })
+  })
+
+  it('resumo: contagem e ids por classe, e o que sai do Hosting listado', () => {
+    const texto = relatorioDaEntrada(quatroJogos())
+    expect(texto).toContain('| relativa | 1 | jogoRelativo |')
+    expect(texto).toContain('| as-duas | 1 | jogoAsDuas |')
+    expect(texto).toContain('| absoluta | 1 | jogoAbsoluto |')
+    expect(texto).toContain('| nenhuma | 1 | jogoSemApi |')
+    expect(texto).toContain(
+      '- run-app: `https://api-x7-uc.a.run.app/api/user_responses` em `Build/jogo.wasm.br`'
+    )
+    expect(texto).toContain('2 jogo(s) chamam a API pela reescrita do Hosting: ela fica.')
+    expect(CLASSES_DA_ENTRADA).toEqual(['relativa', 'as-duas', 'absoluta', 'nenhuma'])
+  })
+
+  it('zero pelo Hosting diz que nenhum usa a reescrita', () => {
+    const raiz = pastaTemp()
+    jogo(raiz, 'soRun', { 'Build/j.data': bin('https://a.run.app/api/x') })
+    expect(relatorioDaEntrada(medirTodos(raiz))).toContain(
+      'Nenhum jogo chama a API pela reescrita do Hosting.'
+    )
+  })
+
+  it('o relatório geral leva a seção da entrada', () => {
+    expect(relatorio(quatroJogos())).toContain('## Por onde os jogos chamam a API (ADR 0011)')
   })
 })
