@@ -10,6 +10,7 @@ import {
   LuUserCheck,
   LuListChecks,
   LuSchool,
+  LuSparkles,
 } from 'react-icons/lu'
 import { listGamesWithIcons } from '../api/games'
 import { useProfile } from '../auth/ProfileContext'
@@ -24,6 +25,8 @@ import AdaptacaoTab from './admin/AdaptacaoTab'
 import ProfessoresTab from './admin/ProfessoresTab'
 import EquipeTab from './admin/EquipeTab'
 import EscolasTab from './admin/EscolasTab'
+import CustoDeIaTab from './admin/CustoDeIaTab'
+import { veCustoDeIa } from '../utils/custoDeIa'
 import { escolaInicial } from './admin/escolaInicial'
 import { useEscolas } from '../hooks/useEscolas'
 
@@ -38,6 +41,9 @@ const ADMIN_TABS = [
   { id: 'equipe', label: 'Equipe', icon: <LuSchool size={16} /> },
   { id: 'escolas', label: 'Escolas', icon: <LuListChecks size={16} /> },
 ]
+
+// Só para a marca platform_admin (front #124); a API recusa os demais.
+const ABA_CUSTO_DE_IA = { id: 'custo-ia', label: 'Custo de IA', icon: <LuSparkles size={16} /> }
 
 /**
  * Casca do painel: abas, filtros compartilhados e a lista de jogos (usada por
@@ -110,7 +116,7 @@ export default function Admin() {
         className="a2l-anim-in a2l-delay-1"
         value={activeTab}
         onChange={selectTab}
-        items={ADMIN_TABS}
+        items={veCustoDeIa(profile) ? [...ADMIN_TABS, ABA_CUSTO_DE_IA] : ADMIN_TABS}
       />
 
       <div style={{ paddingTop: 26 }} className="a2l-anim-in a2l-delay-2">
@@ -144,6 +150,7 @@ export default function Admin() {
         {panel('professores', <ProfessoresTab />)}
         {panel('equipe', <EquipeTab school={selectedSchool} onSchoolChange={setSelectedSchool} />)}
         {panel('escolas', <EscolasTab />)}
+        {veCustoDeIa(profile) && panel('custo-ia', <CustoDeIaTab />)}
       </div>
     </AppShell>
   )
