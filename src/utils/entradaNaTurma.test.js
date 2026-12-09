@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { codigoCompleto, limparCodigo, mensagemDaEntrada } from './entradaNaTurma'
+import {
+  codigoCompleto,
+  limparCodigo,
+  mensagemDaEntrada,
+  situacaoDaTurma,
+  turmaDoPerfil,
+} from './entradaNaTurma'
 
 describe('limparCodigo', () => {
   it.each([
@@ -58,5 +64,45 @@ describe('mensagemDaEntrada', () => {
     for (const status of [401, 403, 404, 409, 429, 500]) {
       expect(mensagemDaEntrada({ status }).length).toBeLessThanOrEqual(60)
     }
+  })
+})
+
+describe('turmaDoPerfil (#136, adapt2learn#354)', () => {
+  it('lê id e nome da turma', () => {
+    expect(turmaDoPerfil({ turma: { class_id: 'c1', nome: ' 6º A ' } })).toEqual({
+      classId: 'c1',
+      nome: '6º A',
+    })
+  })
+  it('sem o campo, null ou sem nome: null (o painel fica como antes)', () => {
+    expect(turmaDoPerfil({})).toBeNull()
+    expect(turmaDoPerfil({ turma: null })).toBeNull()
+    expect(turmaDoPerfil({ turma: { class_id: 'c1', nome: '' } })).toBeNull()
+    expect(turmaDoPerfil({ turma: 'turma' })).toBeNull()
+    expect(turmaDoPerfil(null)).toBeNull()
+  })
+  it('sem id ainda mostra o nome', () => {
+    expect(turmaDoPerfil({ turma: { nome: '7º B' } })).toEqual({ classId: '', nome: '7º B' })
+  })
+})
+
+describe('situacaoDaTurma (#136)', () => {
+  const aluno = { role: 'student', school_id: 'escola-sintetica' }
+  it('aluno sem escola vê o código no lugar do aviso', () => {
+    expect(situacaoDaTurma({ role: 'student' })).toBe('sem-escola')
+    expect(situacaoDaTurma({ role: 'student', school_id: '  ' })).toBe('sem-escola')
+    expect(situacaoDaTurma({ role: 'student', school_id: null })).toBe('sem-escola')
+  })
+  it('aluno com escola e turma no /me', () => {
+    expect(situacaoDaTurma({ ...aluno, turma: { class_id: 'c1', nome: '6º A' } })).toBe('com-turma')
+  })
+  it('aluno com escola, sem turma ou com backend antigo: código aberto, como antes', () => {
+    expect(situacaoDaTurma(aluno)).toBe('sem-turma')
+    expect(situacaoDaTurma({ ...aluno, turma: null })).toBe('sem-turma')
+  })
+  it('quem não é aluno não recebe o código', () => {
+    expect(situacaoDaTurma({ role: 'teacher' })).toBe('nao-aluno')
+    expect(situacaoDaTurma({ role: 'admin', school_id: 'x' })).toBe('nao-aluno')
+    expect(situacaoDaTurma(null)).toBe('nao-aluno')
   })
 })

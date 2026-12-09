@@ -10,6 +10,8 @@ import { aberturaDoJogo, caminhoDoJogoValido } from '../utils/urlDoJogo'
 import { useProfile } from '../auth/ProfileContext'
 import { listWordChallengesForSchool } from '../api/wordChallengesApi'
 import { lerOfertaDaEscola } from '../api/ofertaDaEscolaApi'
+import { EXPLICACAO_SEM_ESCOLA, situacaoDaTurma } from '../utils/entradaNaTurma'
+import EntrarNaTurma from '../components/EntrarNaTurma'
 import {
   buildContentCatalog,
   getGameId,
@@ -28,7 +30,7 @@ import {
 } from '../components/ui'
 
 export default function GameSelect() {
-  const { profile } = useProfile()
+  const { profile, refresh } = useProfile()
   const schoolId = profile?.school_id
   const [docsList, setDocsList] = useState([])
   const [gamesList, setGamesList] = useState([])
@@ -52,6 +54,10 @@ export default function GameSelect() {
       return undefined
     }
     let cancelled = false
+    // A escola pode chegar depois (aluno sem escola que entrou pelo código, #136):
+    // o Loader volta enquanto a grade carrega, em vez de uma lista vazia.
+    setLoading(true)
+    setError('')
     ;(async () => {
       try {
         // Quatro chamadas independentes: em paralelo, não em fila. A oferta
@@ -113,6 +119,16 @@ export default function GameSelect() {
   }, [discipline, subarea, subareaOptions])
 
   if (loading) return <Loader label="Carregando os jogos…" />
+  if (situacaoDaTurma(profile) === 'sem-escola') {
+    // #136: o código da turma define a escola. Aceito o código, o perfil é
+    // recarregado, o school_id chega e a grade de jogos carrega aqui mesmo.
+    return (
+      <AppShell width="md" back="/">
+        <PageHead title="Escolha um jogo" />
+        <EntrarNaTurma aoEntrar={refresh} explicacao={EXPLICACAO_SEM_ESCOLA} focarAoAbrir />
+      </AppShell>
+    )
+  }
   if (!schoolId) {
     return (
       <AppShell width="md" back="/">

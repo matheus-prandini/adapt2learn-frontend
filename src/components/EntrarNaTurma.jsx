@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { LuKeyRound } from 'react-icons/lu'
 import { entrarNaTurma } from '../api/entradaNaTurmaApi'
 import { codigoCompleto, limparCodigo, mensagemDaEntrada } from '../utils/entradaNaTurma'
@@ -9,8 +9,17 @@ import { Alert, Button, Card } from './ui'
  * (front #34, adapt2learn#122). Campo numérico (teclado de números no celular)
  * e frases curtas: é a restrição do público do aluno. As regras estão em
  * utils/entradaNaTurma.js.
+ *
+ * `explicacao` é uma linha abaixo do título (o aluno sem escola em /jogos, #136);
+ * `focarAoAbrir` põe o foco no campo quando o cartão aparece.
+ *
+ * @param {{ aoEntrar?: () => void, explicacao?: string, focarAoAbrir?: boolean }} props
  */
-export default function EntrarNaTurma({ aoEntrar }) {
+export default function EntrarNaTurma({ aoEntrar, explicacao = '', focarAoAbrir = false }) {
+  const campo = useRef(/** @type {HTMLInputElement | null} */ (null))
+  useEffect(() => {
+    if (focarAoAbrir) campo.current?.focus()
+  }, [focarAoAbrir])
   const [codigo, setCodigo] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
@@ -36,7 +45,14 @@ export default function EntrarNaTurma({ aoEntrar }) {
   return (
     <Card className="a2l-anim-in a2l-delay-2" style={{ marginBottom: 20 }}>
       <form onSubmit={enviar}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            marginBottom: explicacao ? 6 : 12,
+          }}
+        >
           <span className="a2l-icon-chip a2l-icon-chip--brand" aria-hidden="true">
             <LuKeyRound size={20} />
           </span>
@@ -44,8 +60,21 @@ export default function EntrarNaTurma({ aoEntrar }) {
             <label htmlFor="codigo-da-turma">Código da turma</label>
           </h2>
         </div>
+        {explicacao && (
+          <p
+            id="codigo-da-turma-explicacao"
+            style={{
+              marginBottom: 12,
+              fontSize: 'var(--a2l-text-base)',
+              color: 'var(--a2l-ink-700)',
+            }}
+          >
+            {explicacao}
+          </p>
+        )}
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
           <input
+            ref={campo}
             id="codigo-da-turma"
             className="a2l-input"
             inputMode="numeric"
@@ -53,7 +82,11 @@ export default function EntrarNaTurma({ aoEntrar }) {
             autoComplete="off"
             maxLength={9}
             placeholder="000 000"
-            aria-describedby={erro ? 'codigo-da-turma-erro' : undefined}
+            aria-describedby={
+              [explicacao && 'codigo-da-turma-explicacao', erro && 'codigo-da-turma-erro']
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
             aria-invalid={erro ? true : undefined}
             value={codigo}
             onChange={e => {
