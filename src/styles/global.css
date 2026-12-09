@@ -1721,7 +1721,8 @@ select.a2l-input:disabled {
 /* Botão flutuante para telas sem barra superior (login/cadastro) */
 .a2l-theme-float {
   position: fixed;
-  top: 16px;
+  /* --a2l-faixa: altura da faixa da homologação (front #154); 0 em produção. */
+  top: calc(16px + var(--a2l-faixa, 0px));
   right: 16px;
   z-index: 50;
   background: var(--a2l-topbar-bg);

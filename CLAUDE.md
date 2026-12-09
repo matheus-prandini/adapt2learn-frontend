@@ -329,6 +329,10 @@ passe.
   novidade, ou na hora pelo Run workflow (projeto GCP separado, só dado sintético): Hosting e a
   `serveGame` de `functions/`. Entra por Workload Identity e é pulado
   enquanto `vars.STAGING_WIF_PROVIDER` não existir.
+  Só ele define `VITE_AMBIENTE=homologacao`, que liga a faixa "Homologação ·
+  dado sintético · versão" no topo (front #154; `src/workflows.test.js`
+  confere). Em todo build, a versão fica em `<meta name="version">` e num
+  `console.info`.
   Preparação e variables: `docs/HOMOLOGACAO.md` do backend.
 - `.github/workflows/deploy_servegame.yml` — publica a function `serveGame`
   de **produção** como `servegame@` (só manual; confere o hash do
