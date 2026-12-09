@@ -45,11 +45,19 @@ const PAINEL = {
 describe('listarTurmas', () => {
   it('pede /classes e normaliza', async () => {
     apiJsonFalso.mockResolvedValue([
-      { id: 't1', nome: '7º A', serie: '7º ano' },
+      { id: 't1', nome: '7º A', serie: '7º ano', criada_em: '2026-12-01T10:00:00Z' },
       { nome: 'sem id' },
     ])
     expect(await listarTurmas()).toEqual([
-      { id: 't1', nome: '7º A', serie: '7º ano', ativa: true, codigo: null, codigoExpiraEm: null },
+      {
+        id: 't1',
+        nome: '7º A',
+        serie: '7º ano',
+        ativa: true,
+        codigo: null,
+        codigoExpiraEm: null,
+        criadaEm: '2026-12-01T10:00:00Z',
+      },
     ])
     expect(apiJsonFalso.mock.calls[0][0]).toBe('/classes')
   })
@@ -173,6 +181,7 @@ describe('normalizarTurma', () => {
       ativa: true,
       codigo: '048213',
       codigoExpiraEm: '2026-12-31T12:00:00Z',
+      criadaEm: null,
     })
   })
 

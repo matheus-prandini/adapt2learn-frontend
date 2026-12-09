@@ -3,6 +3,7 @@ import { LuUsers, LuUserCheck, LuUserX, LuTriangleAlert, LuTarget } from 'react-
 import { listarTurmas, painelDaTurma } from '../../api/turmasApi'
 import { gravarMetaDaEscola, lerMetaDaEscola } from '../../api/metaDaEscolaApi'
 import { useProfile } from '../../auth/ProfileContext'
+import { guardarUltimaTurma, lerUltimaTurma, turmaParaAbrir } from '../../utils/orientacaoDaEquipe'
 import { celulaDaMeta, lerCampoDeMinutos, podeMudarMeta } from '../../utils/metaDaEscola'
 import {
   destaques,
@@ -32,6 +33,15 @@ import {
  * utils/painelDaTurma.js, testadas sem DOM. O identificador do aluno serve só
  * de chave do React; na tela aparece o nome.
  */
+/** localStorage, ou nada onde o navegador o nega. */
+function armazenamento() {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
 export default function PainelDaTurma() {
   const [turmas, setTurmas] = useState(null)
   const [erroTurmas, setErroTurmas] = useState(null)
@@ -56,7 +66,8 @@ export default function PainelDaTurma() {
         if (!vivo.current) return
         const ativas = lista.filter(t => t.ativa)
         setTurmas(ativas)
-        if (ativas.length === 1) setTurmaId(ativas[0].id)
+        // Nunca abre vazia (front #150): a última vista neste aparelho ou a mais recente.
+        setTurmaId(turmaParaAbrir(ativas, lerUltimaTurma(armazenamento())))
       })
       .catch(err => {
         if (vivo.current) setErroTurmas(err?.message || 'Não foi possível carregar as turmas.')
@@ -65,6 +76,7 @@ export default function PainelDaTurma() {
 
   useEffect(() => {
     if (!turmaId) return undefined
+    guardarUltimaTurma(armazenamento(), turmaId)
     let cancelado = false
     setCarregando(true)
     setErro(null)
@@ -104,7 +116,6 @@ export default function PainelDaTurma() {
       {turmas && turmas.length > 1 && (
         <Field label="Turma" style={{ maxWidth: 360, marginBottom: 20 }}>
           <select value={turmaId} onChange={e => setTurmaId(e.target.value)}>
-            <option value="">Escolha uma turma</option>
             {turmas.map(t => (
               <option key={t.id} value={t.id}>
                 {t.serie ? `${t.nome} (${t.serie})` : t.nome}

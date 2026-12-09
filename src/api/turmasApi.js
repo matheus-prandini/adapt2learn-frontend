@@ -21,7 +21,7 @@ const lista = v => (Array.isArray(v) ? v : [])
 
 /**
  * @typedef {{ id: string, nome: string, serie: string, ativa: boolean,
- *   codigo: string | null, codigoExpiraEm: string | null }} TurmaNaLista
+ *   codigo: string | null, codigoExpiraEm: string | null, criadaEm: string | null }} TurmaNaLista
  */
 
 const codigoDeTurma = v => (typeof v === 'string' && /^[0-9]{6}$/.test(v) ? v : null)
@@ -43,6 +43,7 @@ export function normalizarTurma(bruta) {
     ativa: t.ativa !== false,
     codigo: codigoDeTurma(t.codigo),
     codigoExpiraEm: dataIso(t.codigo_expira_em),
+    criadaEm: dataIso(t.criada_em),
   }
 }
 
