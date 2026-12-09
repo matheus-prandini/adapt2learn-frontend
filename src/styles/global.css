@@ -367,6 +367,38 @@ code {
   flex: 1;
 }
 
+/* Nome no topo (front #155): nunca quebra linha. */
+.a2l-userchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.a2l-userchip__texto {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+.a2l-userchip__nome,
+.a2l-userchip__curto {
+  font-family: var(--a2l-font-display);
+  font-weight: 700;
+  font-size: var(--a2l-text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+.a2l-userchip__curto {
+  display: none;
+}
+.a2l-userchip__papel {
+  font-size: var(--a2l-text-xs);
+  color: var(--a2l-ink-500);
+  white-space: nowrap;
+}
+
 .a2l-container {
   width: 100%;
   margin: 0 auto;
@@ -1341,6 +1373,24 @@ select.a2l-input:disabled {
   }
   .a2l-grid--cards {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+/* Topo compacto no celular (front #155): só o primeiro nome. O nome completo e
+   o papel ficam para o leitor de tela. A largura é LARGURA_DO_TOPO_COMPACTO
+   (utils/topoDoApp.js). */
+@media (max-width: 420px) {
+  .a2l-userchip__curto {
+    display: block;
+  }
+  .a2l-userchip__nome,
+  .a2l-userchip__papel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

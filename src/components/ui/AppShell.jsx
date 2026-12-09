@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { LuArrowLeft } from 'react-icons/lu'
 import Logo from './Logo'
 import ThemeToggle from './ThemeToggle'
+import { nomesDoTopo } from '../../utils/topoDoApp'
 
 /** Iniciais para o avatar do topo — evita depender de foto de perfil. */
 function initials(name) {
@@ -17,8 +18,11 @@ function initials(name) {
 }
 
 export function UserChip({ name, role }) {
+  // No celular (até 420 px, front #155) o CSS mostra só o primeiro nome e
+  // esconde o papel; o nome completo e o papel seguem no texto para leitor de tela.
+  const { completo, curto } = nomesDoTopo(name)
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+    <span className="a2l-userchip">
       <span
         aria-hidden="true"
         style={{
@@ -37,21 +41,12 @@ export function UserChip({ name, role }) {
       >
         {initials(name)}
       </span>
-      <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
-        <span
-          style={{
-            fontFamily: 'var(--a2l-font-display)',
-            fontWeight: 700,
-            fontSize: 'var(--a2l-text-sm)',
-          }}
-        >
-          {name || 'Aluno(a)'}
+      <span className="a2l-userchip__texto">
+        <span className="a2l-userchip__nome">{completo}</span>
+        <span className="a2l-userchip__curto" aria-hidden="true">
+          {curto}
         </span>
-        {role && (
-          <span style={{ fontSize: 'var(--a2l-text-xs)', color: 'var(--a2l-ink-500)' }}>
-            {role}
-          </span>
-        )}
+        {role && <span className="a2l-userchip__papel">{role}</span>}
       </span>
     </span>
   )
