@@ -354,6 +354,36 @@ describe('deploy_homologacao.yml: cópia das versões ativas (#184 passo 4)', ()
   })
 })
 
+describe('medir_jogos.yml (#161)', () => {
+  const yaml = fs.readFileSync(path.join(PASTA, 'medir_jogos.yml'), 'utf8')
+
+  test('só manual, e o padrão é a homologação', () => {
+    expect(yaml).toMatch(/^on:\n {2}workflow_dispatch:/m)
+    expect(yaml).not.toMatch(/schedule:|push:|pull_request:/)
+    expect(yaml).toMatch(/ambiente:[\s\S]*?default: homologacao/)
+  })
+
+  test('a homologação recusa bucket de produção e lê do bucket escolhido', () => {
+    expect(yaml).toContain('*adapt2learn-api*) echo "::error::O bucket da homologação aponta')
+    expect(yaml).toContain('"gs://$BUCKET/public/games"')
+  })
+
+  test('só lê o bucket: rsync para o disco, nada de escrita', () => {
+    expect(yaml).toMatch(
+      /gsutil -m rsync -r \\\n\s+"gs:\/\/\$BUCKET\/public\/games" \\\n\s+"\$RUNNER_TEMP\/jogos"/
+    )
+    expect(yaml).not.toMatch(/gsutil (-m )?(cp|rm|mv)|gcloud storage (cp|rm|mv)|rsync[^\n]*-d\b/)
+  })
+
+  test('cada ambiente autentica com a sua conta', () => {
+    expect(yaml).toContain("if: github.event.inputs.ambiente == 'homologacao'")
+    expect(yaml).toContain('workload_identity_provider: ${{ vars.STAGING_WIF_PROVIDER }}')
+    expect(yaml).toMatch(
+      /if: github\.event\.inputs\.ambiente == 'producao' && vars\.GCP_WIF_PROVIDER != ''/
+    )
+  })
+})
+
 describe('faixa de homologação (#154)', () => {
   it('só o deploy da homologação define VITE_AMBIENTE, e com o valor da faixa', () => {
     const definem = WORKFLOWS.filter(([, yaml]) => /\bVITE_AMBIENTE\s*:/.test(yaml)).map(
