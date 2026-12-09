@@ -40,8 +40,9 @@ jobs:
       REGIAO: us-central1
       # O código que pode ir ao ar: o da ADR 0009 (#184 passo 3). O anterior, para
       # voltar pelo tráfego, era index.js 6e8b9a12edfb21cdbffd75e5dcf7dfc7b8bcedba77010c6779e78af8076b0a73.
-      HASH_DO_AR: 99ccfd1fd1b307e1de7d31e6c3511f6ab42128a60953b12dc729f0188c2145b3
-      HASH_DO_CAMINHO: fb37a1467ec62e0203416f0669960eed7f092a2c1f1242a8ed479392e080a3de
+      # Antes do stream (#177): index.js 99ccfd1fd1b307e1de7d31e6c3511f6ab42128a60953b12dc729f0188c2145b3, caminho.js fb37a1467ec62e0203416f0669960eed7f092a2c1f1242a8ed479392e080a3de.
+      HASH_DO_AR: 4cea2f9240b4ab963e235d9d8e1c0354ad38ce7c2598e064d5afbaa4e0d31d35
+      HASH_DO_CAMINHO: 1e5a8eb4f496a29b2ddf441c2ff629401adb1d6ffc8f51b9a24c0be1e0d4ad51
       SITE: https://adapt2learn-api.web.app
 
     steps:

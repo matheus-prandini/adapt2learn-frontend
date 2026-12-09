@@ -9,9 +9,11 @@ Desde a ADR 0009 do backend (#184 passo 3), o código daqui é o **revisado para
 ir ao ar**, conferido por hash no `deploy_servegame.yml`:
 
 ```
-sha256(index.js)   = 99ccfd1fd1b307e1de7d31e6c3511f6ab42128a60953b12dc729f0188c2145b3
-sha256(caminho.js) = fb37a1467ec62e0203416f0669960eed7f092a2c1f1242a8ed479392e080a3de
+sha256(index.js)   = 4cea2f9240b4ab963e235d9d8e1c0354ad38ce7c2598e064d5afbaa4e0d31d35
+sha256(caminho.js) = 1e5a8eb4f496a29b2ddf441c2ff629401adb1d6ffc8f51b9a24c0be1e0d4ad51
 ```
+
+Antes do stream (#177) eram `99ccfd1fd1b307e1de7d31e6c3511f6ab42128a60953b12dc729f0188c2145b3` e `fb37a1467ec62e0203416f0669960eed7f092a2c1f1242a8ed479392e080a3de`.
 
 O teste `src/workflows.test.js` falha se um dos dois arquivos mudar sem o hash
 acompanhar. A pasta fica fora do prettier e do eslint, como antes.
@@ -27,6 +29,11 @@ Serve só bundle de jogo extraído no bucket, e recusa todo o resto (regras em
 | `/games/<id>/<arquivo>` (apelido da versão padrão, links de hoje) | `public/games/<id>/<arquivo>` | 5 min |
 | `/games/<id>` ou `/games/<id>/<versao>` sem a barra final | redireciona 301 para a com barra, mantendo a query | — |
 | ZIP, `deploys/`, ícone de `games/`, `..`, arquivo oculto, id fora de `[A-Za-z0-9]{1,64}` | recusado: 404 | — |
+
+O arquivo sai em stream do bucket, sem passar inteiro pela memória (#177).
+Até 30 MiB vai com `Content-Length`; acima, sem ele (chunked), porque o
+Cloud Run recusa resposta sem stream maior que 32 MiB, e um `.wasm`/`.data`
+sem compressão passa disso. O HEAD sempre leva o tamanho.
 
 Os `.br` e `.gz` do Unity saem com `Content-Encoding` e o tipo da extensão de
 dentro (`x.wasm.br` é `application/wasm`).
