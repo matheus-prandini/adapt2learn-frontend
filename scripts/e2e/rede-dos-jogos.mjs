@@ -65,6 +65,35 @@ export function pedidosPeloApelido(faltando) {
     .map(id => ({ pelaLista: false, pedido: id, id, caminho: `games/${id}` }))
 }
 
+/** Teto de uma linha de console no log. */
+export const TETO_DA_LINHA = 160
+
+/**
+ * Redige uma linha de console do jogo antes de ela ir para o log público do
+ * Actions: valores da sessão (uid, escola), query string, e o que tem cara de
+ * segredo (chave `sk-…`, `Bearer …`, JWT, chave Google `AIza…`, e o valor de
+ * `key`/`token`/`secret`/`password`/`senha`/`authorization` em `chave=valor`,
+ * `chave: valor` ou JSON). Depois corta em {@link TETO_DA_LINHA}. Os jogos são
+ * externos e um deles serve `openai.json`: na dúvida, redige.
+ * @param {unknown} bruto
+ * @param {string[]} [sensiveis]
+ */
+export function redigirLinha(bruto, sensiveis = []) {
+  let t = String(bruto ?? '')
+  for (const v of sensiveis) if (v) t = t.split(v).join('{param}')
+  t = t
+    .replace(/\?[^\s'"]*/g, '?…')
+    .replace(/\bBearer\s+[^\s'",]+/gi, 'Bearer [redigido]')
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*)?/g, '[jwt redigido]')
+    .replace(/\bsk-[A-Za-z0-9_-]{8,}/g, '[chave redigida]')
+    .replace(/\bAIza[0-9A-Za-z_-]{20,}/g, '[chave redigida]')
+    .replace(
+      /(["']?\b[\w-]*(?:api[_-]?key|key|token|secret|password|senha|authorization)\b["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;}]+)/gi,
+      '$1[redigido]'
+    )
+  return t.slice(0, TETO_DA_LINHA)
+}
+
 /** Lê a lista de pedidos do input (`a,b c`). */
 export function listaDoInput(texto) {
   return String(texto ?? '')

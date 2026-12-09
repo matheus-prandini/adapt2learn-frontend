@@ -22,6 +22,7 @@ import {
   jogosPedidos,
   listaDoInput,
   pedidosPeloApelido,
+  redigirLinha,
   registroDaRequisicao,
   relatorio,
 } from '../../scripts/e2e/rede-dos-jogos.mjs'
@@ -73,7 +74,7 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
     )
 
   // Console do jogo, para saber se o Unity rodou: por tipo, e até 8 erros por
-  // jogo, sem os valores da sessão e cortados em 160 caracteres.
+  // jogo, passadas por redigirLinha (sessão, query e cara de segredo) antes do log.
   let consoleDoJogo = null
   page.on('console', msg => {
     if (!consoleDoJogo) return
@@ -81,21 +82,15 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
     consoleDoJogo.porTipo[tipo] = (consoleDoJogo.porTipo[tipo] ?? 0) + 1
     const chave = /rank|leaderboard|\blogs?\b|\/api\/|http|server|score|pontua/i
     if (tipo === 'log' && consoleDoJogo.chave.length < 25 && chave.test(msg.text())) {
-      let texto = msg.text()
-      for (const v of sensiveis) if (v) texto = texto.split(v).join('{param}')
-      consoleDoJogo.chave.push(texto.replace(/\?[^\s]*/g, '?…').slice(0, 160))
+      consoleDoJogo.chave.push(redigirLinha(msg.text(), sensiveis))
     }
     if ((tipo === 'error' || tipo === 'warning') && consoleDoJogo.amostra.length < 8) {
-      let texto = msg.text()
-      for (const v of sensiveis) if (v) texto = texto.split(v).join('{param}')
-      consoleDoJogo.amostra.push(`${tipo}: ${texto.replace(/\?[^\s]*/g, '?…').slice(0, 160)}`)
+      consoleDoJogo.amostra.push(`${tipo}: ${redigirLinha(msg.text(), sensiveis)}`)
     }
   })
   page.on('pageerror', erro => {
     if (consoleDoJogo && consoleDoJogo.amostra.length < 8) {
-      let texto = String(erro?.message ?? erro)
-      for (const v of sensiveis) if (v) texto = texto.split(v).join('{param}')
-      consoleDoJogo.amostra.push(`pageerror: ${texto.slice(0, 160)}`)
+      consoleDoJogo.amostra.push(`pageerror: ${redigirLinha(erro?.message ?? erro, sensiveis)}`)
     }
   })
 
