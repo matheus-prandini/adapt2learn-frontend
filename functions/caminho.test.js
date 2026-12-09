@@ -6,6 +6,8 @@ const {
   resolverCaminho,
   cabecalhos,
   informarTamanho,
+  aceitaGzip,
+  comprimirNaHora,
   LIMITE_COM_TAMANHO,
   CACHE_IMUTAVEL,
   CACHE_APELIDO,
@@ -150,5 +152,48 @@ describe('informarTamanho: Content-Length só abaixo do limite sem stream', () =
     expect(informarTamanho(undefined)).toBe(false)
     expect(informarTamanho('abc')).toBe(false)
     expect(informarTamanho(-1)).toBe(false)
+  })
+})
+
+describe('aceitaGzip (#191)', () => {
+  it.each([
+    [undefined, true],
+    ['gzip', true],
+    ['gzip, deflate, br', true],
+    ['br;q=1.0, gzip;q=0.8', true],
+    ['*', true],
+    ['identity', false],
+    ['br', false],
+    ['gzip;q=0', false],
+    ['*;q=0', false],
+    ['', false],
+  ])('Accept-Encoding %j → %s', (valor, esperado) => {
+    expect(aceitaGzip(valor)).toBe(esperado)
+  })
+})
+
+describe('comprimirNaHora (#191)', () => {
+  const acima = LIMITE_COM_TAMANHO + 1
+  const wasm = cabecalhos('Build/build.wasm', true)
+  it('wasm e data acima do limite comprimem', () => {
+    expect(comprimirNaHora({ tamanho: String(acima), cabecalhos: wasm })).toBe(true)
+    expect(comprimirNaHora({ tamanho: acima, cabecalhos: cabecalhos('Build/b.data', true) })).toBe(true)
+  })
+  it('controle negativo: no limite ou abaixo, não', () => {
+    expect(comprimirNaHora({ tamanho: LIMITE_COM_TAMANHO, cabecalhos: wasm })).toBe(false)
+    expect(comprimirNaHora({ tamanho: 10, cabecalhos: wasm })).toBe(false)
+  })
+  it('tamanho desconhecido ou inválido: não', () => {
+    expect(comprimirNaHora({ tamanho: undefined, cabecalhos: wasm })).toBe(false)
+    expect(comprimirNaHora({ tamanho: 'x', cabecalhos: wasm })).toBe(false)
+  })
+  it('o que já vem comprimido do Unity, ou tipo que não encolhe: não', () => {
+    expect(comprimirNaHora({ tamanho: acima, cabecalhos: cabecalhos('Build/b.wasm.br', true) })).toBe(false)
+    expect(comprimirNaHora({ tamanho: acima, cabecalhos: cabecalhos('Build/b.wasm.gz', true) })).toBe(false)
+    expect(comprimirNaHora({ tamanho: acima, cabecalhos: cabecalhos('a/v.mp4', true) })).toBe(false)
+    expect(comprimirNaHora({ tamanho: acima, cabecalhos: cabecalhos('a/i.png', true) })).toBe(false)
+  })
+  it('cliente que recusa gzip: não', () => {
+    expect(comprimirNaHora({ tamanho: acima, cabecalhos: wasm, aceita: 'identity' })).toBe(false)
   })
 })
