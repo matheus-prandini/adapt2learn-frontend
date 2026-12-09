@@ -19,6 +19,7 @@ import {
 } from '../../utils/convites'
 import ProfessoresTab from '../admin/ProfessoresTab'
 import EquipeDaCoordenacao from './EquipeDaCoordenacao'
+import TermosDaCoordenacao from './TermosDaCoordenacao'
 import { coordenacaoVeEquipe } from '../../utils/equipeDaEscola'
 import SectionTitle from '../admin/SectionTitle'
 import {
@@ -61,6 +62,11 @@ export default function MinhaEscola() {
                 ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
             }
           />
+        </Card>
+      )}
+      {coordenacaoVeEquipe(profile) && (
+        <Card style={{ marginBottom: 20 }}>
+          <TermosDaCoordenacao />
         </Card>
       )}
       <Card id="professores-pendentes" style={{ marginBottom: 20 }}>

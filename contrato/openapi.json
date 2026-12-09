@@ -132,6 +132,16 @@
               }
             ],
             "title": "Oferta"
+          },
+          "termos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PedidoDeTermos"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1336,6 +1346,24 @@
               "type": "string"
             },
             "title": "Oferta",
+            "type": "array"
+          },
+          "termos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermosRegistrados"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "termos_pendentes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Termos Pendentes",
             "type": "array"
           },
           "uso_em_pesquisa": {
@@ -3341,7 +3369,7 @@
         "description": "Escola nova. ``estudo_id`` e ``uso_em_pesquisa`` não entram por aqui:\nvincular escola a estudo pede consentimento (ADR 0007 §6, R4/R5).",
         "properties": {
           "estado": {
-            "default": "ativa",
+            "default": "piloto",
             "enum": [
               "ativa",
               "piloto",
@@ -3378,6 +3406,16 @@
             "maxItems": 200,
             "title": "Oferta",
             "type": "array"
+          },
+          "termos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PedidoDeTermos"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3776,6 +3814,34 @@
           "minutos"
         ],
         "title": "PedidoDeMeta",
+        "type": "object"
+      },
+      "PedidoDeTermos": {
+        "additionalProperties": false,
+        "description": "O registro de contrato e aviso que o ``platform_admin`` informa (#333).\n\nSó versão, data e se o aviso foi feito: nenhum documento e nenhum dado de\naluno ou de responsável. Quem registrou e quando saem do servidor.",
+        "properties": {
+          "assinado_em": {
+            "format": "date",
+            "title": "Assinado Em",
+            "type": "string"
+          },
+          "aviso_aos_responsaveis": {
+            "title": "Aviso Aos Responsaveis",
+            "type": "boolean"
+          },
+          "versao_contrato": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Versao Contrato",
+            "type": "string"
+          }
+        },
+        "required": [
+          "versao_contrato",
+          "assinado_em",
+          "aviso_aos_responsaveis"
+        ],
+        "title": "PedidoDeTermos",
         "type": "object"
       },
       "PerfilCriado": {
@@ -5215,6 +5281,92 @@
         "title": "StudyProbeBody",
         "type": "object"
       },
+      "TermosDaMinhaEscola": {
+        "additionalProperties": false,
+        "description": "O que a coordenação vê do registro da própria escola (#333): versão e data.\n\nSem quem registrou: o uid da equipe da plataforma não interessa à escola.",
+        "properties": {
+          "assinado_em": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assinado Em"
+          },
+          "aviso_aos_responsaveis": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aviso Aos Responsaveis"
+          },
+          "registrado": {
+            "title": "Registrado",
+            "type": "boolean"
+          },
+          "versao_contrato": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao Contrato"
+          }
+        },
+        "required": [
+          "registrado"
+        ],
+        "title": "TermosDaMinhaEscola",
+        "type": "object"
+      },
+      "TermosRegistrados": {
+        "additionalProperties": false,
+        "description": "O registro de contrato e aviso, como o ``platform_admin`` o vê (#333).",
+        "properties": {
+          "assinado_em": {
+            "format": "date",
+            "title": "Assinado Em",
+            "type": "string"
+          },
+          "aviso_aos_responsaveis": {
+            "title": "Aviso Aos Responsaveis",
+            "type": "boolean"
+          },
+          "registrado_em": {
+            "format": "date-time",
+            "title": "Registrado Em",
+            "type": "string"
+          },
+          "registrado_por": {
+            "title": "Registrado Por",
+            "type": "string"
+          },
+          "versao_contrato": {
+            "title": "Versao Contrato",
+            "type": "string"
+          }
+        },
+        "required": [
+          "versao_contrato",
+          "assinado_em",
+          "aviso_aos_responsaveis",
+          "registrado_por",
+          "registrado_em"
+        ],
+        "title": "TermosRegistrados",
+        "type": "object"
+      },
       "TiposDeEventoDoJogo": {
         "additionalProperties": true,
         "description": "`GET /events/game/{game_id}/list`.",
@@ -5410,7 +5562,6 @@
             "type": "string"
           },
           "group": {
-            "default": "grupo1",
             "title": "Group",
             "type": "string"
           },
@@ -6875,6 +7026,29 @@
           }
         ],
         "summary": "O que a escola do token oferece aos alunos: jogos, disciplinas e subáreas"
+      }
+    },
+    "/api/escola/termos": {
+      "get": {
+        "operationId": "termos_da_minha_escola_api_escola_termos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermosDaMinhaEscola"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A coordenação vê a versão e a data do contrato da própria escola (só leitura)"
       }
     },
     "/api/evaluate_responses": {
@@ -8430,6 +8604,33 @@
           }
         ],
         "summary": "Custo de IA por escola no mês e no anterior (só platform_admin)"
+      }
+    },
+    "/api/plataforma/escolas": {
+      "get": {
+        "operationId": "listar_escolas_da_plataforma_api_plataforma_escolas_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EscolaCompleta"
+                  },
+                  "title": "Response Listar Escolas Da Plataforma Api Plataforma Escolas Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Todas as escolas, inteiras e com o que falta de termos (só platform_admin)"
       }
     },
     "/api/puzzles": {

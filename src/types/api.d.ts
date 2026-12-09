@@ -280,6 +280,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/escola/termos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A coordenação vê a versão e a data do contrato da própria escola (só leitura) */
+        get: operations["termos_da_minha_escola_api_escola_termos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/evaluate_responses": {
         parameters: {
             query?: never;
@@ -741,6 +758,23 @@ export interface paths {
         };
         /** Custo de IA por escola no mês e no anterior (só platform_admin) */
         get: operations["custo_de_ia_api_plataforma_custo_ia_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/escolas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todas as escolas, inteiras e com o que falta de termos (só platform_admin) */
+        get: operations["listar_escolas_da_plataforma_api_plataforma_escolas_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1507,6 +1541,7 @@ export interface components {
             nome?: string | null;
             /** Oferta */
             oferta?: string[] | null;
+            termos?: components["schemas"]["PedidoDeTermos"] | null;
         };
         /** AlunoNaPrevia */
         AlunoNaPrevia: {
@@ -1993,6 +2028,12 @@ export interface components {
             nome: string;
             /** Oferta */
             oferta: string[];
+            termos?: components["schemas"]["TermosRegistrados"] | null;
+            /**
+             * Termos Pendentes
+             * @default []
+             */
+            termos_pendentes?: string[];
             /** Uso Em Pesquisa */
             uso_em_pesquisa: boolean;
             /** Versao */
@@ -2729,7 +2770,7 @@ export interface components {
         NovaEscola: {
             /**
              * Estado
-             * @default ativa
+             * @default piloto
              * @enum {string}
              */
             estado?: "ativa" | "piloto" | "encerrada";
@@ -2744,6 +2785,7 @@ export interface components {
              * @default []
              */
             oferta?: string[];
+            termos?: components["schemas"]["PedidoDeTermos"] | null;
         };
         /** NovaTurma */
         NovaTurma: {
@@ -2889,6 +2931,24 @@ export interface components {
              * @example 60
              */
             minutos: number | null;
+        };
+        /**
+         * PedidoDeTermos
+         * @description O registro de contrato e aviso que o ``platform_admin`` informa (#333).
+         *
+         *     Só versão, data e se o aviso foi feito: nenhum documento e nenhum dado de
+         *     aluno ou de responsável. Quem registrou e quando saem do servidor.
+         */
+        PedidoDeTermos: {
+            /**
+             * Assinado Em
+             * Format: date
+             */
+            assinado_em: string;
+            /** Aviso Aos Responsaveis */
+            aviso_aos_responsaveis: boolean;
+            /** Versao Contrato */
+            versao_contrato: string;
         };
         /**
          * PerfilCriado
@@ -3545,6 +3605,44 @@ export interface components {
             probe: boolean;
         };
         /**
+         * TermosDaMinhaEscola
+         * @description O que a coordenação vê do registro da própria escola (#333): versão e data.
+         *
+         *     Sem quem registrou: o uid da equipe da plataforma não interessa à escola.
+         */
+        TermosDaMinhaEscola: {
+            /** Assinado Em */
+            assinado_em?: string | null;
+            /** Aviso Aos Responsaveis */
+            aviso_aos_responsaveis?: boolean | null;
+            /** Registrado */
+            registrado: boolean;
+            /** Versao Contrato */
+            versao_contrato?: string | null;
+        };
+        /**
+         * TermosRegistrados
+         * @description O registro de contrato e aviso, como o ``platform_admin`` o vê (#333).
+         */
+        TermosRegistrados: {
+            /**
+             * Assinado Em
+             * Format: date
+             */
+            assinado_em: string;
+            /** Aviso Aos Responsaveis */
+            aviso_aos_responsaveis: boolean;
+            /**
+             * Registrado Em
+             * Format: date-time
+             */
+            registrado_em: string;
+            /** Registrado Por */
+            registrado_por: string;
+            /** Versao Contrato */
+            versao_contrato: string;
+        };
+        /**
          * TiposDeEventoDoJogo
          * @description `GET /events/game/{game_id}/list`.
          */
@@ -3621,10 +3719,7 @@ export interface components {
             birth_date: string;
             /** Grade Level */
             grade_level: string;
-            /**
-             * Group
-             * @default grupo1
-             */
+            /** Group */
             group?: string;
             /**
              * Mail
@@ -4401,6 +4496,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OfertaDaEscola"];
+                };
+            };
+        };
+    };
+    termos_da_minha_escola_api_escola_termos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermosDaMinhaEscola"];
                 };
             };
         };
@@ -5342,6 +5457,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_escolas_da_plataforma_api_plataforma_escolas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscolaCompleta"][];
                 };
             };
         };
