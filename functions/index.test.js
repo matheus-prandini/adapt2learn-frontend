@@ -1,17 +1,18 @@
 // #177: a serveGame entrega o arquivo em stream, sem baixar inteiro para a
 // memória, e sem Content-Length acima do limite sem stream do Cloud Run.
 // firebase-functions e firebase-admin são trocados por dublês no require.
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { createRequire } from 'node:module'
 import Module from 'node:module'
 import { Readable, Writable } from 'node:stream'
-import { gunzipSync } from 'node:zlib'
 
 const require = createRequire(import.meta.url)
 const { LIMITE_COM_TAMANHO } = require('./caminho.js')
 
 let objetos = {}
 let baixouInteiro = false
+let assinar = async () => ['https://storage.example.test/assinada']
+let pedidosDeAssinatura = []
 
 function carregarHandler() {
   const original = Module._load
@@ -30,6 +31,10 @@ function carregarHandler() {
                 return [objetos[nome]]
               },
               createReadStream: () => Readable.from([objetos[nome]]),
+              getSignedUrl: async opcoes => {
+                pedidosDeAssinatura.push({ nome, opcoes })
+                return assinar(nome, opcoes)
+              },
             }),
           }),
         }),
@@ -93,17 +98,14 @@ describe('serveGame entrega em stream (#177)', () => {
     baixouInteiro = false
   })
 
-  it('arquivo acima do limite, cliente sem gzip: inteiro, sem Content-Length e sem download()', async () => {
+  it('arquivo acima do limite: inteiro, sem Content-Length e sem download()', async () => {
     const grande = Buffer.alloc(LIMITE_COM_TAMANHO + 10, 7)
     objetos['public/games/abc123/Build/build.wasm'] = grande
     const serveGame = carregarHandler()
-    const r = await pedir(serveGame, '/games/abc123/Build/build.wasm', 'GET', {
-      'accept-encoding': 'identity',
-    })
+    const r = await pedir(serveGame, '/games/abc123/Build/build.wasm')
     expect(r.codigo).toBe(200)
     expect(r.cabecalhos['content-type']).toBe('application/wasm')
     expect(r.cabecalhos['content-length']).toBeUndefined()
-    expect(r.cabecalhos['content-encoding']).toBeUndefined()
     expect(r.corpo.length).toBe(grande.length)
     expect(baixouInteiro).toBe(false)
   })
@@ -125,59 +127,60 @@ describe('serveGame entrega em stream (#177)', () => {
   })
 })
 
-// #191: entre o Hosting e a function a resposta é cortada em 32 MiB mesmo em
-// stream. Acima do limite, o que encolhe vai comprimido na hora.
-describe('serveGame comprime na hora o que passa do limite (#191)', () => {
+// #191: a resposta da function tem teto de 32 MB, com ou sem stream. Acima do
+// limite, com a variável ligada, o navegador vai ao bucket por URL assinada.
+describe('serveGame manda o arquivo grande ao bucket por URL assinada (#191)', () => {
+  const WASM = 'public/games/abc123/20250713153206/Build/build.wasm'
+  const URL_WASM = '/games/abc123/20250713153206/Build/build.wasm'
+  const original = process.env.ARQUIVO_GRANDE_POR_URL_ASSINADA
   beforeEach(() => {
     objetos = {}
     baixouInteiro = false
+    pedidosDeAssinatura = []
+    assinar = async () => ['https://storage.example.test/assinada']
+    process.env.ARQUIVO_GRANDE_POR_URL_ASSINADA = 'on'
   })
-  const WASM = 'public/games/abc123/20250713153206/Build/build.wasm'
-  const URL_WASM = '/games/abc123/20250713153206/Build/build.wasm'
+  afterEach(() => {
+    if (original === undefined) delete process.env.ARQUIVO_GRANDE_POR_URL_ASSINADA
+    else process.env.ARQUIVO_GRANDE_POR_URL_ASSINADA = original
+  })
 
-  it('wasm grande vai em gzip, bem abaixo de 32 MiB, e descomprime igual ao bucket', async () => {
-    const grande = Buffer.alloc(LIMITE_COM_TAMANHO + 4096)
-    for (let i = 0; i < grande.length; i += 4) grande.writeUInt32LE(i % 65521, i)
-    objetos[WASM] = grande
-    const serveGame = carregarHandler()
-    const r = await pedir(serveGame, URL_WASM, 'GET', { 'accept-encoding': 'gzip, deflate, br' })
-    expect(r.codigo).toBe(200)
-    expect(r.cabecalhos['content-type']).toBe('application/wasm')
-    expect(r.cabecalhos['content-encoding']).toBe('gzip')
-    expect(r.cabecalhos.vary).toBe('Accept-Encoding')
-    expect(r.cabecalhos['content-length']).toBeUndefined()
-    expect(r.corpo.length).toBeLessThan(32 * 1024 * 1024)
-    expect(gunzipSync(r.corpo).equals(grande)).toBe(true)
+  it('ligado: wasm grande vira 302 para a URL assinada, sem cache, com o tipo certo', async () => {
+    objetos[WASM] = Buffer.alloc(LIMITE_COM_TAMANHO + 1, 1)
+    const r = await pedir(carregarHandler(), URL_WASM)
+    expect(r.codigo).toBe(302)
+    expect(r.cabecalhos.location).toBe('https://storage.example.test/assinada')
+    expect(r.cabecalhos['cache-control']).toBe('no-store')
+    expect(pedidosDeAssinatura).toHaveLength(1)
+    const { nome, opcoes } = pedidosDeAssinatura[0]
+    expect(nome).toBe(WASM)
+    expect(opcoes).toMatchObject({ version: 'v4', action: 'read', responseType: 'application/wasm' })
+    expect(opcoes.expires - Date.now()).toBeLessThanOrEqual(60 * 60 * 1000)
     expect(baixouInteiro).toBe(false)
   })
 
-  it('sem Accept-Encoding também comprime (qualquer codificação serve)', async () => {
-    objetos[WASM] = Buffer.alloc(LIMITE_COM_TAMANHO + 1, 1)
+  it('sem permissão de assinar: cai no stream de antes, inteiro', async () => {
+    const grande = Buffer.alloc(LIMITE_COM_TAMANHO + 1, 2)
+    objetos[WASM] = grande
+    assinar = async () => {
+      throw new Error('Permission iam.serviceAccounts.signBlob denied')
+    }
     const r = await pedir(carregarHandler(), URL_WASM)
-    expect(r.cabecalhos['content-encoding']).toBe('gzip')
+    expect(r.codigo).toBe(200)
+    expect(r.corpo.length).toBe(grande.length)
   })
 
-  it('HEAD diz o mesmo que o GET: gzip e sem o tamanho cru', async () => {
+  it('controle negativo: desligado, abaixo do limite, HEAD ou .gz do Unity não assinam', async () => {
     objetos[WASM] = Buffer.alloc(LIMITE_COM_TAMANHO + 1, 1)
+    objetos['public/games/abc123/Build/build.wasm.gz'] = Buffer.alloc(LIMITE_COM_TAMANHO + 1, 3)
+    objetos['public/games/abc123/Build/pequeno.wasm'] = Buffer.alloc(10, 4)
     const h = await pedir(carregarHandler(), URL_WASM, 'HEAD')
-    expect(h.cabecalhos['content-encoding']).toBe('gzip')
-    expect(h.cabecalhos['content-length']).toBeUndefined()
-    expect(h.corpo.length).toBe(0)
-  })
-
-  it('o .gz do Unity não é comprimido de novo', async () => {
-    const gz = Buffer.alloc(LIMITE_COM_TAMANHO + 1, 3)
-    objetos['public/games/abc123/Build/build.wasm.gz'] = gz
-    const r = await pedir(carregarHandler(), '/games/abc123/Build/build.wasm.gz')
-    expect(r.cabecalhos['content-encoding']).toBe('gzip')
-    expect(r.corpo.equals(gz)).toBe(true)
-  })
-
-  it('controle negativo: abaixo do limite, nada muda (com tamanho, sem gzip)', async () => {
-    objetos[WASM] = Buffer.alloc(1024, 5)
-    const r = await pedir(carregarHandler(), URL_WASM, 'GET', { 'accept-encoding': 'gzip' })
-    expect(r.cabecalhos['content-encoding']).toBeUndefined()
-    expect(r.cabecalhos['content-length']).toBe('1024')
-    expect(r.corpo.length).toBe(1024)
+    expect(h.codigo).toBe(200)
+    expect(h.cabecalhos['content-length']).toBe(String(LIMITE_COM_TAMANHO + 1))
+    expect((await pedir(carregarHandler(), '/games/abc123/Build/build.wasm.gz')).codigo).toBe(200)
+    expect((await pedir(carregarHandler(), '/games/abc123/Build/pequeno.wasm')).codigo).toBe(200)
+    delete process.env.ARQUIVO_GRANDE_POR_URL_ASSINADA
+    expect((await pedir(carregarHandler(), URL_WASM)).codigo).toBe(200)
+    expect(pedidosDeAssinatura).toHaveLength(0)
   })
 })

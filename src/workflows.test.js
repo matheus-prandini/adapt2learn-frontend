@@ -449,6 +449,16 @@ describe('sync_deploy.yml: produção só por tag conferida (#181)', () => {
   })
 })
 
+// #191: a variável que liga a URL assinada chega à function da homologação
+// por env, e vazia mantém o stream.
+describe('deploy_homologacao.yml: URL assinada da serveGame (#191)', () => {
+  const yaml = fs.readFileSync(path.join(PASTA, 'deploy_homologacao.yml'), 'utf8')
+  test('a variable entra por env e vai no --set-env-vars da function', () => {
+    expect(yaml).toContain('URL_ASSINADA: ${{ vars.STAGING_SERVEGAME_URL_ASSINADA }}')
+    expect(yaml).toContain('@ARQUIVO_GRANDE_POR_URL_ASSINADA=${URL_ASSINADA}"')
+  })
+})
+
 describe('deploy_homologacao.yml: cópia das versões ativas (#184 passo 4)', () => {
   const yaml = fs.readFileSync(path.join(PASTA, 'deploy_homologacao.yml'), 'utf8')
   const passo = 'node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" --aplicar'

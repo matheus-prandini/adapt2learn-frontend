@@ -156,7 +156,13 @@ jobs:
       # Compute. FIREBASE_CONFIG é o que o `firebase deploy` injetaria: sem
       # ele, admin.storage().bucket() não sabe qual é o bucket padrão.
       # O `^@^` troca o separador do --set-env-vars, porque o JSON tem vírgula.
+      # ARQUIVO_GRANDE_POR_URL_ASSINADA (#191): com `on`, arquivo acima de 30 MiB
+      # sai por URL assinada do bucket, porque a resposta da function tem teto
+      # de 32 MB. Só ligue depois da permissão de assinar e do CORS do bucket
+      # (functions/README.md); vazio = stream, como antes.
       - name: Deploy serveGame (homologação)
+        env:
+          URL_ASSINADA: ${{ vars.STAGING_SERVEGAME_URL_ASSINADA }}
         run: |
           gcloud functions deploy serveGame \
             --project "$PROJECT_ID" --region us-central1 --gen2 \
@@ -164,7 +170,7 @@ jobs:
             --source functions --entry-point serveGame \
             --trigger-http --allow-unauthenticated \
             --service-account "servegame@${PROJECT_ID}.iam.gserviceaccount.com" \
-            --set-env-vars "^@^FIREBASE_CONFIG={\"projectId\":\"${PROJECT_ID}\",\"storageBucket\":\"${BUCKET}\"}" \
+            --set-env-vars "^@^FIREBASE_CONFIG={\"projectId\":\"${PROJECT_ID}\",\"storageBucket\":\"${BUCKET}\"}@ARQUIVO_GRANDE_POR_URL_ASSINADA=${URL_ASSINADA}" \
             --quiet
 
       # Copia a versão ativa de cada jogo para a pasta versionada do bucket DA

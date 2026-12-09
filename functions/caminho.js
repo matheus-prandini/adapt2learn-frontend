@@ -121,9 +121,9 @@ function cabecalhos(arquivo, versionado, tipoDoBucket) {
   return saida;
 }
 
-// O Cloud Run recusa resposta sem stream acima de 32 MiB (vira 500), e entre o
-// Hosting e a function a resposta é cortada em 32 MiB mesmo em stream (#191:
-// ver comprimirNaHora). Com folga.
+// O Cloud Run recusa resposta sem stream acima de 32 MiB (vira 500), e a
+// resposta da function é cortada em 32 MB mesmo em stream (#191: ver
+// porUrlAssinada). Com folga.
 const LIMITE_COM_TAMANHO = 30 * 1024 * 1024;
 
 /**
@@ -139,51 +139,34 @@ function informarTamanho(tamanho) {
   return Number.isSafeInteger(n) && n >= 0 && n <= LIMITE_COM_TAMANHO;
 }
 
-// Tipos que já vêm comprimidos: gzip de novo não diminui.
-const JA_COMPRIMIDOS = /^(image\/(png|jpeg|gif)|audio\/|video\/|font\/woff2?)/;
+// Prazo da URL assinada (#191): o bastante para o loader do Unity baixar.
+const PRAZO_DA_URL_ASSINADA_MS = 60 * 60 * 1000;
 
 /**
- * O cliente aceita gzip? Sem Accept-Encoding, qualquer codificação serve
- * (RFC 9110 §12.5.3). Com ele, gzip (ou `*`) tem de estar lá sem `q=0`.
- * @param {string | undefined} aceita cabeçalho Accept-Encoding do pedido
- */
-function aceitaGzip(aceita) {
-  if (aceita === undefined || aceita === null) return true;
-  let curinga = false;
-  for (const parte of String(aceita).toLowerCase().split(",")) {
-    const [nome, ...params] = parte.trim().split(";").map((x) => x.trim());
-    const q = params.find((x) => x.startsWith("q="));
-    const vale = !q || Number(q.slice(2)) > 0;
-    if (nome === "gzip" || nome === "x-gzip") return vale;
-    if (nome === "*") curinga = vale;
-  }
-  return curinga;
-}
-
-/**
- * Comprime na hora o que passa do limite (front #191). Entre o Hosting e a
- * function, a resposta inteira tem teto de 32 MiB mesmo em stream: o
- * build.wasm de 70 MB chegava cortado em 32 MiB menos os cabeçalhos, com 200.
- * Comprimido, o wasm cabe com folga. Só acima do limite (abaixo nada muda),
- * só o que não vem comprimido do Unity (.br/.gz já têm Content-Encoding) e só
- * tipo que encolhe.
- * @param {{ tamanho: number | string | undefined, cabecalhos: Record<string, string>, aceita?: string }} a
+ * Se o arquivo sai por URL assinada do bucket em vez de pela function (#191).
+ * A resposta da function tem teto de 32 MB (Cloud Functions 2ª geração, com
+ * ou sem stream, com ou sem gzip: o build.wasm de 70 MB chegava cortado). Acima
+ * do limite, a serveGame manda o navegador ao objeto no Storage, sem teto.
+ * Só com `ARQUIVO_GRANDE_POR_URL_ASSINADA=on` na function, que exige a
+ * permissão de assinar (signBlob) e o CORS do bucket (ver README). Nem para
+ * HEAD (só o tamanho), nem para `.br`/`.gz` do Unity: a URL assinada não
+ * troca o Content-Encoding, e o loader receberia o arquivo comprimido cru.
+ * @param {{ tamanho: number | string | undefined, ligado: string | undefined, metodo?: string, cabecalhos?: Record<string, string> }} a
  * @returns {boolean}
  */
-function comprimirNaHora({ tamanho, cabecalhos: h, aceita }) {
+function porUrlAssinada({ tamanho, ligado, metodo = "GET", cabecalhos: h = {} }) {
   const n = Number(tamanho);
   if (!Number.isSafeInteger(n) || n <= LIMITE_COM_TAMANHO) return false;
-  if (h["Content-Encoding"]) return false;
-  if (JA_COMPRIMIDOS.test(h["Content-Type"] || "")) return false;
-  return aceitaGzip(aceita);
+  if (metodo !== "GET" || h["Content-Encoding"]) return false;
+  return String(ligado ?? "").trim().toLowerCase() === "on";
 }
 
 module.exports = {
   resolverCaminho,
   cabecalhos,
   informarTamanho,
-  aceitaGzip,
-  comprimirNaHora,
+  porUrlAssinada,
+  PRAZO_DA_URL_ASSINADA_MS,
   LIMITE_COM_TAMANHO,
   CACHE_IMUTAVEL,
   CACHE_APELIDO,

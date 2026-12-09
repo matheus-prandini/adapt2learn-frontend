@@ -9,11 +9,11 @@ Desde a ADR 0009 do backend (#184 passo 3), o código daqui é o **revisado para
 ir ao ar**, conferido por hash no `deploy_servegame.yml`:
 
 ```
-sha256(index.js)   = fc79427629fe53c25e59b51d1c78be127f14683ca61578634c927fc7dc6769a2
-sha256(caminho.js) = f4ad5eb30111248b6921b8f5030ac50a744aad0ad2fa3ad38cbf90d87bf135e5
+sha256(index.js)   = 23f6fd2b8573c7452eb3d7bdd96c4c721c98bfc6bcdecc6b36f5cb1050c1404e
+sha256(caminho.js) = 7c702a0bab9c83ecfc9019d9a42d2fdaff5ad9558e9ea524bb3376c5136e0b74
 ```
 
-Com stream e sem gzip (#177, antes da #191) eram `4cea2f9240b4ab963e235d9d8e1c0354ad38ce7c2598e064d5afbaa4e0d31d35` e `1e5a8eb4f496a29b2ddf441c2ff629401adb1d6ffc8f51b9a24c0be1e0d4ad51`. Antes do stream (#177) eram `99ccfd1fd1b307e1de7d31e6c3511f6ab42128a60953b12dc729f0188c2145b3` e `fb37a1467ec62e0203416f0669960eed7f092a2c1f1242a8ed479392e080a3de`.
+Com gzip na hora (#192, que não bastou para a #191) eram `fc79427629fe53c25e59b51d1c78be127f14683ca61578634c927fc7dc6769a2` e `f4ad5eb30111248b6921b8f5030ac50a744aad0ad2fa3ad38cbf90d87bf135e5`. Com stream e sem gzip (#177) eram `4cea2f9240b4ab963e235d9d8e1c0354ad38ce7c2598e064d5afbaa4e0d31d35` e `1e5a8eb4f496a29b2ddf441c2ff629401adb1d6ffc8f51b9a24c0be1e0d4ad51`. Antes do stream (#177) eram `99ccfd1fd1b307e1de7d31e6c3511f6ab42128a60953b12dc729f0188c2145b3` e `fb37a1467ec62e0203416f0669960eed7f092a2c1f1242a8ed479392e080a3de`.
 
 O teste `src/workflows.test.js` falha se um dos dois arquivos mudar sem o hash
 acompanhar. A pasta fica fora do prettier e do eslint, como antes.
@@ -33,13 +33,57 @@ Serve só bundle de jogo extraído no bucket, e recusa todo o resto (regras em
 O arquivo sai em stream do bucket, sem passar inteiro pela memória (#177).
 Até 30 MiB vai com `Content-Length`; acima, sem ele (chunked), porque o
 Cloud Run recusa resposta sem stream maior que 32 MiB, e um `.wasm`/`.data`
-sem compressão passa disso. O stream sozinho não bastou: entre o Hosting e a
-function a resposta inteira é cortada em 32 MiB, com status 200 e o
-`Content-Length` do corte (#191: o `build.wasm` de 70 MB chegava com
-33.554.165 bytes). Por isso, acima de 30 MiB, o que não vem comprimido do
-Unity e encolhe (wasm, data, js…) sai em **gzip feito na hora**
-(`comprimirNaHora`), com `Vary: Accept-Encoding`, a não ser que o cliente
-recuse gzip. O HEAD diz o mesmo que o GET: o tamanho cru só quando não comprime.
+sem compressão passa disso. HEAD leva sempre o tamanho.
+
+### Arquivo acima de 30 MiB: URL assinada (#191)
+
+A resposta de uma function de 2ª geração tem **teto de 32 MB**, com ou sem
+stream ([cotas](https://firebase.google.cn/docs/functions/quotas?hl=en)): o
+`build.wasm` de 70 MB chegava cortado, com 200, e o jogo não abria. Comprimir
+na hora (#192) não bastou: o wasm encolhe só ~1,6× e a compressão estourou o
+prazo (503). Por isso, com a variável `ARQUIVO_GRANDE_POR_URL_ASSINADA=on` na
+function, um GET acima de 30 MiB (fora `.br`/`.gz` do Unity) vira **302 para
+uma URL assinada v4 do objeto, válida por 1 hora**, com `Cache-Control:
+no-store` e o tipo certo (`response-content-type`). O navegador baixa direto do
+Storage, sem teto. Se a assinatura falhar (falta a permissão), segue em stream,
+como antes. Regra pura: `porUrlAssinada` em `caminho.js`.
+
+**Para ligar** (quem tem acesso ao projeto; homologação primeiro):
+
+1. A `servegame@` assina com a própria conta (sem chave): ela precisa de
+   `iam.serviceAccounts.signBlob` sobre si mesma.
+
+   ```bash
+   gcloud iam service-accounts add-iam-policy-binding \
+     "servegame@${PROJETO}.iam.gserviceaccount.com" --project "$PROJETO" \
+     --member "serviceAccount:servegame@${PROJETO}.iam.gserviceaccount.com" \
+     --role roles/iam.serviceAccountTokenCreator
+   ```
+
+2. O loader do Unity baixa o wasm com `fetch` de outra origem: o bucket precisa
+   de CORS de leitura para o site.
+
+   ```bash
+   cat > /tmp/cors.json <<'JSON'
+   [{"origin": ["https://<site>.web.app", "https://<site>.firebaseapp.com"],
+     "method": ["GET"], "responseHeader": ["Content-Type"], "maxAgeSeconds": 3600}]
+   JSON
+   gcloud storage buckets update "gs://${BUCKET}" --cors-file=/tmp/cors.json
+   ```
+
+   Confira antes se o bucket já tem CORS (`gcloud storage buckets describe
+   "gs://${BUCKET}" --format="default(cors_config)"`): o comando substitui a
+   regra inteira, então junte as origens que já estiverem lá.
+
+3. Ligar a variável. Na homologação, a variable de repositório
+   `STAGING_SERVEGAME_URL_ASSINADA=on`, que o `deploy_homologacao.yml` passa à
+   function no próximo lote. Em produção, o `deploy_servegame.yml` não mexe
+   nas variáveis da function: `gcloud functions deploy serveGame --gen2
+   --region us-central1 --update-env-vars ARQUIVO_GRANDE_POR_URL_ASSINADA=on`
+   (ou pelo console), depois dos passos 1 e 2 no projeto de produção.
+
+A prova é o `observar_rede_dos_jogos.yml` nos jogos grandes: canvas sem
+`CompileError`.
 
 Os `.br` e `.gz` do Unity saem com `Content-Encoding` e o tipo da extensão de
 dentro (`x.wasm.br` é `application/wasm`).
