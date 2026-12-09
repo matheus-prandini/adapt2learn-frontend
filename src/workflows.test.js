@@ -377,6 +377,63 @@ describe('sync_deploy.yml: trava dos jogos (#184 passo 4)', () => {
   })
 })
 
+// #181 (ADR 0013 do backend, passo 4b): produção só por tag conferida, e o
+// build é do sha da tag, nunca da ponta da main.
+describe('sync_deploy.yml: produção só por tag conferida (#181)', () => {
+  const yaml = fs.readFileSync(path.join(PASTA, 'sync_deploy.yml'), 'utf8')
+  const jobs = yaml.split(/\n(?= {2}[a-z][a-z0-9-]*:\n)/)
+  const job = nome => jobs.find(j => j.startsWith(`  ${nome}:`)) || ''
+
+  test('o Run workflow exige a tag', () => {
+    expect(yaml).toMatch(
+      /workflow_dispatch:\n {4}inputs:\n {6}tag:\n(?: {8}.+\n)*? {8}required: true/
+    )
+  })
+
+  test('a tag chega ao conferidor por env, na main, antes de qualquer build', () => {
+    const t = job('tag')
+    expect(t).toContain('TAG_PEDIDA: ${{ inputs.tag }}')
+    expect(t).toContain('run: node scripts/promover-por-tag.mjs')
+    expect(t).toContain("if: github.ref == 'refs/heads/main'")
+    expect(t).not.toMatch(/npm (ci|run build)|firebase-tools|id-token/)
+  })
+
+  test('o conferidor só lê: contents e actions read', () => {
+    const t = job('tag')
+    expect(t).toMatch(/permissions:\n {6}contents: read\n {6}actions: read\n/)
+  })
+
+  test('nenhum checkout de produção pega a ponta: build no sha da tag, conferidor só scripts/', () => {
+    const b = job('build-deploy')
+    expect(b).toMatch(/needs: \[tag\]/)
+    expect(b).toContain("if: needs.tag.outputs.publicar == 'true' && needs.tag.outputs.sha != ''")
+    const checkouts = yaml
+      .split(/\n(?=\s+- (?:name|uses):)/)
+      .filter(p => p.includes('actions/checkout@'))
+    expect(checkouts).toHaveLength(2)
+    for (const c of checkouts) {
+      const doBuild = c.includes('ref: ${{ needs.tag.outputs.sha }}')
+      const soScripts = /sparse-checkout: scripts\s*$/.test(c)
+      expect(doBuild || soScripts).toBe(true)
+    }
+    expect(b).toContain('ref: ${{ needs.tag.outputs.sha }}')
+  })
+
+  test('a versão do build é a da tag, e a trava vem antes do build', () => {
+    const b = job('build-deploy')
+    expect(b).toMatch(
+      /A2L_VERSAO_SHA: \$\{\{ needs\.tag\.outputs\.sha \}\}\n {8}run: npm run build/
+    )
+    expect(b.indexOf('scripts/trava-dos-jogos.mjs')).toBeGreaterThan(-1)
+    expect(b.indexOf('scripts/trava-dos-jogos.mjs')).toBeLessThan(b.indexOf('npm run build'))
+  })
+
+  test('o aviso de "homologação em outra versão" saiu: a tag já prova', () => {
+    expect(yaml).not.toContain('o-que-publicar.mjs')
+    expect(yaml).not.toContain('HOMOLOGACAO_CONFIGURADA')
+  })
+})
+
 describe('deploy_homologacao.yml: cópia das versões ativas (#184 passo 4)', () => {
   const yaml = fs.readFileSync(path.join(PASTA, 'deploy_homologacao.yml'), 'utf8')
   const passo = 'node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" --aplicar'

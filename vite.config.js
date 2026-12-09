@@ -11,7 +11,7 @@ import { execSync } from 'node:child_process'
  * <meta name="version"> e, só na homologação, para a faixa do topo.
  */
 function versaoDoBuild() {
-  let sha = (process.env.GITHUB_SHA || '').slice(0, 7)
+  let sha = (process.env.A2L_VERSAO_SHA || process.env.GITHUB_SHA || '').slice(0, 7)
   if (!sha) {
     try {
       sha = execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })

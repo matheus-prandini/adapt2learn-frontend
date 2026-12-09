@@ -1,72 +1,88 @@
 name: Build & Deploy on Main
 
+# PRODUÇÃO SÓ POR TAG CONFERIDA (#181; ADR 0013 do backend, §3, passo 4b).
+# O Run workflow pede `tag`: uma `homolog-AAAA-MM-DD.N` que o job
+# `tag (homologação)` do deploy_homologacao.yml criou depois do deploy e do
+# E2E verdes (#180). O job `tag` confere, antes de qualquer build:
+#   - o formato, e que a tag é anotada;
+#   - o run citado na mensagem: deploy_homologacao.yml deste repositório,
+#     `success`, E2E verde, `head_sha` igual ao sha da tag;
+#   - o backend em produção (GET /api/versao) no `backend_sha` da tag ou num
+#     descendente dele (compare na API do backend; sem o secret
+#     BACKEND_LEITURA_TOKEN, só a igualdade vale, e o run diz isso).
+# O build e o deploy usam o sha da tag, nunca a ponta da `main`.
+# Lógica e teste: scripts/promover-por-tag.mjs (.test.mjs).
+#
 # TEMPORÁRIO (adapt2learn#275, Matheus 08/12): até a homologação estabilizar,
-# a produção só sai pelo Run workflow, à mão. Os crons abaixo continuam, mas o
-# `mudou` não publica sem a variable de repositório PRODUCAO_AGENDADA=on
-# (Settings → Variables). Religar é pôr `on`, sem PR. O disparo manual avisa
-# no run quando a homologação não está nesta versão.
-#
-# DEPLOY EM LOTE (adapt2learn#222, pedido do Matheus em 08/12): merge na
-# `main` NÃO publica mais. A produção do frontend sobe uma vez por dia, às
-# 07:17 BRT (repescagem 07:47), DEPOIS da produção do backend (06:17, com
-# repescagem 06:47 e ~20 min de execução). Assim o front novo nunca chega
-# antes do back de que ele depende. Só publica se a `main` mudou (além de
-# docs/** e *.md) desde o último deploy bom de produção, e se a homologação
-# já está nesta versão. Minuto 17/47: a virada da hora é o pico do Actions,
-# quando o GitHub descarta execução agendada (adapt2learn#210).
-#
-# Correção urgente: Actions → "Build & Deploy on Main" → Run workflow na
-# `main`. Publica sempre. (Para a homologação, "Deploy homologação".)
+# a produção só sai pelo Run workflow, à mão. Os crons abaixo continuam, mas
+# não publicam sem a variable de repositório PRODUCAO_AGENDADA=on (Settings →
+# Variables). Religado, o agendamento pega a tag homolog-* mais nova e só
+# publica se o site ainda não serve aquele sha. 07:17 BRT (repescagem 07:47),
+# depois da produção do backend; minuto 17/47 porque a virada da hora é o pico
+# do Actions (adapt2learn#210).
 on:
   schedule:
     - cron: '17 10 * * *' # 07:17 BRT
     - cron: '47 10 * * *' # 07:47 BRT (repescagem)
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag da homologação a promover (homolog-AAAA-MM-DD.N)'
+        required: true
+        type: string
 
 concurrency:
   group: deploy-producao
   cancel-in-progress: false
 
 jobs:
-  # Decide se este lote publica (adapt2learn#222): scripts/o-que-publicar.mjs,
-  # com teste em scripts/o-que-publicar.test.mjs.
-  mudou:
-    name: há o que publicar?
+  # Confere a tag (#181). Roda o conferidor da `main` (o disparo de outra
+  # branch não publica), e só lê scripts/: não builda nada daqui.
+  tag:
+    name: tag conferida?
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       actions: read
     outputs:
-      publicar: ${{ steps.decidir.outputs.publicar }}
+      publicar: ${{ steps.conferir.outputs.publicar }}
+      tag: ${{ steps.conferir.outputs.tag }}
+      sha: ${{ steps.conferir.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-      - name: Comparar com o último deploy bom
-        id: decidir
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.x'
+      - name: Conferir a tag, o run da homologação e o backend em produção
+        id: conferir
         env:
           GH_TOKEN: ${{ github.token }}
+          BACKEND_TOKEN: ${{ secrets.BACKEND_LEITURA_TOKEN }}
           EVENTO: ${{ github.event_name }}
-          WORKFLOW: sync_deploy.yml
-          HOMOLOGACAO_CONFIGURADA: ${{ vars.STAGING_WIF_PROVIDER }}
+          TAG_PEDIDA: ${{ inputs.tag }}
           # Desligada até a homologação estabilizar (adapt2learn#275). `on` religa.
           PRODUCAO_AGENDADA: ${{ vars.PRODUCAO_AGENDADA }}
-          STAGING_E2E: ${{ vars.STAGING_E2E }}
-        run: node scripts/o-que-publicar.mjs --exige-homologacao
+          SITE: https://adapt2learn-api.web.app
+        run: node scripts/promover-por-tag.mjs
 
   build-deploy:
-    needs: [mudou]
-    if: github.ref == 'refs/heads/main' && needs.mudou.outputs.publicar == 'true'
+    needs: [tag]
+    if: needs.tag.outputs.publicar == 'true' && needs.tag.outputs.sha != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
 
     steps:
-      # 1) Checkout do código
-      - name: Checkout repo
+      # 1) Checkout do sha da tag conferida, nunca da ponta da `main`.
+      - name: Checkout do sha da tag
         uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.tag.outputs.sha }}
 
       # 2) Autentica no GCP por Workload Identity (token de vida curta, sem
       # chave), como a homologação e o backend. Enquanto as variables
@@ -123,6 +139,9 @@ jobs:
 
       # 8) Build do frontend
       - name: Build frontend
+        env:
+          # A versão no <meta name="version"> é a da tag, não a do disparo.
+          A2L_VERSAO_SHA: ${{ needs.tag.outputs.sha }}
         run: npm run build
 
       # 9) Deploy no Firebase Hosting
