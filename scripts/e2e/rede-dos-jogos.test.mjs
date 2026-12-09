@@ -6,6 +6,9 @@ import {
   jogosPedidos,
   listaDoInput,
   origensDaHomologacao,
+  pedidosPeloApelido,
+  redigirLinha,
+  TETO_DA_LINHA,
   registroDaRequisicao,
   relatorio,
 } from './rede-dos-jogos.mjs'
@@ -37,6 +40,52 @@ describe('jogosPedidos', () => {
 
   it('lista que não é array não quebra', () => {
     expect(jogosPedidos({ items: [] }, ['x']).faltando).toEqual(['x'])
+  })
+})
+
+describe('pedidosPeloApelido', () => {
+  it('só id inteiro abre pelo apelido; começo de id continua faltando', () => {
+    expect(pedidosPeloApelido(['AbcdefghijKLMNOP1234', 'Abcdef', 'com-hifen-0123456789'])).toEqual([
+      {
+        pelaLista: false,
+        pedido: 'AbcdefghijKLMNOP1234',
+        id: 'AbcdefghijKLMNOP1234',
+        caminho: 'games/AbcdefghijKLMNOP1234',
+      },
+    ])
+  })
+})
+
+describe('redigirLinha', () => {
+  const casos = [
+    ['openai: sk-proj-AbCdEf1234567890xyz', 'sk-proj-AbCdEf1234567890xyz'],
+    ['Authorization: Bearer abc.def-123', 'abc.def-123'],
+    ['token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJh', 'eyJhbGciOiJIUzI1NiJ9'],
+    ['firebase AIzaSyA1234567890abcdefghijKLMNOP', 'AIzaSyA1234567890abcdefghijKLMNOP'],
+    ['{"apiKey":"valor-secreto-1"}', 'valor-secreto-1'],
+    ["config api_key='valor-secreto-2'", 'valor-secreto-2'],
+    ['secret=valor-secreto-3; ok', 'valor-secreto-3'],
+    ['password: valor-secreto-4', 'valor-secreto-4'],
+    ['senha=valor-secreto-5', 'valor-secreto-5'],
+    ['x-access-token: valor-secreto-6', 'valor-secreto-6'],
+    ['GET https://h/x?key=valor-secreto-7&b=2', 'valor-secreto-7'],
+  ]
+  for (const [linha, segredo] of casos) {
+    it(`redige: ${linha.slice(0, 30)}`, () => {
+      expect(redigirLinha(linha)).not.toContain(segredo)
+    })
+  }
+
+  it('troca os valores da sessão e corta no teto', () => {
+    expect(redigirLinha('uid uidcurto aqui', ['uidcurto'])).toBe('uid {param} aqui')
+    expect(redigirLinha('a'.repeat(500))).toHaveLength(TETO_DA_LINHA)
+  })
+
+  it('mantém o texto comum legível', () => {
+    expect(
+      redigirLinha('Loading file from WebGL path: https://h/games/x/StreamingAssets/advisor.json')
+    ).toBe('Loading file from WebGL path: https://h/games/x/StreamingAssets/advisor.json')
+    expect(redigirLinha(null)).toBe('')
   })
 })
 

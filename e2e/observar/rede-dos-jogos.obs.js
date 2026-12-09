@@ -21,6 +21,8 @@ import {
   deveBloquear,
   jogosPedidos,
   listaDoInput,
+  pedidosPeloApelido,
+  redigirLinha,
   registroDaRequisicao,
   relatorio,
 } from '../../scripts/e2e/rede-dos-jogos.mjs'
@@ -50,6 +52,48 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
     if (deveBloquear(url, origem)) return rota.abort('blockedbyclient')
     return rota.continue()
   })
+  // Diagnóstico do login, só por host (público: está no bundle) e status.
+  const porHost = new Map()
+  const anotarHost = (url, marca) => {
+    let host = '?'
+    try {
+      host = new URL(url).host
+    } catch {
+      // URL estranha: conta como '?'
+    }
+    const chave = `${host} ${marca}`
+    porHost.set(chave, (porHost.get(chave) ?? 0) + 1)
+  }
+  page.on('request', req => anotarHost(req.url(), `pedido:${req.method()}`))
+  page.on('response', resp => anotarHost(resp.url(), String(resp.status())))
+  page.on('requestfailed', req => anotarHost(req.url(), `falhou:${req.failure()?.errorText ?? ''}`))
+  const mostrarHosts = () =>
+    console.log(
+      'Requisições por host e status:\n' +
+        [...porHost.entries()].map(([k, n]) => `  ${k} ×${n}`).join('\n')
+    )
+
+  // Console do jogo, para saber se o Unity rodou: por tipo, e até 8 erros por
+  // jogo, passadas por redigirLinha (sessão, query e cara de segredo) antes do log.
+  let consoleDoJogo = null
+  page.on('console', msg => {
+    if (!consoleDoJogo) return
+    const tipo = msg.type()
+    consoleDoJogo.porTipo[tipo] = (consoleDoJogo.porTipo[tipo] ?? 0) + 1
+    const chave = /rank|leaderboard|\blogs?\b|\/api\/|http|server|score|pontua/i
+    if (tipo === 'log' && consoleDoJogo.chave.length < 25 && chave.test(msg.text())) {
+      consoleDoJogo.chave.push(redigirLinha(msg.text(), sensiveis))
+    }
+    if ((tipo === 'error' || tipo === 'warning') && consoleDoJogo.amostra.length < 8) {
+      consoleDoJogo.amostra.push(`${tipo}: ${redigirLinha(msg.text(), sensiveis)}`)
+    }
+  })
+  page.on('pageerror', erro => {
+    if (consoleDoJogo && consoleDoJogo.amostra.length < 8) {
+      consoleDoJogo.amostra.push(`pageerror: ${redigirLinha(erro?.message ?? erro, sensiveis)}`)
+    }
+  })
+
   page.on('request', req => {
     if (!registrosDoJogo) return
     const r = registroDaRequisicao(req.url(), req.method(), origem, sensiveis)
@@ -71,8 +115,14 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
   const respostaDoMe = page.waitForResponse(
     r => new URL(r.url()).pathname === '/api/me' && r.request().method() === 'GET' && r.ok()
   )
-  await entrar(page, 'aluno')
-  const perfil = await (await respostaDoMe).json()
+  let perfil
+  try {
+    await entrar(page, 'aluno')
+    perfil = await (await respostaDoMe).json()
+  } catch (erro) {
+    mostrarHosts()
+    throw erro
+  }
   sensiveis.push(String(perfil?.uid ?? ''), String(perfil?.school_id ?? ''))
   expect(perfil?.uid, 'o /me não trouxe o perfil do aluno').toBeTruthy()
 
@@ -82,11 +132,21 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
   await page.getByText('Jogar agora').click()
   const { achados, faltando, ambiguos } = jogosPedidos(await (await listaDeJogos).json(), PEDIDOS)
   expect(ambiguos, 'começo de id que casa com mais de um jogo').toEqual([])
-  expect(faltando, 'jogos que não estão na lista do aluno sintético').toEqual([])
+  // Fora da lista do aluno (a oferta da escola sintética): id inteiro abre pelo
+  // apelido; começo de id não dá para abrir.
+  const peloApelido = pedidosPeloApelido(faltando)
+  const semComoAbrir = faltando.filter(p => !peloApelido.some(a => a.pedido === p))
+  expect(
+    semComoAbrir,
+    'fora da lista do aluno: passe o id inteiro para abrir pelo apelido'
+  ).toEqual([])
+  achados.push(...peloApelido)
 
   const resultados = []
   for (const jogo of achados) {
     registrosDoJogo = []
+    consoleDoJogo = { porTipo: {}, amostra: [], chave: [] }
+    porHost.clear()
     const qs = new URLSearchParams({
       user_id: String(perfil.uid),
       school_id: String(perfil.school_id ?? ''),
@@ -112,12 +172,20 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
       }
     }
     resultados.push({
-      id: jogo.id,
+      id:
+        jogo.pelaLista === false
+          ? `${jogo.id} (fora da lista do aluno, aberto pelo apelido)`
+          : jogo.id,
       segundos: SEGUNDOS,
       carregou,
       linhas: agregar(registrosDoJogo, rotas),
     })
     registrosDoJogo = null
+    console.log(`--- ${jogo.id}: console ${JSON.stringify(consoleDoJogo.porTipo)}`)
+    for (const linha of consoleDoJogo.amostra) console.log(`    ${linha}`)
+    for (const linha of consoleDoJogo.chave) console.log(`    log: ${linha}`)
+    mostrarHosts()
+    consoleDoJogo = null
   }
 
   const md = relatorio(resultados)
