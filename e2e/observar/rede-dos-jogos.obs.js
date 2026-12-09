@@ -63,6 +63,7 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
     const chave = `${host} ${marca}`
     porHost.set(chave, (porHost.get(chave) ?? 0) + 1)
   }
+  page.on('request', req => anotarHost(req.url(), `pedido:${req.method()}`))
   page.on('response', resp => anotarHost(resp.url(), String(resp.status())))
   page.on('requestfailed', req => anotarHost(req.url(), `falhou:${req.failure()?.errorText ?? ''}`))
   const mostrarHosts = () =>
