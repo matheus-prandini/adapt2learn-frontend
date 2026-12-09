@@ -1341,6 +1341,18 @@ select.a2l-input:disabled {
   animation-delay: 300ms;
 }
 
+/* Alto contraste do Windows (cores forçadas): o navegador apaga box-shadow e
+   troca a cor da borda pela do sistema. Quem marca o foco só com sombra e cor
+   de borda (e tira o outline) fica sem foco visível aí; o contorno volta,
+   na cor de sistema Highlight. Teste: src/styles/focoAltoContraste.test.js. */
+@media (forced-colors: active) {
+  .a2l-input:focus,
+  .a2l-select__control--is-focused {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
