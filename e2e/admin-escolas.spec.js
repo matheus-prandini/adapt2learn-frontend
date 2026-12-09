@@ -67,7 +67,11 @@ test.describe('admin da plataforma', () => {
       const dialogo = page.getByRole('dialog', { name: `Contrato e aviso: ${nome}` })
       await dialogo.getByLabel('Versão do contrato').fill('v-e2e')
       await dialogo.getByLabel('Data da assinatura').fill(ontemNoCampoDeData())
-      await dialogo.getByLabel('Aviso aos responsáveis feito').check()
+      // O checkbox do Switch é invisível (opacity 0, 0×0): clica-se o rótulo,
+      // como a pessoa faz, e confere-se o estado.
+      const aviso = dialogo.getByLabel('Aviso aos responsáveis feito')
+      await dialogo.getByText('Aviso aos responsáveis feito', { exact: true }).click()
+      await expect(aviso).toBeChecked()
       await dialogo.getByLabel('Motivo (vai para a auditoria)').fill('E2E: termos sintéticos')
       const resposta = page.waitForResponse(
         r =>
