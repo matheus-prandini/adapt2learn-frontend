@@ -133,6 +133,16 @@ describe('cabecalhos', () => {
   it('sempre manda nosniff', () => {
     expect(cabecalhos('index.html', false)['X-Content-Type-Options']).toBe('nosniff')
   })
+
+  it('Referrer-Policy strict-origin-when-cross-origin no apelido, na versão e no comprimido (#205)', () => {
+    for (const [arq, versionado] of [
+      ['index.html', false],
+      ['Build/build.wasm', true],
+      ['Build/build.data.gz', true],
+    ]) {
+      expect(cabecalhos(arq, versionado)['Referrer-Policy']).toBe('strict-origin-when-cross-origin')
+    }
+  })
 })
 
 // #177: arquivo grande do build (wasm/data sem compressão) dava 500 na
