@@ -13,8 +13,9 @@
  * telefone, e nome junto de qualquer um deles no mesmo objeto. Nome sozinho
  * passa (personagem, item, fase).
  *
- * A mensagem diz só o arquivo e o caminho do campo, **nunca o valor**. Em
- * lista, os índices viram `[*]` e o campo aparece uma vez.
+ * A mensagem nunca diz o valor. Chave: arquivo e caminho do campo. Dado
+ * pessoal: só o caminho do campo e quantos arquivos, **sem o nome do arquivo**
+ * (o resumo do run é público). Em lista, os índices viram `[*]`.
  *
  * Uso: `node scripts/recusar-chave-no-jogo.mjs <pasta-da-versão>`.
  * Sai 0 se pode publicar, 1 se recusa, 2 em erro de uso.
@@ -214,26 +215,50 @@ export function procurarNoQueEServido(raiz) {
 }
 
 /**
- * Resumo do run: arquivo e campo, nunca o valor.
+ * Arquivos por campo de dado pessoal: o nome do arquivo não sai no resumo
+ * (o resumo do run é público e diria onde está o arquivo servido).
+ * @param {{ arquivo: string, campo: string, tipo?: string }[]} achados
+ */
+function pessoaisPorCampo(achados) {
+  const porCampo = new Map()
+  for (const a of achados) {
+    if (a.tipo !== 'dado pessoal') continue
+    porCampo.set(a.campo, (porCampo.get(a.campo) ?? new Set()).add(a.arquivo))
+  }
+  return porCampo
+}
+
+const arquivos = n => `${n} ${n === 1 ? 'arquivo' : 'arquivos'}`
+
+/**
+ * Resumo do run, nunca o valor. Chave: arquivo e campo. Dado pessoal: só o
+ * caminho do campo e quantos arquivos o trazem, sem o nome do arquivo.
  * @param {{ arquivo: string, campo: string, tipo?: string }[]} achados
  */
 export function resumoDasChaves(achados) {
   const titulo = `### Chave ou dado pessoal em ${PASTA_SERVIDA}/ (ADR 0015)`
   if (achados.length === 0)
     return `${titulo}\n\n✅ Nenhum campo de chave nem de dado pessoal preenchido.\n`
-  return `${titulo}\n\n❌ A versão não é publicada: ${PASTA_SERVIDA}/ é servido a quem abre o jogo.\n\n${achados
+  const linhas = achados
+    .filter(a => a.tipo !== 'dado pessoal')
     .map(a => `- \`${a.arquivo}\`: campo \`${a.campo}\`${a.tipo ? ` (${a.tipo})` : ''}`)
-    .join('\n')}\n`
+  for (const [campo, nomes] of pessoaisPorCampo(achados))
+    linhas.push(`- dado pessoal: campo \`${campo}\` (em ${arquivos(nomes.size)})`)
+  return `${titulo}\n\n❌ A versão não é publicada: ${PASTA_SERVIDA}/ é servido a quem abre o jogo.\n\n${linhas.join('\n')}\n`
 }
 
 /**
- * Uma linha para o resumo de outro script (cópia das versões ativas).
+ * Uma linha para o resumo de outro script (cópia das versões ativas). Chave
+ * cita o arquivo; dado pessoal, só quantos arquivos.
  * @param {{ arquivo: string, campo: string, tipo: string }[]} achados
  */
 export function motivoCurto(achados) {
-  const tipos = [...new Set(achados.map(a => a.tipo))].join(' e ')
-  const arquivos = [...new Set(achados.map(a => a.arquivo))]
-  return `${tipos} em ${arquivos.map(a => `\`${a}\``).join(', ')}`
+  const partes = []
+  const comChave = [...new Set(achados.filter(a => a.tipo === 'chave').map(a => a.arquivo))]
+  if (comChave.length) partes.push(`chave em ${comChave.map(a => `\`${a}\``).join(', ')}`)
+  const comPessoal = new Set(achados.filter(a => a.tipo === 'dado pessoal').map(a => a.arquivo))
+  if (comPessoal.size) partes.push(`dado pessoal em ${arquivos(comPessoal.size)}`)
+  return partes.join('; ')
 }
 
 function principal(argv) {

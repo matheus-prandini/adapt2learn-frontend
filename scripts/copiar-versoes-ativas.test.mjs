@@ -234,7 +234,7 @@ describe('decisaoDoPortao (adapt2learn#469)', () => {
     ])
     expect(r).toEqual({
       publica: false,
-      motivo: 'chave e dado pessoal em `StreamingAssets/a.json`, `StreamingAssets/b.json`',
+      motivo: 'chave em `StreamingAssets/a.json`; dado pessoal em 1 arquivo',
     })
   })
   it('controle: nada achado, publica', () => {

@@ -160,21 +160,22 @@ describe('dado pessoal em StreamingAssets (adapt2learn#469)', () => {
     expect(dadosPessoaisNoJson(jogo)).toEqual([])
   })
 
-  it('na pasta: recusa com o tipo, e diz só arquivo e campo', () => {
+  it('na pasta: recusa com o tipo; o resumo diz campo e contagem, nunca o arquivo', () => {
     const raiz = versao({
       'StreamingAssets/Dados/pessoas.json': JSON.stringify({ lista: [PESSOA(1), PESSOA(2)] }),
+      'StreamingAssets/Outros/copia.json': JSON.stringify({ lista: [PESSOA(3)] }),
       'StreamingAssets/fases.json': JSON.stringify([{ name: 'Fase 1' }]),
       'Build/fora.json': JSON.stringify([PESSOA(9)]),
     })
     const achados = procurarNoQueEServido(raiz)
-    expect(achados.map(a => a.arquivo)).toEqual(Array(3).fill('StreamingAssets/Dados/pessoas.json'))
+    expect(achados).toHaveLength(6)
     expect(new Set(achados.map(a => a.tipo))).toEqual(new Set(['dado pessoal']))
-    const texto = resumoDasChaves(achados) + motivoCurto(achados)
-    expect(texto).toContain(
-      '`StreamingAssets/Dados/pessoas.json`: campo `lista[*].email` (dado pessoal)'
-    )
+    const resumo = resumoDasChaves(achados)
+    expect(resumo).toContain('- dado pessoal: campo `lista[*].email` (em 2 arquivos)')
+    expect(motivoCurto(achados)).toBe('dado pessoal em 2 arquivos')
+    const texto = resumo + motivoCurto(achados)
+    expect(texto).not.toMatch(/pessoas|copia|Dados|Outros|\.json/)
     expect(texto).not.toMatch(/Sintetica|exemplo\.invalid|2000-01-01|COD1/)
-    expect(motivoCurto(achados)).toBe('dado pessoal em `StreamingAssets/Dados/pessoas.json`')
   })
 
   it('o comando recusa (saída 1) e não mostra valor', () => {
@@ -186,6 +187,7 @@ describe('dado pessoal em StreamingAssets (adapt2learn#469)', () => {
     })
     expect(r.status).toBe(1)
     expect(r.stdout + r.stderr).not.toMatch(/Sintetica|exemplo\.invalid|2000-01-01/)
+    expect(r.stdout + r.stderr).not.toContain('a.json')
   })
 
   it('chave e dado pessoal juntos: os dois aparecem', () => {
@@ -196,5 +198,8 @@ describe('dado pessoal em StreamingAssets (adapt2learn#469)', () => {
     expect(tipos).toContain('chave')
     expect(tipos).toContain('dado pessoal')
     expect(procurarChaves(raiz)).toEqual([{ arquivo: 'StreamingAssets/a.json', campo: 'apiKey' }])
+    expect(motivoCurto(procurarNoQueEServido(raiz))).toBe(
+      'chave em `StreamingAssets/a.json`; dado pessoal em 1 arquivo'
+    )
   })
 })
