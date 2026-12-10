@@ -14,6 +14,8 @@ import {
   resumo,
   separarPasta,
   versoesDosZips,
+  decisaoDoPortao,
+  medirPasta,
 } from './copiar-versoes-ativas.mjs'
 
 const ID = 'Jogo1'
@@ -216,6 +218,43 @@ describe('processarJogo', () => {
     }
     expect(() => processarJogo(ID, mundo)).toThrow('falhou')
     expect(mundo.limpar).toHaveBeenCalledWith(`/tmp/${V2}`)
+  })
+})
+
+describe('decisaoDoPortao (adapt2learn#469)', () => {
+  const ok = { publica: true, motivo: 'caminhos relativos' }
+  it('medição recusa: vale o motivo dela', () => {
+    const recusa = { publica: false, motivo: 'pede arquivo por caminho absoluto' }
+    expect(decisaoDoPortao(recusa, [])).toBe(recusa)
+  })
+  it('chave ou dado pessoal no que é servido: recusa, só com tipo e arquivo', () => {
+    const r = decisaoDoPortao(ok, [
+      { arquivo: 'StreamingAssets/a.json', campo: 'apiKey', tipo: 'chave' },
+      { arquivo: 'StreamingAssets/b.json', campo: 'lista[*].email', tipo: 'dado pessoal' },
+    ])
+    expect(r).toEqual({
+      publica: false,
+      motivo: 'chave e dado pessoal em `StreamingAssets/a.json`, `StreamingAssets/b.json`',
+    })
+  })
+  it('controle: nada achado, publica', () => {
+    expect(decisaoDoPortao(ok, [])).toBe(ok)
+  })
+  it('na pasta extraída: a mesma versão com e sem o JSON servido', () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'portao-'))
+    try {
+      writeFileSync(join(raiz, 'index.html'), '<script src="Build/a.js"></script>')
+      expect(medirPasta(raiz).publica).toBe(true)
+      mkdirSync(join(raiz, 'StreamingAssets'))
+      writeFileSync(
+        join(raiz, 'StreamingAssets', 'cfg.json'),
+        JSON.stringify({ apiKey: 'VALOR-FALSO-DE-TESTE' })
+      )
+      const r = medirPasta(raiz)
+      expect(r).toEqual({ publica: false, motivo: 'chave em `StreamingAssets/cfg.json`' })
+    } finally {
+      rmSync(raiz, { recursive: true, force: true })
+    }
   })
 })
 

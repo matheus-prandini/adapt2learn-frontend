@@ -8,7 +8,13 @@
  * `secret`, `token` e variações como `openaiApiKey` ou `accessToken`) com
  * valor de texto não vazio.
  *
- * A mensagem diz só o arquivo e o caminho do campo, **nunca o valor**.
+ * Também recusa JSON dessa pasta com campo de dado pessoal preenchido
+ * (adapt2learn#469): e-mail com cara de e-mail, data de nascimento, CPF, RG ou
+ * telefone, e nome junto de qualquer um deles no mesmo objeto. Nome sozinho
+ * passa (personagem, item, fase).
+ *
+ * A mensagem diz só o arquivo e o caminho do campo, **nunca o valor**. Em
+ * lista, os índices viram `[*]` e o campo aparece uma vez.
  *
  * Uso: `node scripts/recusar-chave-no-jogo.mjs <pasta-da-versão>`.
  * Sai 0 se pode publicar, 1 se recusa, 2 em erro de uso.
@@ -57,6 +63,85 @@ export function chavesNoJson(valor, onde = '') {
     }
   }
   return achados
+}
+
+// --- dado pessoal (adapt2learn#469) ----------------------------------------
+
+const EMAIL = new Set(['email', 'emailaddress', 'mail', 'correioeletronico'])
+const NASCIMENTO = new Set([
+  'birthday',
+  'birthdate',
+  'dateofbirth',
+  'dob',
+  'nascimento',
+  'datanascimento',
+  'datadenascimento',
+  'dtnascimento',
+  'datanasc',
+  'dtnasc',
+])
+const DOCUMENTO = new Set(['cpf', 'rg', 'documento', 'telefone', 'celular', 'phone', 'phonenumber'])
+const NOME = new Set(['name', 'nome', 'fullname', 'nomecompleto', 'studentname', 'nomedoaluno'])
+const PARECE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/**
+ * Que tipo de dado pessoal o campo traz, ou null. E-mail só conta com valor de
+ * e-mail; nascimento, documento e telefone com qualquer texto ou número.
+ * @param {string} nome
+ * @param {unknown} valor
+ * @returns {'email' | 'nascimento' | 'documento' | null}
+ */
+export function tipoDeDadoPessoal(nome, valor) {
+  const n = normalizar(nome)
+  const preenchido = temValor(valor) || (typeof valor === 'number' && Number.isFinite(valor))
+  if (!preenchido) return null
+  if (EMAIL.has(n))
+    return typeof valor === 'string' && PARECE_EMAIL.test(valor.trim()) ? 'email' : null
+  if (NASCIMENTO.has(n)) return 'nascimento'
+  if (DOCUMENTO.has(n)) return 'documento'
+  return null
+}
+
+const semIndice = caminho => caminho.replace(/\[\d+\]/g, '[*]')
+
+/**
+ * Campos de dado pessoal preenchidos num JSON já lido. Nome entra só quando o
+ * mesmo objeto também traz outro dado pessoal. Caminhos sem índice e sem
+ * repetição; nunca o valor.
+ * @param {unknown} valor
+ * @param {string} [onde]
+ * @returns {string[]}
+ */
+export function dadosPessoaisNoJson(valor, onde = '') {
+  const achados = new Set()
+  const andar = (v, aqui) => {
+    if (Array.isArray(v)) {
+      v.forEach((item, i) => andar(item, `${aqui}[${i}]`))
+      return
+    }
+    if (!v || typeof v !== 'object') return
+    const pessoais = []
+    const nomes = []
+    for (const [campo, item] of Object.entries(v)) {
+      const caminho = aqui ? `${aqui}.${campo}` : campo
+      if (tipoDeDadoPessoal(campo, item)) pessoais.push(caminho)
+      else if (NOME.has(normalizar(campo)) && temValor(item)) nomes.push(caminho)
+      else andar(item, caminho)
+    }
+    for (const c of pessoais) achados.add(semIndice(c))
+    if (pessoais.length) for (const c of nomes) achados.add(semIndice(c))
+  }
+  andar(valor, onde)
+  return [...achados]
+}
+
+/** Dado pessoal num texto JSON; JSON quebrado não é conferido aqui (a chave é). */
+export function dadosPessoaisNoTexto(texto) {
+  try {
+    return dadosPessoaisNoJson(JSON.parse(texto))
+  } catch {
+    return []
+  }
 }
 
 /**
@@ -112,15 +197,43 @@ export function procurarChaves(raiz) {
 }
 
 /**
+ * O portão inteiro: chave e dado pessoal em `StreamingAssets/`.
+ * @param {string} raiz
+ * @returns {{ arquivo: string, campo: string, tipo: 'chave' | 'dado pessoal' }[]}
+ */
+export function procurarNoQueEServido(raiz) {
+  const achados = []
+  for (const cheio of jsonsServidos(raiz)) {
+    const arquivo = relative(raiz, cheio).split(sep).join('/')
+    const texto = readFileSync(cheio, 'utf8')
+    for (const campo of chavesNoTexto(texto)) achados.push({ arquivo, campo, tipo: 'chave' })
+    for (const campo of dadosPessoaisNoTexto(texto))
+      achados.push({ arquivo, campo, tipo: 'dado pessoal' })
+  }
+  return achados
+}
+
+/**
  * Resumo do run: arquivo e campo, nunca o valor.
- * @param {{ arquivo: string, campo: string }[]} achados
+ * @param {{ arquivo: string, campo: string, tipo?: string }[]} achados
  */
 export function resumoDasChaves(achados) {
-  const titulo = `### Chave em ${PASTA_SERVIDA}/ (ADR 0015)`
-  if (achados.length === 0) return `${titulo}\n\n✅ Nenhum campo de chave com valor.\n`
+  const titulo = `### Chave ou dado pessoal em ${PASTA_SERVIDA}/ (ADR 0015)`
+  if (achados.length === 0)
+    return `${titulo}\n\n✅ Nenhum campo de chave nem de dado pessoal preenchido.\n`
   return `${titulo}\n\n❌ A versão não é publicada: ${PASTA_SERVIDA}/ é servido a quem abre o jogo.\n\n${achados
-    .map(a => `- \`${a.arquivo}\`: campo \`${a.campo}\``)
+    .map(a => `- \`${a.arquivo}\`: campo \`${a.campo}\`${a.tipo ? ` (${a.tipo})` : ''}`)
     .join('\n')}\n`
+}
+
+/**
+ * Uma linha para o resumo de outro script (cópia das versões ativas).
+ * @param {{ arquivo: string, campo: string, tipo: string }[]} achados
+ */
+export function motivoCurto(achados) {
+  const tipos = [...new Set(achados.map(a => a.tipo))].join(' e ')
+  const arquivos = [...new Set(achados.map(a => a.arquivo))]
+  return `${tipos} em ${arquivos.map(a => `\`${a}\``).join(', ')}`
 }
 
 function principal(argv) {
@@ -129,14 +242,14 @@ function principal(argv) {
     console.error('uso: node scripts/recusar-chave-no-jogo.mjs <pasta-da-versão>')
     return 2
   }
-  const achados = procurarChaves(pasta)
+  const achados = procurarNoQueEServido(pasta)
   const resumo = resumoDasChaves(achados)
   console.log(resumo)
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${resumo}\n`)
   if (achados.length) {
     console.log(
-      `::error::${achados.length} campo(s) de chave com valor em ${PASTA_SERVIDA}/: a versão não é publicada.`
+      `::error::${achados.length} campo(s) de chave ou dado pessoal em ${PASTA_SERVIDA}/: a versão não é publicada.`
     )
     return 1
   }

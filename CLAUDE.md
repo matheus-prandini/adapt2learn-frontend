@@ -415,7 +415,9 @@ passe.
   vê e edita `alternativas_aceitas` na tela do jogo (`utils/edicaoDoJogo.js`).
   E recusa a versão se um JSON de `StreamingAssets/` (servido a quem abre o
   jogo) tem campo de chave preenchido (`scripts/recusar-chave-no-jogo.mjs`,
-  ADR 0015 passo 1, #186); o resumo diz o arquivo e o campo, nunca o valor.
+  ADR 0015 passo 1, #186) ou de dado pessoal (e-mail, nascimento, documento,
+  e nome junto deles; adapt2learn#469); o resumo diz o arquivo e o campo,
+  nunca o valor. A cópia das versões ativas passa pelos mesmos portões.
 - `.github/workflows/observar_rede_dos_jogos.yml` — abre jogos pedidos na
   **homologação** como o aluno sintético e escreve no resumo o que cada um
   pediu à API (método, caminho normalizado, status; sem corpo, query nem uid),
