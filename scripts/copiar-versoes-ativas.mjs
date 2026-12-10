@@ -14,8 +14,9 @@
  *    mais velha, até achar a que bate. A mais nova nem sempre é a ativa
  *    (reativar uma versão antiga é comum), por isso compara em vez de supor.
  *
- * Achada a versão, ela passa pelo mesmo portão do `deploy_game.yml`
- * (`decisaoDaPublicacao`: caminho absoluto recusa) e só então é copiada:
+ * Achada a versão, ela passa pelos mesmos portões do `deploy_game.yml`
+ * (`decisaoDoPortao`: caminho absoluto recusa; chave ou dado pessoal em
+ * `StreamingAssets/` recusa, adapt2learn#469) e só então é copiada:
  * `gsutil rsync` **sem `-d`**, e o marcador `.publicada` sobe por último. Uma
  * versão com `.publicada` nunca é reescrita. Nada é apagado.
  *
@@ -42,6 +43,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { medirJogo } from './medir-caminhos-dos-jogos.mjs'
 import { decisaoDaPublicacao } from './recusar-caminho-absoluto.mjs'
+import { motivoCurto, procurarNoQueEServido } from './recusar-chave-no-jogo.mjs'
 
 export const ID = /^[A-Za-z0-9]{1,64}$/
 export const VERSAO = /^[0-9]{14}$/
@@ -150,7 +152,7 @@ const ROTULO = {
   'sem-apelido': 'pulado: sem apelido no bucket',
   'ja-copiada': 'já copiada',
   'sem-versao-que-bata': 'nenhuma versão bate com o apelido',
-  recusada: 'recusada pela medição',
+  recusada: 'recusada pelo portão',
   copiaria: 'copiaria (ensaio)',
   copiada: 'copiada',
   erro: 'erro',
@@ -178,6 +180,25 @@ export function resumo(resultados, { aplicar }) {
       .join(' · ')
   )
   return linhas.join('\n')
+}
+
+/**
+ * Os portões do `deploy_game.yml`, na mesma ordem: a medição de caminhos e
+ * depois chave ou dado pessoal no que é servido. O motivo diz só tipo e
+ * arquivo, nunca valor.
+ * @param {{ publica: boolean, motivo: string }} medida `decisaoDaPublicacao`
+ * @param {{ arquivo: string, campo: string, tipo: string }[]} achados `procurarNoQueEServido`
+ * @returns {{ publica: boolean, motivo: string }}
+ */
+export function decisaoDoPortao(medida, achados) {
+  if (!medida.publica) return medida
+  if (achados.length) return { publica: false, motivo: motivoCurto(achados) }
+  return medida
+}
+
+/** Os portões sobre a pasta extraída de uma versão: o `medir` do mundo real. */
+export function medirPasta(pasta) {
+  return decisaoDoPortao(decisaoDaPublicacao(medirJogo(pasta)), procurarNoQueEServido(pasta))
 }
 
 // --- o caminho de um jogo, com o mundo injetado -----------------------------
@@ -312,7 +333,7 @@ function mundoReal(bucket, aplicar) {
       return pasta
     },
     manifestoLocal,
-    medir: pasta => decisaoDaPublicacao(medirJogo(pasta)),
+    medir: medirPasta,
     jaPublicada: (id, versao) => {
       try {
         rodar('gsutil', ['-q', 'stat', `${raiz}/public/games/${id}/${versao}/${MARCADOR}`])

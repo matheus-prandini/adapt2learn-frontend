@@ -121,9 +121,10 @@ jobs:
         run: node scripts/manifesto-do-jogo.mjs "$RUNNER_TEMP/jogo/versao" --id "$GAME_ID" --versao "$VERSION" --alternativas-aceitas "$ALTERNATIVAS_ACEITAS"
 
       # 7c) Segredo (ADR 0015 passo 1, #186): StreamingAssets/ é servido a quem
-      # abre o jogo. JSON de lá com campo de chave preenchido recusa a versão;
-      # o resumo diz o arquivo e o campo, nunca o valor.
-      - name: Recusar chave em StreamingAssets
+      # abre o jogo. JSON de lá com campo de chave ou de dado pessoal preenchido
+      # recusa a versão (adapt2learn#469); o resumo diz o arquivo e o campo,
+      # nunca o valor.
+      - name: Recusar chave ou dado pessoal em StreamingAssets
         run: node scripts/recusar-chave-no-jogo.mjs "$RUNNER_TEMP/jogo/versao"
 
       # 8) Versão imutável (ADR 0009 §1): public/games/<id>/<versao>/ é escrita

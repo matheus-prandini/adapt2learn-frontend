@@ -168,7 +168,7 @@ describe('deploy_game.yml: versão imutável e apelido', () => {
 
   // ADR 0015 passo 1 (#186): chave em StreamingAssets recusa antes de publicar.
   test('recusa chave em StreamingAssets antes de qualquer envio, sem continue-on-error', () => {
-    const nome = 'Recusar chave em StreamingAssets'
+    const nome = 'Recusar chave ou dado pessoal em StreamingAssets'
     expect(ordem(nome)).toBeGreaterThan(-1)
     expect(ordem(nome)).toBeLessThan(ordem('Sync versioned game to GCS (imutável)'))
     expect(ordem(nome)).toBeLessThan(ordem('Sync alias (versão padrão) to GCS'))
