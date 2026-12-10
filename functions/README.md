@@ -10,7 +10,7 @@ ir ao ar**, conferido por hash no `deploy_servegame.yml`:
 
 ```
 sha256(index.js)   = 449f4cfdb4bdd18bf5c7ca51a7e5dce88ce1086b6cd5e41a77f5b0bd3d163a9d
-sha256(caminho.js) = 4c3a10d32baf6096cdd0c4d3a2de9ae4d3857f0afd960e727fa95100ace04d01
+sha256(caminho.js) = 55af6b233a6ba5d73c457c6a412682f950248243591037ac031eba409f428390
 ```
 
 Com a URL assinada (#196), antes da `Referrer-Policy` (#205), eram `23f6fd2b8573c7452eb3d7bdd96c4c721c98bfc6bcdecc6b36f5cb1050c1404e` e `7c702a0bab9c83ecfc9019d9a42d2fdaff5ad9558e9ea524bb3376c5136e0b74`. Com gzip na hora (#192, que não bastou para a #191) eram `fc79427629fe53c25e59b51d1c78be127f14683ca61578634c927fc7dc6769a2` e `f4ad5eb30111248b6921b8f5030ac50a744aad0ad2fa3ad38cbf90d87bf135e5`. Com stream e sem gzip (#177) eram `4cea2f9240b4ab963e235d9d8e1c0354ad38ce7c2598e064d5afbaa4e0d31d35` e `1e5a8eb4f496a29b2ddf441c2ff629401adb1d6ffc8f51b9a24c0be1e0d4ad51`. Antes do stream (#177) eram `99ccfd1fd1b307e1de7d31e6c3511f6ab42128a60953b12dc729f0188c2145b3` e `fb37a1467ec62e0203416f0669960eed7f092a2c1f1242a8ed479392e080a3de`.
@@ -36,9 +36,11 @@ Cloud Run recusa resposta sem stream maior que 32 MiB, e um `.wasm`/`.data`
 sem compressão passa disso. HEAD leva sempre o tamanho.
 
 Toda resposta (arquivo, HEAD, 404, 301, 405 e o 302 da URL assinada) leva
-`Referrer-Policy: same-origin` (ADR 0016 passo 3, #205): o navegador só manda
-o endereço da página do jogo, que hoje leva a query, para a própria origem, e
-não ao Storage nem a um domínio de fora que o jogo chame.
+`Referrer-Policy: strict-origin-when-cross-origin` (ADR 0016 passo 3, #205):
+na própria origem o `Referer` segue inteiro; para fora (Storage, Firebase Auth,
+servidor do autor do jogo) vai só a origem, sem o caminho nem a query, que hoje
+leva o `user_id`. `same-origin` foi recusado: sem `Referer` nenhum, uma chave
+com restrição por domínio deixaria o jogo sem entrar.
 
 ### Arquivo acima de 30 MiB: URL assinada (#191)
 

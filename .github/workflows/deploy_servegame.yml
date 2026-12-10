@@ -44,7 +44,7 @@ jobs:
       # Stream sem gzip (#177, antes da #191): index.js 4cea2f9240b4ab963e235d9d8e1c0354ad38ce7c2598e064d5afbaa4e0d31d35, caminho.js 1e5a8eb4f496a29b2ddf441c2ff629401adb1d6ffc8f51b9a24c0be1e0d4ad51.
       # Com gzip na hora (#192, não bastou para a #191): index.js fc79427629fe53c25e59b51d1c78be127f14683ca61578634c927fc7dc6769a2, caminho.js f4ad5eb30111248b6921b8f5030ac50a744aad0ad2fa3ad38cbf90d87bf135e5.
       HASH_DO_AR: 449f4cfdb4bdd18bf5c7ca51a7e5dce88ce1086b6cd5e41a77f5b0bd3d163a9d
-      HASH_DO_CAMINHO: 4c3a10d32baf6096cdd0c4d3a2de9ae4d3857f0afd960e727fa95100ace04d01
+      HASH_DO_CAMINHO: 55af6b233a6ba5d73c457c6a412682f950248243591037ac031eba409f428390
       SITE: https://adapt2learn-api.web.app
 
     steps:

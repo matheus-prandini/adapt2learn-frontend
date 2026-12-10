@@ -134,13 +134,13 @@ describe('cabecalhos', () => {
     expect(cabecalhos('index.html', false)['X-Content-Type-Options']).toBe('nosniff')
   })
 
-  it('Referrer-Policy same-origin no apelido, na versão e no comprimido (#205)', () => {
+  it('Referrer-Policy strict-origin-when-cross-origin no apelido, na versão e no comprimido (#205)', () => {
     for (const [arq, versionado] of [
       ['index.html', false],
       ['Build/build.wasm', true],
       ['Build/build.data.gz', true],
     ]) {
-      expect(cabecalhos(arq, versionado)['Referrer-Policy']).toBe('same-origin')
+      expect(cabecalhos(arq, versionado)['Referrer-Policy']).toBe('strict-origin-when-cross-origin')
     }
   })
 })

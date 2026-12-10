@@ -103,9 +103,11 @@ function extensao(nome) {
  * @param {string} [tipoDoBucket] contentType gravado no objeto
  * @returns {Record<string, string>}
  */
-// O navegador só manda o endereço da página do jogo para a própria origem
-// (ADR 0016 passo 3, front #205). Vai em toda resposta da serveGame.
-const POLITICA_DE_REFERER = "same-origin";
+// Para fora da origem, o navegador manda só a origem, sem caminho nem query
+// (ADR 0016 passo 3, front #205): o user_id da URL não sai, e a restrição de
+// chave por domínio (Firebase Auth, servidor do autor do jogo) continua
+// passando. Vai em toda resposta da serveGame.
+const POLITICA_DE_REFERER = "strict-origin-when-cross-origin";
 
 function cabecalhos(arquivo, versionado, tipoDoBucket) {
   let nome = arquivo;
