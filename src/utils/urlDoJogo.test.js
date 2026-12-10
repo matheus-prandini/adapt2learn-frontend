@@ -3,7 +3,9 @@ import {
   aberturaDoJogo,
   caminhoDoJogoValido,
   caminhoParaAbrir,
+  listaDeParametrosLidos,
   parametrosDoJogo,
+  parametrosParaOJogo,
   urlDoJogo,
 } from './urlDoJogo'
 
@@ -248,5 +250,63 @@ describe('aberturaDoJogo (front #103)', () => {
     expect(
       aberturaDoJogo({ caminho: '//outro.exemplo', parametros: CONTEXTO, comAquecimento: false })
     ).toEqual({ para: 'jogo', url: null })
+  })
+})
+
+// front #204 (ADR 0016 do backend, passo 2): o user_id só sai da URL quando o
+// manifesto da versão diz que o jogo não o lê.
+describe('parametrosParaOJogo (#204)', () => {
+  const seis = parametrosDoJogo(PARAMS)
+  const cinco = PARAMETROS_DO_JOGO.filter(k => k !== 'user_id')
+
+  test('manifesto sem user_id: omite só ele, os outros cinco ficam', () => {
+    const r = parametrosParaOJogo(seis, ['school_id', 'game_id'])
+    expect(Object.keys(r)).toEqual(cinco)
+    expect(r.school_id).toBe('EscolaSintetica')
+  })
+
+  test('lista vazia também diz que o jogo não lê o user_id', () => {
+    expect(Object.keys(parametrosParaOJogo(seis, []))).toEqual(cinco)
+  })
+
+  test('manifesto com user_id: os seis', () => {
+    expect(parametrosParaOJogo(seis, ['user_id', 'game_id'])).toEqual(seis)
+  })
+
+  test.each([
+    [null, 'sem manifesto'],
+    [undefined, 'sem o campo'],
+    ['user_id', 'texto em vez de lista'],
+    [{ user_id: false }, 'objeto'],
+    [['game_id', 7], 'item que não é texto'],
+    [['game_id', 'token'], 'nome fora do contrato'],
+  ])('%s (%s): os seis, como hoje', valor => {
+    expect(parametrosParaOJogo(seis, valor)).toEqual(seis)
+  })
+
+  test('listaDeParametrosLidos só aceita nomes do contrato', () => {
+    expect(listaDeParametrosLidos(['game_id'])).toEqual(['game_id'])
+    expect(listaDeParametrosLidos(['userid'])).toBeNull()
+  })
+
+  test('aberturaDoJogo sem aquecimento: URL sem user_id quando o manifesto não pede', () => {
+    const { url } = aberturaDoJogo({
+      caminho: 'games/jogo1/20250713153206',
+      parametros: PARAMS,
+      comAquecimento: false,
+      parametrosLidos: ['game_id', 'session_number'],
+    })
+    const q = destino(url).searchParams
+    expect(q.has('user_id')).toBe(false)
+    expect([...q.keys()]).toEqual(cinco)
+  })
+
+  test('aberturaDoJogo sem manifesto: os seis, como antes', () => {
+    const { url } = aberturaDoJogo({
+      caminho: 'games/jogo1',
+      parametros: PARAMS,
+      comAquecimento: false,
+    })
+    expect([...destino(url).searchParams.keys()]).toEqual([...PARAMETROS_DO_JOGO])
   })
 })

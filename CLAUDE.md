@@ -315,6 +315,14 @@ passe.
   do token. `caminhoParaAbrir` (`utils/urlDoJogo.js`) sonda a pasta com um HEAD
   (`utils/sondaDoJogo.js`, 3 s) e recua para o `path` (o apelido) quando o
   `caminho` falta, é inválido ou a versão não responde.
+- **O `user_id` só sai da URL quando o jogo diz que não o lê** (ADR 0016 do
+  backend, passo 2, #204). Antes de navegar, a SPA lê o `parametros_lidos`
+  do `game.json` da pasta que vai abrir (`parametrosLidosDoJogo` em
+  `utils/sondaDoJogo.js`, mesma origem, 3 s) e `parametrosParaOJogo`
+  (`utils/urlDoJogo.js`) tira o `user_id` só se a lista é válida e não o
+  contém. Sem manifesto, lista inválida, erro ou prazo estourado: os seis,
+  como antes. Os outros cinco vão sempre. Vale no `GameSelect` (sem
+  aquecimento) e no `Warmup`.
 
 ## CI & deploy
 

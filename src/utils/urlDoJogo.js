@@ -34,6 +34,34 @@ export function parametrosDoJogo(origem) {
   return Object.fromEntries(PARAMETROS_DO_JOGO.map(k => [k, String(o[k] ?? '')]))
 }
 
+/**
+ * Os parâmetros que vão ao jogo, dado o `parametros_lidos` do `game.json` da
+ * versão (ADR 0016 do backend, passo 2, front #204). Só o `user_id` pode sair,
+ * e só quando o manifesto diz, com uma lista válida, que o jogo não o lê. Os
+ * outros cinco vão sempre. Na dúvida (sem manifesto, lista inválida, erro), vão
+ * os seis, como antes: a regra fecha para o lado de hoje.
+ * @param {Record<string, string>} seis saída de `parametrosDoJogo`
+ * @param {unknown} parametrosLidos `parametros_lidos` do manifesto, ou `null`
+ * @returns {Record<string, string>}
+ */
+export function parametrosParaOJogo(seis, parametrosLidos) {
+  const lista = listaDeParametrosLidos(parametrosLidos)
+  if (!lista || lista.includes('user_id')) return seis
+  return Object.fromEntries(Object.entries(seis).filter(([k]) => k !== 'user_id'))
+}
+
+/**
+ * `parametros_lidos` só vale como lista de nomes do contrato, sem repetição
+ * de tipo errado; qualquer outra coisa é `null` (manifesto inválido).
+ * @param {unknown} valor
+ * @returns {string[] | null}
+ */
+export function listaDeParametrosLidos(valor) {
+  if (!Array.isArray(valor)) return null
+  if (!valor.every(v => typeof v === 'string' && PARAMETROS_DO_JOGO.includes(v))) return null
+  return valor
+}
+
 const SEGMENTO = /^[A-Za-z0-9_.-]+$/
 
 /** `true` só para `games/<segmento>[/<segmento>…]`, sem `.` nem `..` como segmento. */
@@ -93,14 +121,18 @@ export async function caminhoParaAbrir(jogo, sonda) {
  * usa. Sem aquecimento, o jogo recebe só os seis (front #103). `url` é `null`
  * quando o caminho não é um jogo: quem chama não navega.
  *
- * @param {{ caminho: unknown, parametros: Record<string, unknown>, comAquecimento: boolean }} pedido
+ * Sem aquecimento, `parametrosLidos` (o `parametros_lidos` do manifesto, ADR
+ * 0016) decide se o `user_id` vai ao jogo (`parametrosParaOJogo`). Com
+ * aquecimento, quem abre o jogo é a tela `/warmup`, que aplica a mesma regra.
+ *
+ * @param {{ caminho: unknown, parametros: Record<string, unknown>, comAquecimento: boolean, parametrosLidos?: unknown }} pedido
  * @returns {{ para: 'aquecimento' | 'jogo', url: string | null }}
  */
-export function aberturaDoJogo({ caminho, parametros, comAquecimento }) {
+export function aberturaDoJogo({ caminho, parametros, comAquecimento, parametrosLidos = null }) {
   const seis = parametrosDoJogo(parametros)
   if (comAquecimento) {
     const qs = new URLSearchParams({ ...seis, game_path: String(caminho ?? '') })
     return { para: 'aquecimento', url: `/warmup?${qs}` }
   }
-  return { para: 'jogo', url: urlDoJogo(caminho, seis) }
+  return { para: 'jogo', url: urlDoJogo(caminho, parametrosParaOJogo(seis, parametrosLidos)) }
 }
