@@ -6,7 +6,8 @@ import { toast } from 'react-toastify'
 import { AppShell, Card, Button, Alert, Loader, PageHead, Badge } from '../components/ui'
 import { useProfile } from '../auth/ProfileContext'
 import { apiJson, jsonBody } from '../api/httpClient'
-import { parametrosDoJogo, urlDoJogo } from '../utils/urlDoJogo'
+import { parametrosDoJogo, parametrosParaOJogo, urlDoJogo } from '../utils/urlDoJogo'
+import { parametrosLidosDoJogo } from '../utils/sondaDoJogo'
 import { numeroDaSessao } from '../utils/numeroDaSessao'
 import { acoesDoAquecimento, enunciadoDoExemplo } from '../utils/acoesDoAquecimento'
 import { trechosParaLer } from '../utils/leituraEmVozAlta'
@@ -35,18 +36,24 @@ export default function Warmup() {
   const sessao = numeroDaSessao(sessionNumber)
 
   // Redireciona para o jogo (bundle externo — navegação completa, não SPA)
-  const redirectToGame = () => {
+  // O manifesto da versão diz se o jogo lê o user_id (ADR 0016, front #204);
+  // na dúvida, vão os seis parâmetros.
+  const redirectToGame = async () => {
     if (!profile) return
+    const parametrosLidos = await parametrosLidosDoJogo(gamePath)
     const url = urlDoJogo(
       gamePath,
-      parametrosDoJogo({
-        user_id: profile.uid,
-        school_id: profile.school_id,
-        game_id: gameId,
-        discipline,
-        subarea,
-        session_number: sessionNumber,
-      })
+      parametrosParaOJogo(
+        parametrosDoJogo({
+          user_id: profile.uid,
+          school_id: profile.school_id,
+          game_id: gameId,
+          discipline,
+          subarea,
+          session_number: sessionNumber,
+        }),
+        parametrosLidos
+      )
     )
     if (!url) {
       toast.error('Não foi possível abrir o jogo. Volte e escolha o jogo de novo.')
@@ -115,7 +122,7 @@ export default function Warmup() {
         },
         'Erro ao salvar aquecimento.'
       )
-      redirectToGame()
+      await redirectToGame()
     } catch (err) {
       console.error(err)
       setFalhouAoGravar(true)

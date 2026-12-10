@@ -7,7 +7,7 @@ import { apiJson, jsonBody } from '../api/httpClient'
 import { logPlatformEvent } from '../api/events'
 import { listGamesWithIcons } from '../api/games'
 import { aberturaDoJogo, caminhoParaAbrir } from '../utils/urlDoJogo'
-import { pastaDoJogoResponde } from '../utils/sondaDoJogo'
+import { parametrosLidosDoJogo, pastaDoJogoResponde } from '../utils/sondaDoJogo'
 import { useProfile } from '../auth/ProfileContext'
 import { listWordChallengesForSchool } from '../api/wordChallengesApi'
 import { lerOfertaDaEscola } from '../api/ofertaDaEscolaApi'
@@ -187,9 +187,14 @@ export default function GameSelect() {
         { game_id: selectedGameId }
       )
 
+      const comAquecimento = selectedGame.has_warmup && profile.group !== 'grupo3'
+      // Sem aquecimento, o manifesto da versão diz se o jogo lê o user_id
+      // (ADR 0016); com aquecimento, a tela /warmup faz a mesma leitura.
+      const parametrosLidos = comAquecimento ? null : await parametrosLidosDoJogo(caminhoDoJogo)
       const abertura = aberturaDoJogo({
         caminho: caminhoDoJogo,
-        comAquecimento: selectedGame.has_warmup && profile.group !== 'grupo3',
+        comAquecimento,
+        parametrosLidos,
         parametros: {
           user_id: profile.uid,
           school_id: profile.school_id,
