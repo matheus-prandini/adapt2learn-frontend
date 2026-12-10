@@ -206,3 +206,66 @@ export function ontemNoCampoDeData(agora = Date.now()) {
   const d = new Date(agora - 24 * 60 * 60 * 1000)
   return d.toISOString().slice(0, 10)
 }
+
+// --- partida no jogo de mentira (front #202, adapt2learn#473) ---------------
+
+/**
+ * O jogo de mentira da semente que joga uma partida pela API. Id
+ * alfanumérico, que é o que a serveGame aceita. `E2E_JOGO_PARTIDA_ID` troca.
+ */
+export const JOGO_DA_PARTIDA = 'jogoSinteticoHomologacao'
+
+/**
+ * O que a página do jogo de mentira mostra, combinado com a adapt2learn#473:
+ * - `[data-testid="partida"]` com `data-estado` = `jogando` | `terminada` | `falhou`;
+ * - um `[data-testid="chamada"]` por chamada à API, com `data-metodo`,
+ *   `data-rota` (a rota do contrato, sem query) e `data-status` (HTTP, ou
+ *   `erro` quando nem houve resposta);
+ * - um `[data-testid="alternativa"]` por alternativa mostrada, com o texto dela;
+ * - `[data-testid="alternativa-nao-numerica"]` quando alguma não é numérica.
+ */
+export const MARCAS_DA_PARTIDA = Object.freeze({
+  partida: '[data-testid="partida"]',
+  chamada: '[data-testid="chamada"]',
+  alternativa: '[data-testid="alternativa"]',
+  naoNumerica: '[data-testid="alternativa-nao-numerica"]',
+})
+
+/**
+ * O que reprova a partida. Lista vazia: passou. As mensagens vão para o log
+ * público do CI: só método, rota, status e contagem, nunca corpo nem uid.
+ * @param {{
+ *   estado: string | null,
+ *   chamadas: { metodo?: string | null, rota?: string | null, status?: string | null }[],
+ *   alternativas: string[],
+ *   marcouNaoNumerica: boolean,
+ * }} leitura
+ * @returns {string[]}
+ */
+export function problemasDaPartida({ estado, chamadas, alternativas, marcouNaoNumerica }) {
+  const problemas = []
+  if (estado !== 'terminada') {
+    problemas.push(
+      estado === 'falhou'
+        ? 'a partida terminou em falha'
+        : `a partida não terminou no prazo (estado: ${estado ?? 'sem estado'})`
+    )
+  }
+  const lista = Array.isArray(chamadas) ? chamadas : []
+  if (lista.length === 0) problemas.push('o jogo não fez nenhuma chamada à API')
+  for (const c of lista) {
+    const n = Number(c?.status)
+    if (!(Number.isInteger(n) && n >= 200 && n < 300)) {
+      problemas.push(
+        `${String(c?.metodo ?? '?').toUpperCase()} ${c?.rota ?? '?'} voltou ${c?.status ?? 'sem status'}`
+      )
+    }
+  }
+  const alts = Array.isArray(alternativas) ? alternativas : []
+  if (alts.length === 0) problemas.push('o jogo não mostrou nenhuma alternativa')
+  const comTexto = alts.filter(a => !alternativaNumerica(a)).length
+  if (comTexto || marcouNaoNumerica) {
+    problemas.push(`alternativa não numérica na partida (${Math.max(comTexto, 1)})`)
+  }
+  return problemas
+}

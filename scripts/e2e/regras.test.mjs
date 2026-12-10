@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import {
   PARAMETROS_DO_JOGO,
   alternativaNumerica,
@@ -14,6 +14,8 @@ import {
   ontemNoCampoDeData,
   jogosPermitidosPelaOferta,
   problemasDaListaPelaOferta,
+  JOGO_DA_PARTIDA,
+  problemasDaPartida,
 } from './regras.mjs'
 
 const BASE = 'https://homologacao.exemplo.org'
@@ -222,5 +224,68 @@ describe('convite e escola em piloto do E2E', () => {
   test('a data da assinatura é a de ontem, no formato do campo', () => {
     expect(ontemNoCampoDeData(Date.UTC(2026, 11, 9, 12))).toBe('2026-12-08')
     expect(ontemNoCampoDeData(Date.UTC(2027, 0, 1, 12))).toBe('2026-12-31')
+  })
+})
+
+describe('partida no jogo de mentira (#202)', () => {
+  const boa = () => ({
+    estado: 'terminada',
+    chamadas: [
+      { metodo: 'GET', rota: '/api/word-challenges', status: '200' },
+      { metodo: 'POST', rota: '/api/user_responses', status: '201' },
+    ],
+    alternativas: ['3', '5', '2,5'],
+    marcouNaoNumerica: false,
+  })
+
+  it('partida inteira, tudo 2xx, alternativas numéricas: passa', () => {
+    expect(problemasDaPartida(boa())).toEqual([])
+  })
+
+  it('chamada que não voltou 2xx ou nem voltou reprova, com método, rota e status', () => {
+    const r = problemasDaPartida({
+      ...boa(),
+      chamadas: [
+        { metodo: 'post', rota: '/api/events/game', status: '404' },
+        { metodo: 'GET', rota: '/api/examples', status: 'erro' },
+        { metodo: 'GET', rota: '/api/x', status: '302' },
+      ],
+    })
+    expect(r).toEqual([
+      'POST /api/events/game voltou 404',
+      'GET /api/examples voltou erro',
+      'GET /api/x voltou 302',
+    ])
+  })
+
+  it('alternativa com texto reprova, pela leitura ou pela marca da página', () => {
+    expect(problemasDaPartida({ ...boa(), alternativas: ['3', 'três'] })).toEqual([
+      'alternativa não numérica na partida (1)',
+    ])
+    expect(problemasDaPartida({ ...boa(), marcouNaoNumerica: true })).toEqual([
+      'alternativa não numérica na partida (1)',
+    ])
+  })
+
+  it('não terminou, falhou, sem chamada ou sem alternativa reprova', () => {
+    expect(problemasDaPartida({ ...boa(), estado: 'jogando' })).toEqual([
+      'a partida não terminou no prazo (estado: jogando)',
+    ])
+    expect(problemasDaPartida({ ...boa(), estado: 'falhou' })).toEqual([
+      'a partida terminou em falha',
+    ])
+    expect(problemasDaPartida({ ...boa(), estado: null })[0]).toMatch(/sem estado/)
+    expect(problemasDaPartida({ ...boa(), chamadas: [] })).toEqual([
+      'o jogo não fez nenhuma chamada à API',
+    ])
+    expect(problemasDaPartida({ ...boa(), alternativas: [] })).toEqual([
+      'o jogo não mostrou nenhuma alternativa',
+    ])
+  })
+
+  it('o jogo da partida tem id que a serveGame aceita', () => {
+    expect(
+      jogoParaOFluxo([{ id: JOGO_DA_PARTIDA, name: 'J', path: 'p' }], JOGO_DA_PARTIDA)
+    ).toEqual({ id: JOGO_DA_PARTIDA, nome: 'J' })
   })
 })

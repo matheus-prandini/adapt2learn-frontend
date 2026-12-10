@@ -1,8 +1,8 @@
 // Apoio dos testes E2E da homologação (front #82). Só contas sintéticas da
 // semente do backend (scripts/homologacao_sintetica.py); as senhas vêm do
 // ambiente (secrets do environment `homologacao`) e nunca são impressas.
-import { expect } from '@playwright/test'
-import { motivoDoLoginQueFalhou } from '../scripts/e2e/regras.mjs'
+import { expect, test } from '@playwright/test'
+import { jogoParaOFluxo, motivoDoLoginQueFalhou } from '../scripts/e2e/regras.mjs'
 
 const DOMINIO = 'homologacao.example.com'
 
@@ -90,4 +90,75 @@ export async function escolherOpcao(select, preferida) {
   const alvo = validas.find(o => o.texto === preferida) ?? validas[0]
   await select.selectOption(alvo.valor)
   return alvo.texto
+}
+
+/**
+ * Do painel até o jogo aberto, pelo caminho normal do aluno (já logado):
+ * Jogar agora, escolha do jogo, disciplina e subárea se pedir, aquecimento se
+ * houver. Com `preferido`, só aquele jogo; sem, o primeiro que a serveGame
+ * aceita. Devolve null se o jogo não está na lista. `exemplos` são as
+ * respostas de /api/warmup_example vistas no caminho.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} [preferido]
+ */
+export async function abrirJogo(page, preferido) {
+  const listaDeJogos = page.waitForResponse(
+    r => new URL(r.url()).pathname === '/api/games' && r.request().method() === 'GET'
+  )
+  await page.getByText('Jogar agora').click()
+  await expect(page).toHaveURL(/\/select$/)
+  const jogo = jogoParaOFluxo(await (await listaDeJogos).json(), preferido)
+  if (!jogo) return null
+
+  await page.getByRole('button', { name: jogo.nome }).click()
+
+  const disciplina = page.getByLabel('Disciplina')
+  if (await disciplina.isVisible()) {
+    await escolherOpcao(disciplina, 'Matemática')
+    await escolherOpcao(page.getByLabel('Subárea'), 'Números')
+  }
+
+  // O aquecimento, quando o jogo tem, pede um exemplo; toda alternativa que
+  // venha nele tem de ser numérica (os jogos não renderizam texto).
+  const exemplos = []
+  page.on('response', async r => {
+    if (new URL(r.url()).pathname === '/api/warmup_example' && r.ok()) {
+      exemplos.push(await r.json().catch(() => null))
+    }
+  })
+
+  const aberturaDoJogo = page.waitForResponse(
+    r =>
+      r.request().isNavigationRequest() &&
+      r.frame() === page.mainFrame() &&
+      new URL(r.url()).pathname.startsWith(`/games/${jogo.id}/`),
+    { timeout: 60_000 }
+  )
+  await page.getByRole('button', { name: 'Iniciar jogo' }).click()
+
+  await test.step('aquecimento, se houver', async () => {
+    const concluir = page.getByRole('button', { name: 'Concluir e jogar' })
+    const pular = page.getByRole('button', { name: 'Pular aquecimento e jogar' })
+    const noJogo = page.waitForURL(url => new URL(url).pathname.startsWith('/games/'), {
+      timeout: 30_000,
+    })
+    // Quem não ganha a corrida é descartado em silêncio (sem rejeição solta).
+    const primeiro = await Promise.race([
+      concluir
+        .waitFor({ timeout: 30_000 })
+        .then(() => 'concluir')
+        .catch(() => null),
+      pular
+        .waitFor({ timeout: 30_000 })
+        .then(() => 'pular')
+        .catch(() => null),
+      noJogo.then(() => 'jogo').catch(() => null),
+    ])
+    expect(primeiro, 'nem aquecimento nem jogo depois de Iniciar').not.toBeNull()
+    if (primeiro === 'concluir') await concluir.click()
+    if (primeiro === 'pular') await pular.click()
+  })
+
+  const resposta = await aberturaDoJogo
+  return { jogo, resposta, exemplos }
 }

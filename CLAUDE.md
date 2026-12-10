@@ -372,7 +372,7 @@ passe.
   aluno que entra com o código (#129; no mesmo teste, o aluno sem escola entra
   pela primeira vez por ele e vê a grade sem recarregar, #136, conta
   `aluno-sem-escola`, que o smoke do backend devolve ao estado da semente), e aluno da escola com oferta restrita
-  que só vê os jogos dela (#132, conta `aluno.oferta.sintetico`, mesma senha do aluno). Mais três, com as contas
+  que só vê os jogos dela (#132, conta `aluno.oferta.sintetico`, mesma senha do aluno). E uma partida inteira no jogo de mentira da semente (`jogoSinteticoHomologacao`, #202, adapt2learn#473; `E2E_JOGO_PARTIDA_ID` troca o id): a página do jogo marca a partida, cada chamada e cada alternativa com `data-testid` (`MARCAS_DA_PARTIDA` em `scripts/e2e/regras.mjs`), e o teste reprova chamada fora de 2xx, alternativa não numérica ou partida que não termina; sem o jogo ou sem a marca, é pulado com aviso. Mais três, com as contas
   `coordenacao.sintetica` e `admin.sintetico`: a coordenação vê a equipe em
   "Minha escola", convida um e-mail sintético único por execução e remove o
   convite (#130); o admin da plataforma, em Administração → Escolas, vê a
