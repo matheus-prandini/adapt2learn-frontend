@@ -49,6 +49,16 @@
  * do jogo (`.data`/`.wasm`) as strings não carregam o método: lá sai "método
  * não inferido". O resumo agrega caminho → quantos jogos o contêm.
  *
+ * Quais jogos leem `user_id` da URL (front #203, ADR 0016 do backend, passo 1).
+ * No texto (JS/HTML, sem os comentários), `user_id` a até ~300 caracteres de
+ * uma leitura de query (`location.search`, `location.href`, `URLSearchParams`,
+ * `absoluteURL`) ou de outro parâmetro que a plataforma passa ao jogo
+ * (`school_id`, `game_id`, `session_number`…); no binário, `user_id` como
+ * string inteira perto de uma leitura ou de outro parâmetro (no IL2CPP, as
+ * strings de um mesmo método ficam juntas). Sai `lê`, `citado` (`user_id`
+ * aparece, sem leitura perto) ou `não achado`, que não prova que o jogo não lê.
+ * Só a decisão sai: nenhum valor de query, nenhum trecho.
+ *
  * O resultado só tem caminho de arquivo e o trecho do caminho achado. Nada de
  * dado de aluno passa por aqui: bundle é código de jogo.
  *
@@ -459,6 +469,57 @@ export function juntarCaminhos(achados) {
     }))
 }
 
+// --- user_id na URL (front #203, ADR 0016 passo 1) -------------------------
+
+/** Como o resumo chama cada resultado do detector de `user_id`. */
+export const LEITURA_DO_USER_ID = Object.freeze({
+  le: 'lê',
+  citado: 'citado',
+  nada: 'não achado',
+})
+
+const JANELA_DO_USER_ID = 300
+const USER_ID = /(?<![A-Za-z0-9_])user_id(?![A-Za-z0-9_])/g
+const LEITURA_DE_QUERY =
+  /location\.search|location\.href|URLSearchParams|absoluteURL|(?<![A-Za-z0-9_])(?:school_id|game_id|session_number|discipline|subarea)(?![A-Za-z0-9_])/
+
+/**
+ * Tira comentário de JS/HTML, para `user_id` citado só em comentário não contar.
+ * Aproximado de propósito: não entende string; `//` logo depois de `:` (URL)
+ * fica.
+ * @param {string} texto
+ */
+export function semComentarios(texto) {
+  return texto
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/(^|[^:\\])\/\/[^\n]*/g, '$1')
+}
+
+/**
+ * Se o texto (ou o binário lido em latin1) lê `user_id` da URL.
+ * @param {string} texto
+ * @param {{ binario?: boolean }} [opcoes]
+ * @returns {'le' | 'citado' | 'nada'}
+ */
+export function leituraDoUserId(texto, { binario = false } = {}) {
+  const fonte = binario ? texto : semComentarios(texto)
+  let citado = false
+  for (const m of fonte.matchAll(USER_ID)) {
+    citado = true
+    const ini = Math.max(0, m.index - JANELA_DO_USER_ID)
+    const fim = Math.min(fonte.length, m.index + m[0].length + JANELA_DO_USER_ID)
+    if (LEITURA_DE_QUERY.test(fonte.slice(ini, fim))) return 'le'
+  }
+  return citado ? 'citado' : 'nada'
+}
+
+/** O mais forte de dois resultados: `le` vence `citado`, que vence `nada`. */
+function maisForte(a, b) {
+  const ordem = { nada: 0, citado: 1, le: 2 }
+  return ordem[b] > ordem[a] ? b : a
+}
+
 /** @param {string} pasta */
 function* arquivosDe(pasta) {
   for (const entrada of readdirSync(pasta, { withFileTypes: true })) {
@@ -481,6 +542,7 @@ export function medirJogo(pasta) {
   const api = []
   const brutos = []
   const apiVista = new Set()
+  let userId = 'nada'
   const juntaApi = (arquivo, lista) => {
     for (const a of lista) {
       if (apiVista.has(`${a.via} ${a.trecho}`)) continue
@@ -510,6 +572,7 @@ export function medirJogo(pasta) {
       juntaApi(nome, semHost(doBinario))
       juntaApi(nome, chamadasComHost(texto))
       brutos.push(...caminhosDaApi(texto, { binario: true }))
+      userId = maisForte(userId, leituraDoUserId(texto, { binario: true }))
       continue
     }
     lidos += 1
@@ -519,8 +582,9 @@ export function medirJogo(pasta) {
     juntaApi(nome, semHost(doTexto))
     juntaApi(nome, chamadasComHost(texto))
     brutos.push(...caminhosDaApi(texto))
+    userId = maisForte(userId, leituraDoUserId(texto))
   }
-  return { lidos, binarios, ilegiveis, achados, api, caminhos: juntarCaminhos(brutos) }
+  return { lidos, binarios, ilegiveis, achados, api, caminhos: juntarCaminhos(brutos), userId }
 }
 
 /** Os `/api/…` sem host (achados `neutro`) passam pela reescrita do Hosting. */
@@ -583,6 +647,7 @@ export function relatorio(resultados) {
       `relativo: ${total('relativo')}. sem-texto: ${total('sem-texto')}.`
   )
   linhas.push('', relatorioDaEntrada(resultados))
+  linhas.push('', relatorioDoUserId(resultados))
   linhas.push('', relatorioDosCaminhos(resultados))
   return linhas.join('\n')
 }
@@ -695,6 +760,26 @@ export function relatorioDaEntrada(resultados) {
     relativas.length === 0
       ? 'Nenhum jogo chama a API pela reescrita do Hosting.'
       : `${relativas.length} jogo(s) chamam a API pela reescrita do Hosting: ela fica.`
+  )
+  return linhas.join('\n')
+}
+
+/**
+ * Quais jogos leem `user_id` da URL (front #203, ADR 0016 passo 1): uma linha
+ * por jogo e o agregado. Só id de jogo e a decisão; nenhum valor de query.
+ * @param {{ id: string, userId?: 'le' | 'citado' | 'nada' }[]} resultados
+ */
+export function relatorioDoUserId(resultados) {
+  const linhas = ['## Jogos que leem user_id da URL (ADR 0016)', '']
+  linhas.push('| jogo | user_id |', '|---|---|')
+  for (const r of resultados) {
+    linhas.push(`| ${r.id} | ${LEITURA_DO_USER_ID[r.userId ?? 'nada']} |`)
+  }
+  const conta = tipo => resultados.filter(r => (r.userId ?? 'nada') === tipo).length
+  linhas.push(
+    '',
+    `Leem user_id: ${conta('le')} de ${resultados.length}. Citam sem leitura perto: ` +
+      `${conta('citado')}. Não achado: ${conta('nada')} (não prova que o jogo não lê).`
   )
   return linhas.join('\n')
 }
