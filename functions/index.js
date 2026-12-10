@@ -8,10 +8,12 @@ const admin     = require("firebase-admin");
 const { pipeline } = require("stream");
 const {
   resolverCaminho, cabecalhos, informarTamanho, porUrlAssinada, PRAZO_DA_URL_ASSINADA_MS,
+  POLITICA_DE_REFERER,
 } = require("./caminho");
 admin.initializeApp();
 
 exports.serveGame = functions.https.onRequest(async (req, res) => {
+  res.setHeader("Referrer-Policy", POLITICA_DE_REFERER);
   if (req.method !== "GET" && req.method !== "HEAD") {
     return res.status(405).send("Method not allowed");
   }

@@ -103,6 +103,10 @@ function extensao(nome) {
  * @param {string} [tipoDoBucket] contentType gravado no objeto
  * @returns {Record<string, string>}
  */
+// O navegador só manda o endereço da página do jogo para a própria origem
+// (ADR 0016 passo 3, front #205). Vai em toda resposta da serveGame.
+const POLITICA_DE_REFERER = "same-origin";
+
 function cabecalhos(arquivo, versionado, tipoDoBucket) {
   let nome = arquivo;
   let codificacao = null;
@@ -116,6 +120,7 @@ function cabecalhos(arquivo, versionado, tipoDoBucket) {
     "Content-Type": tipo,
     "Cache-Control": versionado ? CACHE_IMUTAVEL : CACHE_APELIDO,
     "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": POLITICA_DE_REFERER,
   };
   if (codificacao) saida["Content-Encoding"] = codificacao;
   return saida;
@@ -170,4 +175,5 @@ module.exports = {
   LIMITE_COM_TAMANHO,
   CACHE_IMUTAVEL,
   CACHE_APELIDO,
+  POLITICA_DE_REFERER,
 };

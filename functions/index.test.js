@@ -121,6 +121,22 @@ describe('serveGame entrega em stream (#177)', () => {
     expect(h.corpo.length).toBe(0)
   })
 
+  it('Referrer-Policy same-origin em toda resposta: arquivo, HEAD, 404, 301 e 405 (#205)', async () => {
+    objetos['public/games/abc123/index.html'] = Buffer.from('<p>oi</p>')
+    objetos['public/games/abc123/20250713153206/index.html'] = Buffer.from('<p>v</p>')
+    const serveGame = carregarHandler()
+    const respostas = [
+      await pedir(serveGame, '/games/abc123/'),
+      await pedir(serveGame, '/games/abc123/20250713153206/'),
+      await pedir(serveGame, '/games/abc123/', 'HEAD'),
+      await pedir(serveGame, '/games/abc123/Build/nada.js'),
+      await pedir(serveGame, '/games/abc123'),
+      await pedir(serveGame, '/games/abc123/', 'POST'),
+    ]
+    expect(respostas.map(r => r.codigo)).toEqual([200, 200, 200, 404, 301, 405])
+    for (const r of respostas) expect(r.cabecalhos['referrer-policy']).toBe('same-origin')
+  })
+
   it('o que não existe continua 404', async () => {
     const serveGame = carregarHandler()
     expect((await pedir(serveGame, '/games/abc123/Build/nada.js')).codigo).toBe(404)
@@ -151,6 +167,7 @@ describe('serveGame manda o arquivo grande ao bucket por URL assinada (#191)', (
     expect(r.codigo).toBe(302)
     expect(r.cabecalhos.location).toBe('https://storage.example.test/assinada')
     expect(r.cabecalhos['cache-control']).toBe('no-store')
+    expect(r.cabecalhos['referrer-policy']).toBe('same-origin')
     expect(pedidosDeAssinatura).toHaveLength(1)
     const { nome, opcoes } = pedidosDeAssinatura[0]
     expect(nome).toBe(WASM)
