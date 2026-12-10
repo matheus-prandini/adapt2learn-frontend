@@ -31,6 +31,10 @@ import {
   relatorio,
   relatorioDaEntrada,
   veredito,
+  LEITURA_DO_USER_ID,
+  leituraDoUserId,
+  relatorioDoUserId,
+  semComentarios,
 } from './medir-caminhos-dos-jogos.mjs'
 
 // Bundles sintéticos, no formato do template padrão do Unity WebGL.
@@ -683,5 +687,82 @@ describe('medirTodos com o contrato (#167)', () => {
       { caminho: '/api/user_responses', metodos: [], contrato: 'cortado' },
       { caminho: '/api/word-challenges/next', metodos: [], contrato: 'confere' },
     ])
+  })
+})
+
+// front #203 (ADR 0016 do backend, passo 1): quais jogos leem user_id da URL.
+// Textos sintéticos; nenhum valor de query.
+describe('leituraDoUserId (#203)', () => {
+  it('lê: user_id perto de URLSearchParams, location.search ou outro parâmetro', () => {
+    expect(
+      leituraDoUserId('const q = new URLSearchParams(location.search); q.get("user_id")')
+    ).toBe('le')
+    expect(leituraDoUserId('var u = getParam(window.location.href, "user_id")')).toBe('le')
+    expect(leituraDoUserId('["user_id","school_id","game_id"].forEach(ler)')).toBe('le')
+  })
+
+  it('citado: user_id aparece sem leitura de query perto', () => {
+    expect(leituraDoUserId('const corpo = { user_id: uid, acertos: 3 }')).toBe('citado')
+    const longe = 'location.search;' + ' '.repeat(400) + 'enviar({ user_id: u })'
+    expect(leituraDoUserId(longe)).toBe('citado')
+  })
+
+  it('não achado: sem user_id, ou só em comentário', () => {
+    expect(leituraDoUserId('const q = new URLSearchParams(location.search)')).toBe('nada')
+    expect(leituraDoUserId('// lê user_id da query\nconst q = location.search')).toBe('nada')
+    expect(leituraDoUserId('/* user_id vem na URL */ new URLSearchParams(location.search)')).toBe(
+      'nada'
+    )
+    expect(leituraDoUserId('<!-- user_id --><script>location.search</script>')).toBe('nada')
+  })
+
+  it('palavra inteira: user_identity ou my_user_id não contam', () => {
+    expect(leituraDoUserId('location.search; user_identity; my_user_id')).toBe('nada')
+  })
+
+  it('binário: user_id perto de absoluteURL ou de outro parâmetro; comentário não se tira', () => {
+    const b = (...t) => t.join('\u0000\u0007')
+    expect(leituraDoUserId(b('absoluteURL', '?', 'user_id', '='), { binario: true })).toBe('le')
+    expect(leituraDoUserId(b('user_id', 'school_id'), { binario: true })).toBe('le')
+    expect(leituraDoUserId(b('user_id', 'Score'), { binario: true })).toBe('citado')
+  })
+
+  it('semComentarios mantém URL com //', () => {
+    expect(semComentarios('a = "https://x.test/api" // nota')).toBe('a = "https://x.test/api" ')
+  })
+})
+
+describe('medirJogo + relatorioDoUserId (#203)', () => {
+  it('uma linha por jogo, o mais forte entre os arquivos, e o agregado de N', () => {
+    const raiz = pastaTemp()
+    jogo(raiz, 'jogoA', {
+      'index.html': INDEX_RELATIVO,
+      'Build/jogo.data': bin('absoluteURL', 'user_id'),
+    })
+    jogo(raiz, 'jogoB', { 'index.html': '<script>enviar({ user_id: u })</script>' })
+    jogo(raiz, 'jogoC', { 'index.html': INDEX_ABSOLUTO })
+    const resultados = medirTodos(raiz)
+    expect(resultados.map(r => [r.id, r.userId])).toEqual([
+      ['jogoA', 'le'],
+      ['jogoB', 'citado'],
+      ['jogoC', 'nada'],
+    ])
+    const texto = relatorioDoUserId(resultados)
+    expect(texto).toContain(`| jogoA | ${LEITURA_DO_USER_ID.le} |`)
+    expect(texto).toContain(`| jogoB | ${LEITURA_DO_USER_ID.citado} |`)
+    expect(texto).toContain(`| jogoC | ${LEITURA_DO_USER_ID.nada} |`)
+    expect(texto).toContain('Leem user_id: 1 de 3. Citam sem leitura perto: 1. Não achado: 1')
+    expect(relatorio(resultados)).toContain('## Jogos que leem user_id da URL (ADR 0016)')
+  })
+
+  it('nenhum valor de query sai no resumo', () => {
+    const raiz = pastaTemp()
+    jogo(raiz, 'jogoA', {
+      'index.html':
+        '<script>var u = new URLSearchParams(location.search).get("user_id") || "valorSintetico123"</script>',
+    })
+    const texto = relatorio(medirTodos(raiz))
+    expect(texto).toContain('| jogoA | lê |')
+    expect(texto).not.toContain('valorSintetico123')
   })
 })
