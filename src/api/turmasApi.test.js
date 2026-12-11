@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   criarTurma,
+  fichaDoAluno,
   gerarCodigoNovo,
+  normalizarFicha,
   listarTurmas,
   normalizarPainel,
   normalizarTurma,
@@ -266,5 +268,123 @@ describe('gerarCodigoNovo', () => {
     const [caminho, opcoes] = apiJsonFalso.mock.calls[0]
     expect(caminho).toBe('/classes/turma%2F1/codigo')
     expect(opcoes.method).toBe('POST')
+  })
+})
+
+describe('painelDaTurma com semanas (adapt2learn#536)', () => {
+  it('pede ?semanas=2 e normaliza a evolução, a mais antiga primeiro', async () => {
+    apiJsonFalso.mockResolvedValue({
+      ...PAINEL,
+      evolucao: [
+        {
+          desde: '2026-11-27T03:00:00Z',
+          ate: '2026-12-04T03:00:00Z',
+          tentativas: 10,
+          acertos: 5,
+          habilidades: [],
+        },
+        {
+          desde: '2026-12-04T03:00:00Z',
+          ate: '2026-12-11T03:00:00Z',
+          tentativas: 4,
+          acertos: 3,
+          habilidades: [{ skill: 'EF07MA01', acertos: 3, tentativas: 4, braco: 'x' }],
+          estudo: 'nao-passa',
+        },
+      ],
+    })
+    const p = await painelDaTurma('turma-sintetica', { semanas: 2 })
+    expect(apiJsonFalso.mock.calls[0][0]).toBe('/classes/turma-sintetica/painel?semanas=2')
+    expect(p.evolucao).toHaveLength(2)
+    expect(p.evolucao[1]).toEqual({
+      desde: '2026-12-04T03:00:00Z',
+      ate: '2026-12-11T03:00:00Z',
+      tentativas: 4,
+      acertos: 3,
+      tempoRespondendoMs: 0,
+      habilidades: [{ skill: 'EF07MA01', descricao: null, acertos: 3, tentativas: 4 }],
+    })
+  })
+  it('sem semanas, o caminho é o de antes; backend antigo dá evolução vazia', async () => {
+    apiJsonFalso.mockResolvedValue(PAINEL)
+    const p = await painelDaTurma('turma-sintetica')
+    expect(apiJsonFalso.mock.calls[0][0]).toBe('/classes/turma-sintetica/painel')
+    expect(p.evolucao).toEqual([])
+  })
+})
+
+describe('fichaDoAluno (adapt2learn#536)', () => {
+  const FICHA = {
+    class_id: 'turma-sintetica',
+    aluno_id: 'sintetico-1',
+    nome: 'Aluno A',
+    janela_em_semanas: 8,
+    erros_seguidos_para_destaque: 3,
+    semanas: [
+      {
+        desde: '2026-12-04T03:00:00Z',
+        ate: '2026-12-11T03:00:00Z',
+        tentativas: 4,
+        acertos: 3,
+        tempo_respondendo_ms: 90000,
+        habilidades: [{ skill: 'EF07MA01', acertos: 3, tentativas: 4, descricao: 'Frações' }],
+      },
+    ],
+    habilidades: [{ skill: 'EF07MA01', acertos: 3, tentativas: 4 }],
+    travado_em: [{ skill: 'EF07MA02', erros_seguidos: 4, descricao: null }],
+    recentes: [
+      {
+        at: '2026-12-10T15:00:00Z',
+        game_id: 'jogo-sintetico',
+        skill: 'EF07MA01',
+        correct: true,
+        time_ms: 4200,
+      },
+      {
+        at: 'lixo',
+        game_id: 'jogo-sintetico',
+        jogo: 'Labirinto',
+        skill: 'EF07MA02',
+        correct: false,
+      },
+    ],
+    leitura_cortada: true,
+  }
+  it('escapa os identificadores no caminho e normaliza a ficha', async () => {
+    apiJsonFalso.mockResolvedValue(FICHA)
+    const f = await fichaDoAluno('turma/1', 'a b')
+    expect(apiJsonFalso.mock.calls[0][0]).toBe('/classes/turma%2F1/alunos/a%20b')
+    expect(f.semanas[0].tempoRespondendoMs).toBe(90000)
+    expect(f.semanas[0].habilidades[0].descricao).toBe('Frações')
+    expect(f.travadoEm).toEqual([{ skill: 'EF07MA02', descricao: null, errosSeguidos: 4 }])
+    expect(f.recentes[0]).toEqual({
+      quando: '2026-12-10T15:00:00Z',
+      jogo: 'jogo-sintetico',
+      skill: 'EF07MA01',
+      descricao: null,
+      acertou: true,
+      tempoMs: 4200,
+    })
+    expect(f.recentes[1]).toMatchObject({
+      quando: null,
+      jogo: 'Labirinto',
+      acertou: false,
+      tempoMs: null,
+    })
+    expect(f.leituraCortada).toBe(true)
+  })
+  it('resposta vazia não derruba a tela', () => {
+    expect(normalizarFicha(null)).toEqual({
+      classId: '',
+      alunoId: '',
+      nome: '',
+      janelaEmSemanas: 8,
+      errosParaDestaque: 3,
+      semanas: [],
+      habilidades: [],
+      travadoEm: [],
+      recentes: [],
+      leituraCortada: false,
+    })
   })
 })
