@@ -1,4 +1,4 @@
-matheus-prandini/adapt2learn@3021ed0 (main) mesclado com as PRs abertas adapt2learn#541 (eff6ef3, PATCH da questão) e adapt2learn#542 (1a49a56, ficha do aluno e evolução no painel). Antes do merge desta PR, recopie da main do backend depois que as duas entrarem.
+matheus-prandini/adapt2learn@fd06730 (main, já com a #541: PATCH da questão) mesclado com as PRs abertas adapt2learn#542 (1a49a56, ficha do aluno e evolução no painel) e adapt2learn#544 (210c553, classificação e mapa de conceitos). Antes do merge desta PR, recopie da main do backend depois que a #542 e a #544 entrarem.
 contrato/game.schema.json e contrato/jogo.openapi.json (manifesto e recorte dos jogos, ADR 0012):
 matheus-prandini/adapt2learn@0047c31 (main, depois da adapt2learn#442: seção ia com os personagens e a rota da IA no recorte)
 

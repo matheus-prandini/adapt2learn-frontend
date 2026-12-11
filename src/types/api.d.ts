@@ -274,6 +274,53 @@ export interface paths {
         patch: operations["corrigir_exemplo_do_documento_api_documents__doc_id__examples__question_id__patch"];
         trace?: never;
     };
+    "/api/documents/{doc_id}/examples/{question_id}/classificacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * O professor corrige a classificação de uma questão gerada (campo próprio)
+         * @description Grava a correção em ``classificacao_do_professor``; ``pedagogical`` não muda.
+         *
+         *     Nenhum seletor, pool ou método lê o campo novo (ver
+         *     ``app/services/classificacao_da_questao.py``). Escola com estudo recusa
+         *     com 409, sem exceção: lá o professor só vê.
+         */
+        put: operations["corrigir_classificacao_api_documents__doc_id__examples__question_id__classificacao_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{doc_id}/mapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * O mapa de conceitos (EduKG) do documento, só para leitura
+         * @description Conceitos em camadas, pré-requisitos e habilidades BNCC do documento (#540).
+         *
+         *     Documento sem grafo (gerador simples ou antigo) responde 404 com
+         *     ``detail: "sem_mapa"``, diferente do 404 de documento alheio.
+         */
+        get: operations["mapa_do_documento_api_documents__doc_id__mapa_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/escola/equipe": {
         parameters: {
             query?: never;
@@ -2028,6 +2075,47 @@ export interface components {
             validacao: components["schemas"]["ContagemDaParte"];
         };
         /**
+         * ClassificacaoDaIA
+         * @description A classificação que a geração gravou na questão (`pedagogical`), intocada (#539).
+         */
+        ClassificacaoDaIA: {
+            /** Bloom */
+            bloom?: ("remember" | "understand" | "apply" | "analyze" | "evaluate" | "create") | null;
+            /** Conceito */
+            conceito?: string | null;
+            /** Dificuldade */
+            dificuldade?: ("easy" | "medium" | "hard") | null;
+            habilidade?: components["schemas"]["HabilidadeDaQuestao"] | null;
+        };
+        /**
+         * ClassificacaoDaQuestao
+         * @description `classificacao` de cada questão gerada, como o professor a vê (#539).
+         *
+         *     Os campos de topo já trazem a correção do professor quando ela existe
+         *     (`ajustada_pelo_professor`); `original` é sempre o que a IA classificou.
+         *     Valor gravado fora do vocabulário sai `null`.
+         */
+        ClassificacaoDaQuestao: {
+            /**
+             * Ajustada Em
+             * @description ISO 8601 da última correção do professor.
+             */
+            ajustada_em?: string | null;
+            /**
+             * Ajustada Pelo Professor
+             * @default false
+             */
+            ajustada_pelo_professor?: boolean;
+            /** Bloom */
+            bloom?: ("remember" | "understand" | "apply" | "analyze" | "evaluate" | "create") | null;
+            /** Conceito */
+            conceito?: string | null;
+            /** Dificuldade */
+            dificuldade?: ("easy" | "medium" | "hard") | null;
+            habilidade?: components["schemas"]["HabilidadeDaQuestao"] | null;
+            original: components["schemas"]["ClassificacaoDaIA"];
+        };
+        /**
          * Classificador
          * @description A camada 3 da moderação: o classificador de proteção da criança (#457).
          *
@@ -2087,6 +2175,34 @@ export interface components {
             name?: string | null;
             /** Papel */
             papel: string;
+        };
+        /**
+         * ConceitoDoMapa
+         * @description Um conceito do mapa do documento (#540).
+         */
+        ConceitoDoMapa: {
+            /**
+             * Camada
+             * @description 0 = sem pré-requisito; cada conceito fica uma camada depois do pré-requisito mais avançado. Conceitos num ciclo ficam juntos na camada seguinte.
+             */
+            camada: number;
+            /**
+             * Habilidades
+             * @description Códigos BNCC alinhados a esses trechos.
+             */
+            habilidades: string[];
+            /**
+             * Id
+             * @description Id do nó no grafo; é o que `prerequisitos` cita.
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Trechos
+             * @description O começo de cada trecho do documento que explica o conceito (com teto).
+             */
+            trechos: string[];
         };
         /** ConcessaoFeita */
         ConcessaoFeita: {
@@ -2770,10 +2886,14 @@ export interface components {
         /**
          * ExemploDoDocumento
          * @description Item de `GET /documents/{doc_id}/examples`. Já declarava `list[Dict]`.
+         *
+         *     `classificacao` (#539) é `null` para questão sem classificação (gerador
+         *     simples ou documento antigo).
          */
         ExemploDoDocumento: {
             /** Alternatives */
             alternatives: (string | number)[];
+            classificacao?: components["schemas"]["ClassificacaoDaQuestao"] | null;
             /** Editado */
             editado?: boolean | null;
             /** Editado Em */
@@ -2989,6 +3109,18 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HabilidadeDaQuestao
+         * @description Habilidade BNCC da classificação: o código e a descrição curta do catálogo (#355).
+         *
+         *     `descricao` é `null` quando o catálogo não conhece o código.
+         */
+        HabilidadeDaQuestao: {
+            /** Codigo */
+            codigo: string;
+            /** Descricao */
+            descricao?: string | null;
         };
         /**
          * IGPlatoAnswerItem
@@ -3375,6 +3507,18 @@ export interface components {
             total_logins: number;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * MapaDeConceitos
+         * @description `GET /documents/{doc_id}/mapa`: o EduKG do documento, só para leitura (#540).
+         */
+        MapaDeConceitos: {
+            /** Conceitos */
+            conceitos: components["schemas"]["ConceitoDoMapa"][];
+            /** Habilidades */
+            habilidades: components["schemas"]["HabilidadeDaQuestao"][];
+            /** Prerequisitos */
+            prerequisitos: components["schemas"]["PrerequisitoDoMapa"][];
         };
         /**
          * MedicaoDaModeracao
@@ -3819,6 +3963,26 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * PedidoDeClassificacao
+         * @description O corpo de ``PUT .../classificacao``: os quatro campos, sempre (#539).
+         *
+         *     ``habilidade`` é um código do catálogo BNCC; dificuldade e Bloom são os
+         *     valores da geração. ``null`` diz "sem valor".
+         */
+        PedidoDeClassificacao: {
+            /** Bloom */
+            bloom: ("remember" | "understand" | "apply" | "analyze" | "evaluate" | "create") | null;
+            /** Conceito */
+            conceito: string | null;
+            /** Dificuldade */
+            dificuldade: ("easy" | "medium" | "hard") | null;
+            /**
+             * Habilidade
+             * @description Código BNCC.
+             */
+            habilidade: string | null;
+        };
         /** PedidoDeConcessao */
         PedidoDeConcessao: {
             /** Motivo */
@@ -4087,6 +4251,16 @@ export interface components {
              * @default v1
              */
             versao?: string;
+        };
+        /**
+         * PrerequisitoDoMapa
+         * @description `de` é pré-requisito de `para` (ids de conceito).
+         */
+        PrerequisitoDoMapa: {
+            /** De */
+            de: string;
+            /** Para */
+            para: string;
         };
         /**
          * PreviaDaPersonalizacao
@@ -5706,6 +5880,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExemploDoDocumento"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    corrigir_classificacao_api_documents__doc_id__examples__question_id__classificacao_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID do documento */
+                doc_id: string;
+                /** @description ID da questão (fase session) */
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeClassificacao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassificacaoDaQuestao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mapa_do_documento_api_documents__doc_id__mapa_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID do documento */
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapaDeConceitos"];
                 };
             };
             /** @description Validation Error */

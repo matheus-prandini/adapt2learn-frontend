@@ -892,6 +892,155 @@
         "title": "CenarioDaMedicao",
         "type": "object"
       },
+      "ClassificacaoDaIA": {
+        "description": "A classificação que a geração gravou na questão (`pedagogical`), intocada (#539).",
+        "properties": {
+          "bloom": {
+            "anyOf": [
+              {
+                "enum": [
+                  "remember",
+                  "understand",
+                  "apply",
+                  "analyze",
+                  "evaluate",
+                  "create"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloom"
+          },
+          "conceito": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conceito"
+          },
+          "dificuldade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "easy",
+                  "medium",
+                  "hard"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dificuldade"
+          },
+          "habilidade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HabilidadeDaQuestao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ClassificacaoDaIA",
+        "type": "object"
+      },
+      "ClassificacaoDaQuestao": {
+        "description": "`classificacao` de cada questão gerada, como o professor a vê (#539).\n\nOs campos de topo já trazem a correção do professor quando ela existe\n(`ajustada_pelo_professor`); `original` é sempre o que a IA classificou.\nValor gravado fora do vocabulário sai `null`.",
+        "properties": {
+          "ajustada_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ISO 8601 da última correção do professor.",
+            "title": "Ajustada Em"
+          },
+          "ajustada_pelo_professor": {
+            "default": false,
+            "title": "Ajustada Pelo Professor",
+            "type": "boolean"
+          },
+          "bloom": {
+            "anyOf": [
+              {
+                "enum": [
+                  "remember",
+                  "understand",
+                  "apply",
+                  "analyze",
+                  "evaluate",
+                  "create"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloom"
+          },
+          "conceito": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conceito"
+          },
+          "dificuldade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "easy",
+                  "medium",
+                  "hard"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dificuldade"
+          },
+          "habilidade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HabilidadeDaQuestao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "original": {
+            "$ref": "#/components/schemas/ClassificacaoDaIA"
+          }
+        },
+        "required": [
+          "original"
+        ],
+        "title": "ClassificacaoDaQuestao",
+        "type": "object"
+      },
       "Classificador": {
         "additionalProperties": false,
         "description": "A camada 3 da moderação: o classificador de proteção da criança (#457).\n\nPerfil da tarefa ``moderacao_infantil`` (ADR 0008, resolvido por escola),\nprompt versionado da plataforma (``prompt_versao``), saída\n``{barrar, motivo}``. Erro, tempo esgotado ou resposta fora da forma\n**barram** a fala (falha fechada).",
@@ -977,6 +1126,50 @@
           "estado"
         ],
         "title": "ColegaDaEquipe",
+        "type": "object"
+      },
+      "ConceitoDoMapa": {
+        "description": "Um conceito do mapa do documento (#540).",
+        "properties": {
+          "camada": {
+            "description": "0 = sem pré-requisito; cada conceito fica uma camada depois do pré-requisito mais avançado. Conceitos num ciclo ficam juntos na camada seguinte.",
+            "title": "Camada",
+            "type": "integer"
+          },
+          "habilidades": {
+            "description": "Códigos BNCC alinhados a esses trechos.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Habilidades",
+            "type": "array"
+          },
+          "id": {
+            "description": "Id do nó no grafo; é o que `prerequisitos` cita.",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "trechos": {
+            "description": "O começo de cada trecho do documento que explica o conceito (com teto).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Trechos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "camada",
+          "trechos",
+          "habilidades"
+        ],
+        "title": "ConceitoDoMapa",
         "type": "object"
       },
       "ConcessaoFeita": {
@@ -2618,7 +2811,7 @@
       },
       "ExemploDoDocumento": {
         "additionalProperties": true,
-        "description": "Item de `GET /documents/{doc_id}/examples`. Já declarava `list[Dict]`.",
+        "description": "Item de `GET /documents/{doc_id}/examples`. Já declarava `list[Dict]`.\n\n`classificacao` (#539) é `null` para questão sem classificação (gerador\nsimples ou documento antigo).",
         "properties": {
           "alternatives": {
             "items": {
@@ -2636,6 +2829,16 @@
             },
             "title": "Alternatives",
             "type": "array"
+          },
+          "classificacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassificacaoDaQuestao"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "editado": {
             "anyOf": [
@@ -3237,6 +3440,31 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HabilidadeDaQuestao": {
+        "description": "Habilidade BNCC da classificação: o código e a descrição curta do catálogo (#355).\n\n`descricao` é `null` quando o catálogo não conhece o código.",
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          }
+        },
+        "required": [
+          "codigo"
+        ],
+        "title": "HabilidadeDaQuestao",
         "type": "object"
       },
       "IGPlatoAnswerItem": {
@@ -4348,6 +4576,39 @@
         "title": "LoginsDasMetricas",
         "type": "object"
       },
+      "MapaDeConceitos": {
+        "description": "`GET /documents/{doc_id}/mapa`: o EduKG do documento, só para leitura (#540).",
+        "properties": {
+          "conceitos": {
+            "items": {
+              "$ref": "#/components/schemas/ConceitoDoMapa"
+            },
+            "title": "Conceitos",
+            "type": "array"
+          },
+          "habilidades": {
+            "items": {
+              "$ref": "#/components/schemas/HabilidadeDaQuestao"
+            },
+            "title": "Habilidades",
+            "type": "array"
+          },
+          "prerequisitos": {
+            "items": {
+              "$ref": "#/components/schemas/PrerequisitoDoMapa"
+            },
+            "title": "Prerequisitos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "conceitos",
+          "prerequisitos",
+          "habilidades"
+        ],
+        "title": "MapaDeConceitos",
+        "type": "object"
+      },
       "MedicaoDaModeracao": {
         "additionalProperties": false,
         "description": "Quanto a moderação acerta no conjunto sintético em português (ADR 0015 §3).\n\nOs números do topo são a meta: metade de **validação**, três camadas,\nlimiares sugeridos pela metade de calibração.",
@@ -5402,6 +5663,80 @@
         "title": "ParticipanteDoEstudo",
         "type": "object"
       },
+      "PedidoDeClassificacao": {
+        "additionalProperties": false,
+        "description": "O corpo de ``PUT .../classificacao``: os quatro campos, sempre (#539).\n\n``habilidade`` é um código do catálogo BNCC; dificuldade e Bloom são os\nvalores da geração. ``null`` diz \"sem valor\".",
+        "properties": {
+          "bloom": {
+            "anyOf": [
+              {
+                "enum": [
+                  "remember",
+                  "understand",
+                  "apply",
+                  "analyze",
+                  "evaluate",
+                  "create"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloom"
+          },
+          "conceito": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conceito"
+          },
+          "dificuldade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "easy",
+                  "medium",
+                  "hard"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dificuldade"
+          },
+          "habilidade": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Código BNCC.",
+            "title": "Habilidade"
+          }
+        },
+        "required": [
+          "habilidade",
+          "conceito",
+          "dificuldade",
+          "bloom"
+        ],
+        "title": "PedidoDeClassificacao",
+        "type": "object"
+      },
       "PedidoDeConcessao": {
         "properties": {
           "motivo": {
@@ -5948,6 +6283,25 @@
           }
         },
         "title": "Prefixo",
+        "type": "object"
+      },
+      "PrerequisitoDoMapa": {
+        "description": "`de` é pré-requisito de `para` (ids de conceito).",
+        "properties": {
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "para": {
+            "title": "Para",
+            "type": "string"
+          }
+        },
+        "required": [
+          "de",
+          "para"
+        ],
+        "title": "PrerequisitoDoMapa",
         "type": "object"
       },
       "PreviaDaPersonalizacao": {
@@ -9322,6 +9676,121 @@
           }
         ],
         "summary": "O professor corrige uma questão gerada do documento"
+      }
+    },
+    "/api/documents/{doc_id}/examples/{question_id}/classificacao": {
+      "put": {
+        "description": "Grava a correção em ``classificacao_do_professor``; ``pedagogical`` não muda.\n\nNenhum seletor, pool ou método lê o campo novo (ver\n``app/services/classificacao_da_questao.py``). Escola com estudo recusa\ncom 409, sem exceção: lá o professor só vê.",
+        "operationId": "corrigir_classificacao_api_documents__doc_id__examples__question_id__classificacao_put",
+        "parameters": [
+          {
+            "description": "ID do documento",
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "description": "ID do documento",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "ID da questão (fase session)",
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "description": "ID da questão (fase session)",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeClassificacao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassificacaoDaQuestao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O professor corrige a classificação de uma questão gerada (campo próprio)"
+      }
+    },
+    "/api/documents/{doc_id}/mapa": {
+      "get": {
+        "description": "Conceitos em camadas, pré-requisitos e habilidades BNCC do documento (#540).\n\nDocumento sem grafo (gerador simples ou antigo) responde 404 com\n``detail: \"sem_mapa\"``, diferente do 404 de documento alheio.",
+        "operationId": "mapa_do_documento_api_documents__doc_id__mapa_get",
+        "parameters": [
+          {
+            "description": "ID do documento",
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "description": "ID do documento",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapaDeConceitos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O mapa de conceitos (EduKG) do documento, só para leitura"
       }
     },
     "/api/escola/equipe": {
