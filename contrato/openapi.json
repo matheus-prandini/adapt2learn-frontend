@@ -1,12 +1,49 @@
 {
   "components": {
     "schemas": {
+      "AcertoDaTurmaNaHabilidade": {
+        "additionalProperties": false,
+        "description": "O acerto da turma nos últimos 7 dias, somado pelas habilidades do jogo que casam.",
+        "properties": {
+          "acertos": {
+            "title": "Acertos",
+            "type": "integer"
+          },
+          "tentativas": {
+            "title": "Tentativas",
+            "type": "integer"
+          },
+          "via": {
+            "description": "As habilidades como o jogo as grava (o próprio código BNCC, ou `contagem` etc. pelo mapa jogo→BNCC da #545) que somaram aqui.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Via",
+            "type": "array"
+          }
+        },
+        "required": [
+          "acertos",
+          "tentativas",
+          "via"
+        ],
+        "title": "AcertoDaTurmaNaHabilidade",
+        "type": "object"
+      },
       "AcertoNaHabilidade": {
         "additionalProperties": false,
         "properties": {
           "acertos": {
             "title": "Acertos",
             "type": "integer"
+          },
+          "bncc": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Bncc",
+            "type": "array"
           },
           "descricao": {
             "anyOf": [
@@ -852,6 +889,40 @@
           "empty_skills"
         ],
         "title": "CapacidadeDoDominio",
+        "type": "object"
+      },
+      "CelulasPorDificuldade": {
+        "additionalProperties": false,
+        "description": "Os ids das questões de cada dificuldade. Lista vazia = buraco.",
+        "properties": {
+          "easy": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Easy",
+            "type": "array"
+          },
+          "hard": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hard",
+            "type": "array"
+          },
+          "medium": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Medium",
+            "type": "array"
+          }
+        },
+        "required": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "title": "CelulasPorDificuldade",
         "type": "object"
       },
       "CenarioDaMedicao": {
@@ -2965,6 +3036,93 @@
         "title": "ExemploDoDocumento",
         "type": "object"
       },
+      "ExploracaoDoDocumento": {
+        "additionalProperties": false,
+        "description": "A grade habilidade BNCC × dificuldade do documento, sem IA nova (#546).",
+        "properties": {
+          "dificuldades": {
+            "description": "A ordem das colunas: `easy`, `medium`, `hard`.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Dificuldades",
+            "type": "array"
+          },
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "explicacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Texto para a tela quando nenhuma questão tem classificação.",
+            "title": "Explicacao"
+          },
+          "habilidades": {
+            "items": {
+              "$ref": "#/components/schemas/HabilidadeExplorada"
+            },
+            "title": "Habilidades",
+            "type": "array"
+          },
+          "sem_classificacao": {
+            "description": "Questões sem classificação (gerador simples ou antigo).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Sem Classificacao",
+            "type": "array"
+          },
+          "sem_habilidade": {
+            "description": "Questões classificadas sem código BNCC.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Sem Habilidade",
+            "type": "array"
+          },
+          "tem_mapa": {
+            "title": "Tem Mapa",
+            "type": "boolean"
+          },
+          "total_de_buracos": {
+            "title": "Total De Buracos",
+            "type": "integer"
+          },
+          "total_de_questoes": {
+            "title": "Total De Questoes",
+            "type": "integer"
+          },
+          "turma": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TurmaDaExploracao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "document_id",
+          "dificuldades",
+          "habilidades",
+          "sem_habilidade",
+          "sem_classificacao",
+          "total_de_questoes",
+          "total_de_buracos",
+          "tem_mapa"
+        ],
+        "title": "ExploracaoDoDocumento",
+        "type": "object"
+      },
       "FalaDoPedido": {
         "additionalProperties": false,
         "properties": {
@@ -3465,6 +3623,124 @@
           "codigo"
         ],
         "title": "HabilidadeDaQuestao",
+        "type": "object"
+      },
+      "HabilidadeExplorada": {
+        "additionalProperties": false,
+        "description": "Uma linha da grade: uma habilidade BNCC do documento.",
+        "properties": {
+          "ajustadas_pelo_professor": {
+            "description": "Quantas questões desta linha estão aqui pela classificação do professor.",
+            "title": "Ajustadas Pelo Professor",
+            "type": "integer"
+          },
+          "anos": {
+            "description": "Anos do EF (vazio no EM e fora do catálogo).",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Anos",
+            "type": "array"
+          },
+          "buracos": {
+            "description": "As dificuldades sem questão nenhuma.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Buracos",
+            "type": "array"
+          },
+          "celulas": {
+            "$ref": "#/components/schemas/CelulasPorDificuldade"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "componente": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`MA` ou `LP`; `null` fora do catálogo.",
+            "title": "Componente"
+          },
+          "conceitos": {
+            "description": "Conceitos do mapa (#540) cujos trechos estão alinhados a esta habilidade.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Conceitos",
+            "type": "array"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Texto da habilidade (catálogo BNCC, #545); `null` fora do catálogo.",
+            "title": "Descricao"
+          },
+          "etapa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`EF` ou `EM`; `null` fora do catálogo.",
+            "title": "Etapa"
+          },
+          "no_catalogo_bncc": {
+            "title": "No Catalogo Bncc",
+            "type": "boolean"
+          },
+          "sem_dificuldade": {
+            "description": "Questões desta habilidade sem dificuldade legível.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Sem Dificuldade",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "turma": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AcertoDaTurmaNaHabilidade"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só com `class_id` e quando algum código da turma casa; ausente, não zero."
+          }
+        },
+        "required": [
+          "codigo",
+          "anos",
+          "no_catalogo_bncc",
+          "celulas",
+          "sem_dificuldade",
+          "buracos",
+          "total",
+          "ajustadas_pelo_professor",
+          "conceitos"
+        ],
+        "title": "HabilidadeExplorada",
         "type": "object"
       },
       "IGPlatoAnswerItem": {
@@ -6213,6 +6489,50 @@
         "title": "PlanoDaSessao",
         "type": "object"
       },
+      "PraticadaForaDoDocumento": {
+        "additionalProperties": false,
+        "description": "Habilidade BNCC que a turma praticou e o documento não cobre.",
+        "properties": {
+          "acertos": {
+            "title": "Acertos",
+            "type": "integer"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "tentativas": {
+            "title": "Tentativas",
+            "type": "integer"
+          },
+          "via": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Via",
+            "type": "array"
+          }
+        },
+        "required": [
+          "codigo",
+          "acertos",
+          "tentativas",
+          "via"
+        ],
+        "title": "PraticadaForaDoDocumento",
+        "type": "object"
+      },
       "PreCalculoDoEstudo": {
         "additionalProperties": true,
         "description": "`POST /study/precompute`.",
@@ -7701,6 +8021,14 @@
             "title": "At",
             "type": "string"
           },
+          "bncc": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Bncc",
+            "type": "array"
+          },
           "correct": {
             "title": "Correct",
             "type": "boolean"
@@ -7905,6 +8233,14 @@
         "additionalProperties": false,
         "description": "Habilidade em que o aluno terminou a semana errando seguidamente.",
         "properties": {
+          "bncc": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Bncc",
+            "type": "array"
+          },
           "descricao": {
             "anyOf": [
               {
@@ -8039,6 +8375,43 @@
           "nome"
         ],
         "title": "Turma",
+        "type": "object"
+      },
+      "TurmaDaExploracao": {
+        "additionalProperties": false,
+        "properties": {
+          "class_id": {
+            "title": "Class Id",
+            "type": "string"
+          },
+          "fora_do_documento": {
+            "items": {
+              "$ref": "#/components/schemas/PraticadaForaDoDocumento"
+            },
+            "title": "Fora Do Documento",
+            "type": "array"
+          },
+          "janela_em_dias": {
+            "title": "Janela Em Dias",
+            "type": "integer"
+          },
+          "leitura_cortada": {
+            "title": "Leitura Cortada",
+            "type": "boolean"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "nome",
+          "janela_em_dias",
+          "leitura_cortada",
+          "fora_do_documento"
+        ],
+        "title": "TurmaDaExploracao",
         "type": "object"
       },
       "TurmaDoAluno": {
@@ -9744,6 +10117,72 @@
           }
         ],
         "summary": "O professor corrige a classificação de uma questão gerada (campo próprio)"
+      }
+    },
+    "/api/documents/{doc_id}/explorar": {
+      "get": {
+        "description": "A grade do documento (#546). Dono do documento ou ``school_admin`` da escola; senão 404.\n\nVale a classificação do professor (#539) quando existe, senão a da IA. A\ncélula vazia é o buraco. Com ``class_id``, cada habilidade ganha ``turma``\nsó quando um código da turma casa (direto ou pelo mapa jogo→BNCC, #545).",
+        "operationId": "explorar_documento_api_documents__doc_id__explorar_get",
+        "parameters": [
+          {
+            "description": "ID do documento",
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "description": "ID do documento",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Turma (do mesmo professor, da escola do documento) para pintar o acerto",
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Turma (do mesmo professor, da escola do documento) para pintar o acerto",
+              "title": "Class Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExploracaoDoDocumento"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Explorar o documento: habilidades BNCC × dificuldade, buracos, mapa e turma"
       }
     },
     "/api/documents/{doc_id}/mapa": {

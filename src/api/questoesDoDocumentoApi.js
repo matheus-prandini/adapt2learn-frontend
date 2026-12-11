@@ -226,3 +226,91 @@ export async function listarExemplos(docId) {
     .map(normalizarExemplo)
     .filter(e => e.id)
 }
+
+const inteiroNaoNegativo = v => (Number.isInteger(v) && v >= 0 ? v : 0)
+const ids = v => lista(v).filter(x => typeof x === 'string' && x)
+
+/**
+ * A grade "Explorar o documento" (adapt2learn#546, front #215), normalizada.
+ * Habilidade BNCC × dificuldade; célula vazia é buraco. `turma` só existe
+ * quando se pede uma turma, e em cada habilidade só quando um código casa.
+ * @param {unknown} bruta
+ */
+export function normalizarExploracao(bruta) {
+  const e = /** @type {Record<string, any>} */ (bruta ?? {})
+  const dificuldades = lista(e.dificuldades).filter(d => DIF.has(d))
+  const t = e.turma && typeof e.turma === 'object' ? e.turma : null
+  return {
+    documentId: texto(e.document_id),
+    dificuldades: dificuldades.length ? dificuldades : ['easy', 'medium', 'hard'],
+    habilidades: lista(e.habilidades)
+      .filter(h => h && typeof h.codigo === 'string' && h.codigo.trim())
+      .map(h => {
+        const celulas = h.celulas && typeof h.celulas === 'object' ? h.celulas : {}
+        return {
+          codigo: h.codigo.trim(),
+          descricao: textoOuNull(h.descricao),
+          anos: lista(h.anos).filter(a => Number.isInteger(a)),
+          componente: textoOuNull(h.componente),
+          etapa: textoOuNull(h.etapa),
+          noCatalogo: h.no_catalogo_bncc === true,
+          conceitos: lista(h.conceitos).map(texto).filter(Boolean),
+          celulas: {
+            easy: ids(celulas.easy),
+            medium: ids(celulas.medium),
+            hard: ids(celulas.hard),
+          },
+          buracos: lista(h.buracos).filter(d => DIF.has(d)),
+          semDificuldade: ids(h.sem_dificuldade),
+          total: inteiroNaoNegativo(h.total),
+          ajustadasPeloProfessor: inteiroNaoNegativo(h.ajustadas_pelo_professor),
+          turma:
+            h.turma && typeof h.turma === 'object'
+              ? {
+                  acertos: inteiroNaoNegativo(h.turma.acertos),
+                  tentativas: inteiroNaoNegativo(h.turma.tentativas),
+                }
+              : null,
+        }
+      }),
+    semClassificacao: ids(e.sem_classificacao),
+    semHabilidade: ids(e.sem_habilidade),
+    temMapa: e.tem_mapa === true,
+    totalDeBuracos: inteiroNaoNegativo(e.total_de_buracos),
+    totalDeQuestoes: inteiroNaoNegativo(e.total_de_questoes),
+    explicacao: textoOuNull(e.explicacao),
+    turma: t
+      ? {
+          classId: texto(t.class_id),
+          nome: texto(t.nome),
+          janelaEmDias: inteiroNaoNegativo(t.janela_em_dias) || 7,
+          leituraCortada: t.leitura_cortada === true,
+          foraDoDocumento: lista(t.fora_do_documento)
+            .filter(f => f && typeof f.codigo === 'string' && f.codigo)
+            .map(f => ({
+              codigo: f.codigo,
+              descricao: textoOuNull(f.descricao),
+              acertos: inteiroNaoNegativo(f.acertos),
+              tentativas: inteiroNaoNegativo(f.tentativas),
+            })),
+        }
+      : null,
+  }
+}
+
+/**
+ * @param {string} docId
+ * @param {{ classId?: string | null }} [opcoes] a turma para pintar o acerto
+ */
+export async function explorarDocumento(docId, { classId } = {}) {
+  const doc = encodeURIComponent(docId)
+  /** @type {import('../types/contrato').RespostaDe<'/api/documents/{doc_id}/explorar'>} */
+  const r = await apiJson(
+    classId
+      ? `/documents/${doc}/explorar?class_id=${encodeURIComponent(classId)}`
+      : `/documents/${doc}/explorar`,
+    undefined,
+    'Não foi possível montar a grade do documento.'
+  )
+  return normalizarExploracao(r)
+}

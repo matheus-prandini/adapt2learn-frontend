@@ -298,6 +298,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{doc_id}/explorar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explorar o documento: habilidades BNCC × dificuldade, buracos, mapa e turma
+         * @description A grade do documento (#546). Dono do documento ou ``school_admin`` da escola; senão 404.
+         *
+         *     Vale a classificação do professor (#539) quando existe, senão a da IA. A
+         *     célula vazia é o buraco. Com ``class_id``, cada habilidade ganha ``turma``
+         *     só quando um código da turma casa (direto ou pelo mapa jogo→BNCC, #545).
+         */
+        get: operations["explorar_documento_api_documents__doc_id__explorar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/{doc_id}/mapa": {
         parameters: {
             query?: never;
@@ -1761,10 +1785,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcertoDaTurmaNaHabilidade
+         * @description O acerto da turma nos últimos 7 dias, somado pelas habilidades do jogo que casam.
+         */
+        AcertoDaTurmaNaHabilidade: {
+            /** Acertos */
+            acertos: number;
+            /** Tentativas */
+            tentativas: number;
+            /**
+             * Via
+             * @description As habilidades como o jogo as grava (o próprio código BNCC, ou `contagem` etc. pelo mapa jogo→BNCC da #545) que somaram aqui.
+             */
+            via: string[];
+        };
         /** AcertoNaHabilidade */
         AcertoNaHabilidade: {
             /** Acertos */
             acertos: number;
+            /**
+             * Bncc
+             * @default []
+             */
+            bncc?: string[];
             /** Descricao */
             descricao?: string | null;
             /** Skill */
@@ -2059,6 +2103,18 @@ export interface components {
             training_slots: number;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * CelulasPorDificuldade
+         * @description Os ids das questões de cada dificuldade. Lista vazia = buraco.
+         */
+        CelulasPorDificuldade: {
+            /** Easy */
+            easy: string[];
+            /** Hard */
+            hard: string[];
+            /** Medium */
+            medium: string[];
         };
         /**
          * CenarioDaMedicao
@@ -2915,6 +2971,43 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * ExploracaoDoDocumento
+         * @description A grade habilidade BNCC × dificuldade do documento, sem IA nova (#546).
+         */
+        ExploracaoDoDocumento: {
+            /**
+             * Dificuldades
+             * @description A ordem das colunas: `easy`, `medium`, `hard`.
+             */
+            dificuldades: string[];
+            /** Document Id */
+            document_id: string;
+            /**
+             * Explicacao
+             * @description Texto para a tela quando nenhuma questão tem classificação.
+             */
+            explicacao?: string | null;
+            /** Habilidades */
+            habilidades: components["schemas"]["HabilidadeExplorada"][];
+            /**
+             * Sem Classificacao
+             * @description Questões sem classificação (gerador simples ou antigo).
+             */
+            sem_classificacao: string[];
+            /**
+             * Sem Habilidade
+             * @description Questões classificadas sem código BNCC.
+             */
+            sem_habilidade: string[];
+            /** Tem Mapa */
+            tem_mapa: boolean;
+            /** Total De Buracos */
+            total_de_buracos: number;
+            /** Total De Questoes */
+            total_de_questoes: number;
+            turma?: components["schemas"]["TurmaDaExploracao"] | null;
+        };
         /** FalaDoPedido */
         FalaDoPedido: {
             /**
@@ -3121,6 +3214,61 @@ export interface components {
             codigo: string;
             /** Descricao */
             descricao?: string | null;
+        };
+        /**
+         * HabilidadeExplorada
+         * @description Uma linha da grade: uma habilidade BNCC do documento.
+         */
+        HabilidadeExplorada: {
+            /**
+             * Ajustadas Pelo Professor
+             * @description Quantas questões desta linha estão aqui pela classificação do professor.
+             */
+            ajustadas_pelo_professor: number;
+            /**
+             * Anos
+             * @description Anos do EF (vazio no EM e fora do catálogo).
+             */
+            anos: number[];
+            /**
+             * Buracos
+             * @description As dificuldades sem questão nenhuma.
+             */
+            buracos: string[];
+            celulas: components["schemas"]["CelulasPorDificuldade"];
+            /** Codigo */
+            codigo: string;
+            /**
+             * Componente
+             * @description `MA` ou `LP`; `null` fora do catálogo.
+             */
+            componente?: string | null;
+            /**
+             * Conceitos
+             * @description Conceitos do mapa (#540) cujos trechos estão alinhados a esta habilidade.
+             */
+            conceitos: string[];
+            /**
+             * Descricao
+             * @description Texto da habilidade (catálogo BNCC, #545); `null` fora do catálogo.
+             */
+            descricao?: string | null;
+            /**
+             * Etapa
+             * @description `EF` ou `EM`; `null` fora do catálogo.
+             */
+            etapa?: string | null;
+            /** No Catalogo Bncc */
+            no_catalogo_bncc: boolean;
+            /**
+             * Sem Dificuldade
+             * @description Questões desta habilidade sem dificuldade legível.
+             */
+            sem_dificuldade: string[];
+            /** Total */
+            total: number;
+            /** @description Só com `class_id` e quando algum código da turma casa; ausente, não zero. */
+            turma?: components["schemas"]["AcertoDaTurmaNaHabilidade"] | null;
         };
         /**
          * IGPlatoAnswerItem
@@ -4220,6 +4368,22 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * PraticadaForaDoDocumento
+         * @description Habilidade BNCC que a turma praticou e o documento não cobre.
+         */
+        PraticadaForaDoDocumento: {
+            /** Acertos */
+            acertos: number;
+            /** Codigo */
+            codigo: string;
+            /** Descricao */
+            descricao?: string | null;
+            /** Tentativas */
+            tentativas: number;
+            /** Via */
+            via: string[];
+        };
+        /**
          * PreCalculoDoEstudo
          * @description `POST /study/precompute`.
          */
@@ -4931,6 +5095,11 @@ export interface components {
              * Format: date-time
              */
             at: string;
+            /**
+             * Bncc
+             * @default []
+             */
+            bncc?: string[];
             /** Correct */
             correct: boolean;
             /** Descricao */
@@ -5022,6 +5191,11 @@ export interface components {
          * @description Habilidade em que o aluno terminou a semana errando seguidamente.
          */
         Travado: {
+            /**
+             * Bncc
+             * @default []
+             */
+            bncc?: string[];
             /** Descricao */
             descricao?: string | null;
             /** Erros Seguidos */
@@ -5062,6 +5236,19 @@ export interface components {
             school_id?: string | null;
             /** Serie */
             serie?: string | null;
+        };
+        /** TurmaDaExploracao */
+        TurmaDaExploracao: {
+            /** Class Id */
+            class_id: string;
+            /** Fora Do Documento */
+            fora_do_documento: components["schemas"]["PraticadaForaDoDocumento"][];
+            /** Janela Em Dias */
+            janela_em_dias: number;
+            /** Leitura Cortada */
+            leitura_cortada: boolean;
+            /** Nome */
+            nome: string;
         };
         /**
          * TurmaDoAluno
@@ -5918,6 +6105,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClassificacaoDaQuestao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explorar_documento_api_documents__doc_id__explorar_get: {
+        parameters: {
+            query?: {
+                /** @description Turma (do mesmo professor, da escola do documento) para pintar o acerto */
+                class_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description ID do documento */
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExploracaoDoDocumento"];
                 };
             };
             /** @description Validation Error */
