@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ajustarClassificacao,
   corrigirQuestao,
+  explorarDocumento,
+  normalizarExploracao,
   listarExemplos,
   mapaDoDocumento,
   normalizarClassificacao,
@@ -174,5 +176,89 @@ describe('mapa de conceitos (adapt2learn#540)', () => {
       totalDeConceitos: 0,
       totalDePrerequisitos: 0,
     })
+  })
+})
+
+describe('explorar o documento (adapt2learn#546)', () => {
+  const BRUTA = {
+    document_id: 'doc1',
+    dificuldades: ['easy', 'medium', 'hard'],
+    total_de_questoes: 3,
+    total_de_buracos: 4,
+    tem_mapa: true,
+    sem_classificacao: ['q9'],
+    sem_habilidade: [],
+    explicacao: null,
+    habilidades: [
+      {
+        codigo: 'EF06MA07',
+        descricao: 'Frações',
+        anos: [6],
+        componente: 'MA',
+        etapa: 'EF',
+        no_catalogo_bncc: true,
+        conceitos: ['fração'],
+        celulas: { easy: ['q1', 'q2'], medium: ['q3'], hard: [] },
+        buracos: ['hard'],
+        sem_dificuldade: [],
+        total: 3,
+        ajustadas_pelo_professor: 1,
+        turma: { acertos: 7, tentativas: 10, via: ['EF06MA07'] },
+      },
+      {
+        codigo: 'EF99XX99',
+        no_catalogo_bncc: false,
+        celulas: {},
+        buracos: ['easy', 'medium', 'hard'],
+        total: 0,
+        turma: null,
+      },
+      { descricao: 'sem código' },
+    ],
+    turma: {
+      class_id: 't1',
+      nome: '6º A',
+      janela_em_dias: 7,
+      leitura_cortada: false,
+      fora_do_documento: [{ codigo: 'EF06MA03', acertos: 2, tentativas: 6, via: ['contagem'] }],
+      braco: 'nao-passa',
+    },
+  }
+  it('normaliza a grade, descarta linha sem código e campo desconhecido', () => {
+    const e = normalizarExploracao(BRUTA)
+    expect(e.habilidades).toHaveLength(2)
+    expect(e.habilidades[0]).toMatchObject({
+      codigo: 'EF06MA07',
+      celulas: { easy: ['q1', 'q2'], medium: ['q3'], hard: [] },
+      buracos: ['hard'],
+      turma: { acertos: 7, tentativas: 10 },
+    })
+    expect(e.habilidades[1]).toMatchObject({
+      noCatalogo: false,
+      descricao: null,
+      celulas: { easy: [], medium: [], hard: [] },
+      turma: null,
+    })
+    expect(e.turma).toEqual({
+      classId: 't1',
+      nome: '6º A',
+      janelaEmDias: 7,
+      leituraCortada: false,
+      foraDoDocumento: [{ codigo: 'EF06MA03', descricao: null, acertos: 2, tentativas: 6 }],
+    })
+    expect(e.semClassificacao).toEqual(['q9'])
+  })
+  it('resposta vazia não derruba', () => {
+    const e = normalizarExploracao(null)
+    expect(e.habilidades).toEqual([])
+    expect(e.dificuldades).toEqual(['easy', 'medium', 'hard'])
+    expect(e.turma).toBeNull()
+  })
+  it('pede a turma pela query, escapada', async () => {
+    apiJsonFalso.mockResolvedValue(BRUTA)
+    await explorarDocumento('d 1', { classId: 't/1' })
+    expect(apiJsonFalso.mock.calls[0][0]).toBe('/documents/d%201/explorar?class_id=t%2F1')
+    await explorarDocumento('d1')
+    expect(apiJsonFalso.mock.calls[1][0]).toBe('/documents/d1/explorar')
   })
 })

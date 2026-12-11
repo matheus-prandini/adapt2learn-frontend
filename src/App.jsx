@@ -23,6 +23,7 @@ const GameDetails = lazy(() => import('./pages/GameDetails'))
 const NewGameForm = lazy(() => import('./pages/NewGameForm'))
 const PainelDaTurma = lazy(() => import('./pages/teacher/PainelDaTurma'))
 const FichaDoAluno = lazy(() => import('./pages/teacher/FichaDoAluno'))
+const ExplorarDocumento = lazy(() => import('./pages/teacher/ExplorarDocumento'))
 const MinhaEscola = lazy(() => import('./pages/teacher/MinhaEscola'))
 const MinhasTurmas = lazy(() => import('./pages/teacher/MinhasTurmas'))
 
@@ -90,6 +91,14 @@ export default function App() {
           element={
             <Staff>
               <TeacherCreation />
+            </Staff>
+          }
+        />
+        <Route
+          path="/creation/documento/:docId/explorar"
+          element={
+            <Staff>
+              <ExplorarDocumento />
             </Staff>
           }
         />

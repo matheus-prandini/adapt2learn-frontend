@@ -115,15 +115,17 @@ export default function QuestaoGerada({ docId, exemplo, comEstudo, onAtualizada,
           >
             Corrigir questão
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<LuTrash2 size={14} />}
-            onClick={onExcluir}
-            style={{ color: 'var(--a2l-danger)' }}
-          >
-            Excluir exemplo
-          </Button>
+          {onExcluir && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<LuTrash2 size={14} />}
+              onClick={onExcluir}
+              style={{ color: 'var(--a2l-danger)' }}
+            >
+              Excluir exemplo
+            </Button>
+          )}
         </div>
       </div>
 

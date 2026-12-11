@@ -7,7 +7,9 @@ import {
   LuInbox,
   LuRefreshCw,
   LuNetwork,
+  LuGrid3X3,
 } from 'react-icons/lu'
+import { useNavigate } from 'react-router'
 import { toast } from 'react-toastify'
 import { apiFetch, parseJsonOrThrow } from '../../api/httpClient'
 import { pollAte } from '../../utils/polling'
@@ -56,6 +58,7 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
   const [gerandoEx, setGerandoEx] = useState(false)
   const [avisoEx, setAvisoEx] = useState('')
   const [mapaAberto, setMapaAberto] = useState(false)
+  const navigate = useNavigate()
   // Escola com estudo (adapt2learn#537/#539): corrigir e ajustar ficam
   // desligados com a explicação. null = não se sabe (erro ou rota ausente):
   // os botões ficam ligados e o 409 do backend explica.
@@ -431,6 +434,18 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
               Exemplos de{' '}
               <span style={{ color: 'var(--a2l-brand-600)' }}>{selectedDoc.filename}</span>
             </h3>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<LuGrid3X3 size={14} />}
+              onClick={() =>
+                navigate(`/creation/documento/${encodeURIComponent(selectedDoc.id)}/explorar`, {
+                  state: { filename: selectedDoc.filename },
+                })
+              }
+            >
+              Explorar
+            </Button>
             <Button
               variant={mapaAberto ? 'secondary' : 'ghost'}
               size="sm"
