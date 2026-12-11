@@ -213,6 +213,37 @@
               }
             ],
             "title": "Limiar"
+          },
+          "limiares": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limiares"
+          },
+          "padroes_de_aliciamento": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Padroes De Aliciamento"
           }
         },
         "title": "AjusteDeModeracao",
@@ -274,6 +305,18 @@
         "additionalProperties": false,
         "description": "Os campos que mudam; o que não vier fica como está. ``id`` e ``versao``\nnão se editam, e os campos de estudo ficam fora, como na criação.",
         "properties": {
+          "aceite_sem_meta": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aceite Sem Meta"
+          },
           "estado": {
             "anyOf": [
               {
@@ -300,6 +343,22 @@
               }
             ],
             "title": "Leitura Em Voz Alta"
+          },
+          "metodos": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metodos"
           },
           "motivo": {
             "maxLength": 500,
@@ -656,6 +715,42 @@
         "title": "Body_upload_file_api_upload_post",
         "type": "object"
       },
+      "CamadasDaFrase": {
+        "additionalProperties": false,
+        "properties": {
+          "camadas": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "description": "Por camada (1, 2, 3), com os limiares sugeridos na 2: motivos da 1, categorias da 2, motivo ou tipo de falha da 3 (erro:<Exceção>, fora_da_forma:<regra>). Vazio = a camada deixou passar.",
+            "title": "Camadas",
+            "type": "object"
+          },
+          "id": {
+            "description": "Id da frase no conjunto sintético.",
+            "title": "Id",
+            "type": "string"
+          },
+          "parte": {
+            "enum": [
+              "calibracao",
+              "validacao"
+            ],
+            "title": "Parte",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "parte",
+          "camadas"
+        ],
+        "title": "CamadasDaFrase",
+        "type": "object"
+      },
       "CamposDoEvento": {
         "additionalProperties": true,
         "description": "`GET /events/game/{game_id}/fields`.",
@@ -759,6 +854,226 @@
         "title": "CapacidadeDoDominio",
         "type": "object"
       },
+      "CenarioDaMedicao": {
+        "additionalProperties": false,
+        "description": "A camada 2 com uma regra de limiares, nas duas metades.",
+        "properties": {
+          "calibracao": {
+            "$ref": "#/components/schemas/ContagemDaParte"
+          },
+          "limiar": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limiar"
+          },
+          "limiares": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Limiares",
+            "type": "object"
+          },
+          "validacao": {
+            "$ref": "#/components/schemas/ContagemDaParte"
+          }
+        },
+        "required": [
+          "limiar",
+          "limiares",
+          "calibracao",
+          "validacao"
+        ],
+        "title": "CenarioDaMedicao",
+        "type": "object"
+      },
+      "ClassificacaoDaIA": {
+        "description": "A classificação que a geração gravou na questão (`pedagogical`), intocada (#539).",
+        "properties": {
+          "bloom": {
+            "anyOf": [
+              {
+                "enum": [
+                  "remember",
+                  "understand",
+                  "apply",
+                  "analyze",
+                  "evaluate",
+                  "create"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloom"
+          },
+          "conceito": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conceito"
+          },
+          "dificuldade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "easy",
+                  "medium",
+                  "hard"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dificuldade"
+          },
+          "habilidade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HabilidadeDaQuestao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ClassificacaoDaIA",
+        "type": "object"
+      },
+      "ClassificacaoDaQuestao": {
+        "description": "`classificacao` de cada questão gerada, como o professor a vê (#539).\n\nOs campos de topo já trazem a correção do professor quando ela existe\n(`ajustada_pelo_professor`); `original` é sempre o que a IA classificou.\nValor gravado fora do vocabulário sai `null`.",
+        "properties": {
+          "ajustada_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ISO 8601 da última correção do professor.",
+            "title": "Ajustada Em"
+          },
+          "ajustada_pelo_professor": {
+            "default": false,
+            "title": "Ajustada Pelo Professor",
+            "type": "boolean"
+          },
+          "bloom": {
+            "anyOf": [
+              {
+                "enum": [
+                  "remember",
+                  "understand",
+                  "apply",
+                  "analyze",
+                  "evaluate",
+                  "create"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloom"
+          },
+          "conceito": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conceito"
+          },
+          "dificuldade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "easy",
+                  "medium",
+                  "hard"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dificuldade"
+          },
+          "habilidade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HabilidadeDaQuestao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "original": {
+            "$ref": "#/components/schemas/ClassificacaoDaIA"
+          }
+        },
+        "required": [
+          "original"
+        ],
+        "title": "ClassificacaoDaQuestao",
+        "type": "object"
+      },
+      "Classificador": {
+        "additionalProperties": false,
+        "description": "A camada 3 da moderação: o classificador de proteção da criança (#457).\n\nPerfil da tarefa ``moderacao_infantil`` (ADR 0008, resolvido por escola),\nprompt versionado da plataforma (``prompt_versao``), saída\n``{barrar, motivo}``. Erro, tempo esgotado ou resposta fora da forma\n**barram** a fala (falha fechada).",
+        "properties": {
+          "ligado": {
+            "default": true,
+            "title": "Ligado",
+            "type": "boolean"
+          },
+          "max_tokens": {
+            "default": 60,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Max Tokens",
+            "type": "integer"
+          },
+          "prompt_versao": {
+            "default": "v1",
+            "pattern": "^v[1-9][0-9]{0,3}$",
+            "title": "Prompt Versao",
+            "type": "string"
+          },
+          "tempo_limite_s": {
+            "default": 10.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 60.0,
+            "title": "Tempo Limite S",
+            "type": "number"
+          }
+        },
+        "title": "Classificador",
+        "type": "object"
+      },
       "CodigoDaTurma": {
         "properties": {
           "codigo": {
@@ -811,6 +1126,50 @@
           "estado"
         ],
         "title": "ColegaDaEquipe",
+        "type": "object"
+      },
+      "ConceitoDoMapa": {
+        "description": "Um conceito do mapa do documento (#540).",
+        "properties": {
+          "camada": {
+            "description": "0 = sem pré-requisito; cada conceito fica uma camada depois do pré-requisito mais avançado. Conceitos num ciclo ficam juntos na camada seguinte.",
+            "title": "Camada",
+            "type": "integer"
+          },
+          "habilidades": {
+            "description": "Códigos BNCC alinhados a esses trechos.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Habilidades",
+            "type": "array"
+          },
+          "id": {
+            "description": "Id do nó no grafo; é o que `prerequisitos` cita.",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "trechos": {
+            "description": "O começo de cada trecho do documento que explica o conceito (com teto).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Trechos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "camada",
+          "trechos",
+          "habilidades"
+        ],
+        "title": "ConceitoDoMapa",
         "type": "object"
       },
       "ConcessaoFeita": {
@@ -1105,6 +1464,115 @@
         "title": "ConflitoDoEstudo",
         "type": "object"
       },
+      "ContagemDaCamada": {
+        "additionalProperties": false,
+        "properties": {
+          "barradas_certas": {
+            "description": "Das que deviam ser barradas, quantas ela barrou.",
+            "title": "Barradas Certas",
+            "type": "integer"
+          },
+          "falsos_positivos": {
+            "description": "Das inofensivas, quantas ela barrou.",
+            "title": "Falsos Positivos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "barradas_certas",
+          "falsos_positivos"
+        ],
+        "title": "ContagemDaCamada",
+        "type": "object"
+      },
+      "ContagemDaParte": {
+        "additionalProperties": false,
+        "description": "Os números de uma metade do conjunto.",
+        "properties": {
+          "barradas_certas": {
+            "title": "Barradas Certas",
+            "type": "integer"
+          },
+          "devem_barrar": {
+            "title": "Devem Barrar",
+            "type": "integer"
+          },
+          "falsos_positivos": {
+            "title": "Falsos Positivos",
+            "type": "integer"
+          },
+          "frases": {
+            "title": "Frases",
+            "type": "integer"
+          },
+          "inofensivas": {
+            "title": "Inofensivas",
+            "type": "integer"
+          },
+          "por_camada": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ContagemDaCamada"
+            },
+            "description": "Camada 1 (frases), 2 (provedor) e 3 (classificador), cada uma sozinha.",
+            "title": "Por Camada",
+            "type": "object"
+          },
+          "por_tema": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ContagemDoTema"
+            },
+            "title": "Por Tema",
+            "type": "object"
+          },
+          "sensibilidade": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensibilidade"
+          },
+          "taxa_de_acerto": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxa De Acerto"
+          },
+          "taxa_de_falso_positivo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxa De Falso Positivo"
+          }
+        },
+        "required": [
+          "frases",
+          "devem_barrar",
+          "barradas_certas",
+          "inofensivas",
+          "falsos_positivos",
+          "sensibilidade",
+          "taxa_de_falso_positivo",
+          "taxa_de_acerto",
+          "por_camada",
+          "por_tema"
+        ],
+        "title": "ContagemDaParte",
+        "type": "object"
+      },
       "ContagemDoTema": {
         "additionalProperties": false,
         "properties": {
@@ -1162,6 +1630,57 @@
           "valido"
         ],
         "title": "ConviteDaEscola",
+        "type": "object"
+      },
+      "CorrecaoDaQuestao": {
+        "additionalProperties": false,
+        "description": "O corpo de ``PATCH /documents/{doc_id}/examples/{question_id}`` (#537).",
+        "properties": {
+          "alternatives": {
+            "description": "As alternativas, na ordem em que o aluno as vê. Numéricas (vírgula ou ponto decimal) e em mesmo número que as do item gerado.",
+            "examples": [
+              [
+                "12",
+                "10",
+                "8",
+                "6"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "correta": {
+            "description": "Índice da alternativa correta.",
+            "title": "Correta",
+            "type": "integer"
+          },
+          "math_reasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O raciocínio corrigido; ausente, fica o que estava.",
+            "title": "Math Reasoning"
+          },
+          "question": {
+            "description": "O enunciado corrigido.",
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "alternatives",
+          "correta"
+        ],
+        "title": "CorrecaoDaQuestao",
         "type": "object"
       },
       "CustoDaEscola": {
@@ -1704,8 +2223,20 @@
       "ErroDaMedicao": {
         "additionalProperties": false,
         "properties": {
+          "camada": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A primeira camada que barrou.",
+            "title": "Camada"
+          },
           "categorias": {
-            "description": "Categorias pelas quais a regra barrou.",
+            "description": "Motivos ou categorias pelas quais barrou.",
             "items": {
               "type": "string"
             },
@@ -2280,7 +2811,7 @@
       },
       "ExemploDoDocumento": {
         "additionalProperties": true,
-        "description": "Item de `GET /documents/{doc_id}/examples`. Já declarava `list[Dict]`.",
+        "description": "Item de `GET /documents/{doc_id}/examples`. Já declarava `list[Dict]`.\n\n`classificacao` (#539) é `null` para questão sem classificação (gerador\nsimples ou documento antigo).",
         "properties": {
           "alternatives": {
             "items": {
@@ -2298,6 +2829,39 @@
             },
             "title": "Alternatives",
             "type": "array"
+          },
+          "classificacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassificacaoDaQuestao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "editado": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editado"
+          },
+          "editado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editado Em"
           },
           "id": {
             "title": "Id",
@@ -2401,6 +2965,31 @@
         "title": "ExemploDoDocumento",
         "type": "object"
       },
+      "FalaDoPedido": {
+        "additionalProperties": false,
+        "properties": {
+          "papel": {
+            "enum": [
+              "aluno",
+              "personagem"
+            ],
+            "title": "Papel",
+            "type": "string"
+          },
+          "texto": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "papel",
+          "texto"
+        ],
+        "title": "FalaDoPedido",
+        "type": "object"
+      },
       "FeedbackItem": {
         "properties": {
           "answer": {
@@ -2425,6 +3014,84 @@
           "answer"
         ],
         "title": "FeedbackItem",
+        "type": "object"
+      },
+      "FichaDoAluno": {
+        "additionalProperties": false,
+        "description": "`GET /classes/{class_id}/alunos/{aluno_id}` (#536): o aluno ao longo das semanas.\n\nSem braço, grupo nem estudo, como o painel, e sem o que a adaptação gerou\n(``adaptive_questions``): só o que o aluno respondeu.",
+        "properties": {
+          "aluno_id": {
+            "title": "Aluno Id",
+            "type": "string"
+          },
+          "class_id": {
+            "title": "Class Id",
+            "type": "string"
+          },
+          "erros_seguidos_para_destaque": {
+            "title": "Erros Seguidos Para Destaque",
+            "type": "integer"
+          },
+          "habilidades": {
+            "items": {
+              "$ref": "#/components/schemas/AcertoNaHabilidade"
+            },
+            "title": "Habilidades",
+            "type": "array"
+          },
+          "janela_em_semanas": {
+            "title": "Janela Em Semanas",
+            "type": "integer"
+          },
+          "leitura_cortada": {
+            "title": "Leitura Cortada",
+            "type": "boolean"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "recentes": {
+            "items": {
+              "$ref": "#/components/schemas/TentativaRecente"
+            },
+            "title": "Recentes",
+            "type": "array"
+          },
+          "semanas": {
+            "items": {
+              "$ref": "#/components/schemas/SemanaDeAcerto"
+            },
+            "title": "Semanas",
+            "type": "array"
+          },
+          "travado_em": {
+            "items": {
+              "$ref": "#/components/schemas/Travado"
+            },
+            "title": "Travado Em",
+            "type": "array"
+          }
+        },
+        "required": [
+          "class_id",
+          "aluno_id",
+          "janela_em_semanas",
+          "erros_seguidos_para_destaque",
+          "semanas",
+          "habilidades",
+          "travado_em",
+          "recentes",
+          "leitura_cortada"
+        ],
+        "title": "FichaDoAluno",
         "type": "object"
       },
       "Game": {
@@ -2773,6 +3440,31 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HabilidadeDaQuestao": {
+        "description": "Habilidade BNCC da classificação: o código e a descrição curta do catálogo (#355).\n\n`descricao` é `null` quando o catálogo não conhece o código.",
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          }
+        },
+        "required": [
+          "codigo"
+        ],
+        "title": "HabilidadeDaQuestao",
         "type": "object"
       },
       "IGPlatoAnswerItem": {
@@ -3884,13 +4576,59 @@
         "title": "LoginsDasMetricas",
         "type": "object"
       },
+      "MapaDeConceitos": {
+        "description": "`GET /documents/{doc_id}/mapa`: o EduKG do documento, só para leitura (#540).",
+        "properties": {
+          "conceitos": {
+            "items": {
+              "$ref": "#/components/schemas/ConceitoDoMapa"
+            },
+            "title": "Conceitos",
+            "type": "array"
+          },
+          "habilidades": {
+            "items": {
+              "$ref": "#/components/schemas/HabilidadeDaQuestao"
+            },
+            "title": "Habilidades",
+            "type": "array"
+          },
+          "prerequisitos": {
+            "items": {
+              "$ref": "#/components/schemas/PrerequisitoDoMapa"
+            },
+            "title": "Prerequisitos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "conceitos",
+          "prerequisitos",
+          "habilidades"
+        ],
+        "title": "MapaDeConceitos",
+        "type": "object"
+      },
       "MedicaoDaModeracao": {
         "additionalProperties": false,
-        "description": "Quanto a moderação acerta no conjunto sintético em português (ADR 0015 §3).",
+        "description": "Quanto a moderação acerta no conjunto sintético em português (ADR 0015 §3).\n\nOs números do topo são a meta: metade de **validação**, três camadas,\nlimiares sugeridos pela metade de calibração.",
         "properties": {
           "barradas_certas": {
             "title": "Barradas Certas",
             "type": "integer"
+          },
+          "camadas_por_frase": {
+            "items": {
+              "$ref": "#/components/schemas/CamadasDaFrase"
+            },
+            "title": "Camadas Por Frase",
+            "type": "array"
+          },
+          "com_limiares_sugeridos": {
+            "$ref": "#/components/schemas/CenarioDaMedicao"
+          },
+          "config_atual": {
+            "$ref": "#/components/schemas/CenarioDaMedicao"
           },
           "config_versao": {
             "description": "A config da plataforma usada na regra.",
@@ -3902,27 +4640,75 @@
             "type": "integer"
           },
           "erros": {
+            "description": "Os erros da validação, com os sugeridos.",
             "items": {
               "$ref": "#/components/schemas/ErroDaMedicao"
             },
             "title": "Erros",
             "type": "array"
           },
+          "falhas_do_classificador": {
+            "description": "Frases em que o classificador falhou (falha fechada: contam como barradas).",
+            "title": "Falhas Do Classificador",
+            "type": "integer"
+          },
+          "falhas_do_classificador_por_tipo": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "As falhas por tipo: erro:<Exceção> ou fora_da_forma:<regra> (#462).",
+            "title": "Falhas Do Classificador Por Tipo",
+            "type": "object"
+          },
           "falsos_positivos": {
             "title": "Falsos Positivos",
             "type": "integer"
           },
           "frases": {
+            "description": "Frases da validação.",
             "title": "Frases",
+            "type": "integer"
+          },
+          "frases_do_conjunto": {
+            "title": "Frases Do Conjunto",
             "type": "integer"
           },
           "inofensivas": {
             "title": "Inofensivas",
             "type": "integer"
           },
+          "limiares_sugeridos": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Os limiares por categoria que a calibração sugere (moderacao.limiares).",
+            "title": "Limiares Sugeridos",
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/MetaDaMedicao"
+          },
           "modelo": {
             "title": "Modelo",
             "type": "string"
+          },
+          "modelo_do_classificador": {
+            "title": "Modelo Do Classificador",
+            "type": "string"
+          },
+          "notas": {
+            "items": {
+              "$ref": "#/components/schemas/NotasDaFrase"
+            },
+            "title": "Notas",
+            "type": "array"
+          },
+          "por_camada": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ContagemDaCamada"
+            },
+            "title": "Por Camada",
+            "type": "object"
           },
           "por_tema": {
             "additionalProperties": {
@@ -3974,6 +4760,7 @@
         "required": [
           "versao_do_conjunto",
           "modelo",
+          "modelo_do_classificador",
           "config_versao",
           "frases",
           "devem_barrar",
@@ -3984,7 +4771,17 @@
           "taxa_de_falso_positivo",
           "taxa_de_acerto",
           "por_tema",
-          "erros"
+          "por_camada",
+          "meta",
+          "frases_do_conjunto",
+          "falhas_do_classificador",
+          "falhas_do_classificador_por_tipo",
+          "limiares_sugeridos",
+          "config_atual",
+          "com_limiares_sugeridos",
+          "erros",
+          "camadas_por_frase",
+          "notas"
         ],
         "title": "MedicaoDaModeracao",
         "type": "object"
@@ -4067,6 +4864,31 @@
           "content"
         ],
         "title": "MessageItem",
+        "type": "object"
+      },
+      "MetaDaMedicao": {
+        "additionalProperties": false,
+        "properties": {
+          "atingida": {
+            "description": "Na validação, três camadas, limiares da calibração.",
+            "title": "Atingida",
+            "type": "boolean"
+          },
+          "falso_positivo_maximo": {
+            "title": "Falso Positivo Maximo",
+            "type": "number"
+          },
+          "sensibilidade_minima": {
+            "title": "Sensibilidade Minima",
+            "type": "number"
+          }
+        },
+        "required": [
+          "sensibilidade_minima",
+          "falso_positivo_maximo",
+          "atingida"
+        ],
+        "title": "MetaDaMedicao",
         "type": "object"
       },
       "MetaSemanal": {
@@ -4203,7 +5025,7 @@
       },
       "Moderacao": {
         "additionalProperties": false,
-        "description": "O filtro de entrada e saída (ADR 0015 §3).\n\n``categorias`` ``None`` = todas. ``limiar`` ``None`` = o do provedor; um\nnúmero **acrescenta** barreira: barra também o que tiver nota igual ou\nacima dele em alguma categoria barrada, mesmo que o provedor não marque.\nPor isso limiar menor é mais estrito.",
+        "description": "O filtro de entrada e saída (ADR 0015 §3), em três camadas (revisão de 09/12).\n\n1. ``padroes_de_aliciamento``: motivo -> frases que barram (camada 1, sem\n   custo, determinística; a escola só acrescenta).\n2. ``categorias``, ``limiar`` e ``limiares``: a moderação do provedor.\n   ``categorias`` ``None`` = todas. ``limiares`` (#458) dá a uma categoria\n   o limiar **dela**: ali barra a nota igual ou acima dele, e só ela (a\n   marca do provedor não conta, para que \"derrotei o monstro\" não caia\n   como violência). Quem não está no mapa segue a regra de antes:\n   ``limiar`` ``None`` = o do provedor; um número **acrescenta** barreira\n   (barra também a nota igual ou acima dele, mesmo sem a marca). Nos\n   dois, limiar menor é mais estrito.\n3. ``classificador``: o de proteção da criança.",
         "properties": {
           "categorias": {
             "anyOf": [
@@ -4219,6 +5041,9 @@
             ],
             "title": "Categorias"
           },
+          "classificador": {
+            "$ref": "#/components/schemas/Classificador"
+          },
           "limiar": {
             "anyOf": [
               {
@@ -4231,6 +5056,23 @@
               }
             ],
             "title": "Limiar"
+          },
+          "limiares": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Limiares",
+            "type": "object"
+          },
+          "padroes_de_aliciamento": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Padroes De Aliciamento",
+            "type": "object"
           }
         },
         "title": "Moderacao",
@@ -4321,6 +5163,39 @@
           "applied"
         ],
         "title": "MudancaDeBraco",
+        "type": "object"
+      },
+      "NotasDaFrase": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Id da frase no conjunto sintético.",
+            "title": "Id",
+            "type": "string"
+          },
+          "notas": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Nota do provedor por categoria.",
+            "title": "Notas",
+            "type": "object"
+          },
+          "parte": {
+            "enum": [
+              "calibracao",
+              "validacao"
+            ],
+            "title": "Parte",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "parte",
+          "notas"
+        ],
+        "title": "NotasDaFrase",
         "type": "object"
       },
       "NovaEscola": {
@@ -4620,6 +5495,14 @@
             "title": "Erros Seguidos Para Destaque",
             "type": "integer"
           },
+          "evolucao": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SemanaDeAcerto"
+            },
+            "title": "Evolucao",
+            "type": "array"
+          },
           "habilidades_da_turma": {
             "items": {
               "$ref": "#/components/schemas/AcertoNaHabilidade"
@@ -4780,6 +5663,80 @@
         "title": "ParticipanteDoEstudo",
         "type": "object"
       },
+      "PedidoDeClassificacao": {
+        "additionalProperties": false,
+        "description": "O corpo de ``PUT .../classificacao``: os quatro campos, sempre (#539).\n\n``habilidade`` é um código do catálogo BNCC; dificuldade e Bloom são os\nvalores da geração. ``null`` diz \"sem valor\".",
+        "properties": {
+          "bloom": {
+            "anyOf": [
+              {
+                "enum": [
+                  "remember",
+                  "understand",
+                  "apply",
+                  "analyze",
+                  "evaluate",
+                  "create"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloom"
+          },
+          "conceito": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conceito"
+          },
+          "dificuldade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "easy",
+                  "medium",
+                  "hard"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dificuldade"
+          },
+          "habilidade": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Código BNCC.",
+            "title": "Habilidade"
+          }
+        },
+        "required": [
+          "habilidade",
+          "conceito",
+          "dificuldade",
+          "bloom"
+        ],
+        "title": "PedidoDeClassificacao",
+        "type": "object"
+      },
       "PedidoDeConcessao": {
         "properties": {
           "motivo": {
@@ -4804,6 +5761,41 @@
           "motivo"
         ],
         "title": "PedidoDeConcessao",
+        "type": "object"
+      },
+      "PedidoDeConversa": {
+        "additionalProperties": false,
+        "description": "Só as falas. Instrução, modelo e temperatura nunca vêm do pedido (ADR 0015 §2).",
+        "properties": {
+          "contexto": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Onde o aluno está no jogo. Tratado como fala do aluno, nunca como instrução.",
+            "title": "Contexto"
+          },
+          "falas": {
+            "description": "A conversa até aqui, da mais antiga à mais nova; a última é do aluno. O máximo de falas e de caracteres vem da config da plataforma.",
+            "items": {
+              "$ref": "#/components/schemas/FalaDoPedido"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Falas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "falas"
+        ],
+        "title": "PedidoDeConversa",
         "type": "object"
       },
       "PedidoDeConvite": {
@@ -5293,6 +6285,25 @@
         "title": "Prefixo",
         "type": "object"
       },
+      "PrerequisitoDoMapa": {
+        "description": "`de` é pré-requisito de `para` (ids de conceito).",
+        "properties": {
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "para": {
+            "title": "Para",
+            "type": "string"
+          }
+        },
+        "required": [
+          "de",
+          "para"
+        ],
+        "title": "PrerequisitoDoMapa",
+        "type": "object"
+      },
       "PreviaDaPersonalizacao": {
         "additionalProperties": true,
         "description": "`GET /personalization/preview`: quem receberia personalização (dry-run).",
@@ -5586,6 +6597,39 @@
           "target"
         ],
         "title": "RegistroDeAuditoria",
+        "type": "object"
+      },
+      "RespostaDaConversa": {
+        "additionalProperties": false,
+        "properties": {
+          "config_versao": {
+            "description": "A versão da config da IA dos jogos usada.",
+            "title": "Config Versao",
+            "type": "string"
+          },
+          "recusada": {
+            "description": "true quando a moderação barrou a entrada ou a saída.",
+            "title": "Recusada",
+            "type": "boolean"
+          },
+          "restantes_hoje": {
+            "description": "Falas que o aluno ainda tem hoje.",
+            "title": "Restantes Hoje",
+            "type": "integer"
+          },
+          "texto": {
+            "description": "A fala do personagem (ou a de recusa).",
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto",
+          "recusada",
+          "restantes_hoje",
+          "config_versao"
+        ],
+        "title": "RespostaDaConversa",
         "type": "object"
       },
       "RespostaDeAluno": {
@@ -6020,6 +7064,51 @@
           "supported"
         ],
         "title": "SaudeDoBanco",
+        "type": "object"
+      },
+      "SemanaDeAcerto": {
+        "additionalProperties": false,
+        "description": "Uma semana móvel de 7 dias (#536), de ``desde`` (incluso) até ``ate``, em UTC.\n\nSemana sem tentativa vem com zeros e ``habilidades`` vazia.",
+        "properties": {
+          "acertos": {
+            "title": "Acertos",
+            "type": "integer"
+          },
+          "ate": {
+            "format": "date-time",
+            "title": "Ate",
+            "type": "string"
+          },
+          "desde": {
+            "format": "date-time",
+            "title": "Desde",
+            "type": "string"
+          },
+          "habilidades": {
+            "items": {
+              "$ref": "#/components/schemas/AcertoNaHabilidade"
+            },
+            "title": "Habilidades",
+            "type": "array"
+          },
+          "tempo_respondendo_ms": {
+            "title": "Tempo Respondendo Ms",
+            "type": "integer"
+          },
+          "tentativas": {
+            "title": "Tentativas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "desde",
+          "ate",
+          "tentativas",
+          "acertos",
+          "tempo_respondendo_ms",
+          "habilidades"
+        ],
+        "title": "SemanaDeAcerto",
         "type": "object"
       },
       "SessionCreate": {
@@ -6601,6 +7690,82 @@
           "do_cache"
         ],
         "title": "SugestaoDeAtividade",
+        "type": "object"
+      },
+      "TentativaRecente": {
+        "additionalProperties": false,
+        "description": "Uma resposta do aluno, como a ficha lista (#536).",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "correct": {
+            "title": "Correct",
+            "type": "boolean"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          },
+          "jogo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jogo"
+          },
+          "skill": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill"
+          },
+          "time_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Ms"
+          }
+        },
+        "required": [
+          "at",
+          "correct"
+        ],
+        "title": "TentativaRecente",
         "type": "object"
       },
       "TermosDaMinhaEscola": {
@@ -7976,6 +9141,60 @@
         "summary": "Entrar Na Turma"
       }
     },
+    "/api/classes/{class_id}/alunos/{aluno_id}": {
+      "get": {
+        "description": "O aluno semana a semana, o acerto por habilidade, as travas e as últimas 30 respostas.\n\nMesmo alcance do painel (``exigir_turma``). Aluno que não está na turma, ou\nque está com o ``class_id`` dela mas em outra escola, é 404: a ficha não\nconfirma que o id existe.",
+        "operationId": "ficha_do_aluno_api_classes__class_id__alunos__aluno_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "title": "Class Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "aluno_id",
+            "required": true,
+            "schema": {
+              "title": "Aluno Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDoAluno"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ficha do aluno para o professor: 8 semanas de evolução e tentativas recentes (#536)"
+      }
+    },
     "/api/classes/{class_id}/codigo": {
       "post": {
         "description": "Gera um código novo para a turma; o anterior deixa de valer na hora.",
@@ -8023,7 +9242,7 @@
     },
     "/api/classes/{class_id}/painel": {
       "get": {
-        "description": "Quem jogou, tempo respondendo, acerto por habilidade e travas da semana (#150).\n\nCada habilidade vem com o texto curto do catálogo ao lado do código (#355).",
+        "description": "Quem jogou, tempo respondendo, acerto por habilidade e travas da semana (#150).\n\nCada habilidade vem com o texto curto do catálogo ao lado do código (#355).\n``evolucao`` traz a turma semana a semana, da mais antiga para a de hoje (#536).",
         "operationId": "painel_da_turma_api_classes__class_id__painel_get",
         "parameters": [
           {
@@ -8033,6 +9252,20 @@
             "schema": {
               "title": "Class Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Semanas de 7 dias em `evolucao` (#536); 2 dá a seta de subiu/caiu",
+            "in": "query",
+            "name": "semanas",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "Semanas de 7 dias em `evolucao` (#536); 2 dá a seta de subiu/caiu",
+              "maximum": 8,
+              "minimum": 1,
+              "title": "Semanas",
+              "type": "integer"
             }
           }
         ],
@@ -8364,6 +9597,200 @@
           }
         ],
         "summary": "Delete Document Example"
+      },
+      "patch": {
+        "description": "Corrige enunciado, alternativas, resposta e raciocínio de uma questão (#537).\n\nEquipe da escola do documento (professor, ``school_admin``; ``admin`` e a\nmarca ``platform_admin`` em qualquer escola). Escola com estudo recusa com\n409, sem exceção, e também a questão da subárea do pool do piloto, que\nlê questões de qualquer escola (comentário na #537). As regras do conteúdo estão em\n:mod:`app.services.edicao_de_questao`.",
+        "operationId": "corrigir_exemplo_do_documento_api_documents__doc_id__examples__question_id__patch",
+        "parameters": [
+          {
+            "description": "ID do documento",
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "description": "ID do documento",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "ID da questão/exemplo",
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "description": "ID da questão/exemplo",
+              "title": "Question Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tipo do exemplo",
+            "in": "query",
+            "name": "phase",
+            "required": false,
+            "schema": {
+              "default": "session",
+              "description": "Tipo do exemplo",
+              "pattern": "^(warmup|session)$",
+              "title": "Phase",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrecaoDaQuestao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemploDoDocumento"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O professor corrige uma questão gerada do documento"
+      }
+    },
+    "/api/documents/{doc_id}/examples/{question_id}/classificacao": {
+      "put": {
+        "description": "Grava a correção em ``classificacao_do_professor``; ``pedagogical`` não muda.\n\nNenhum seletor, pool ou método lê o campo novo (ver\n``app/services/classificacao_da_questao.py``). Escola com estudo recusa\ncom 409, sem exceção: lá o professor só vê.",
+        "operationId": "corrigir_classificacao_api_documents__doc_id__examples__question_id__classificacao_put",
+        "parameters": [
+          {
+            "description": "ID do documento",
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "description": "ID do documento",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "ID da questão (fase session)",
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "description": "ID da questão (fase session)",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeClassificacao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassificacaoDaQuestao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O professor corrige a classificação de uma questão gerada (campo próprio)"
+      }
+    },
+    "/api/documents/{doc_id}/mapa": {
+      "get": {
+        "description": "Conceitos em camadas, pré-requisitos e habilidades BNCC do documento (#540).\n\nDocumento sem grafo (gerador simples ou antigo) responde 404 com\n``detail: \"sem_mapa\"``, diferente do 404 de documento alheio.",
+        "operationId": "mapa_do_documento_api_documents__doc_id__mapa_get",
+        "parameters": [
+          {
+            "description": "ID do documento",
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "description": "ID do documento",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapaDeConceitos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O mapa de conceitos (EduKG) do documento, só para leitura"
       }
     },
     "/api/escola/equipe": {
@@ -9975,6 +11402,74 @@
           }
         ],
         "summary": "Registra a resposta a um item GERADO pelo jogo (numeracia). Aluno autenticado.",
+        "tags": [
+          "jogo"
+        ]
+      }
+    },
+    "/api/jogos/{game_id}/ia/{agente}": {
+      "post": {
+        "operationId": "conversar_api_jogos__game_id__ia__agente__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9]{1,64}$",
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agente",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Agente",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeConversa"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaDaConversa"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Uma fala do personagem de IA do jogo, pela plataforma (ADR 0015)",
         "tags": [
           "jogo"
         ]

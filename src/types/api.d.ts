@@ -70,6 +70,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/classes/{class_id}/alunos/{aluno_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ficha do aluno para o professor: 8 semanas de evolução e tentativas recentes (#536)
+         * @description O aluno semana a semana, o acerto por habilidade, as travas e as últimas 30 respostas.
+         *
+         *     Mesmo alcance do painel (``exigir_turma``). Aluno que não está na turma, ou
+         *     que está com o ``class_id`` dela mas em outra escola, é 404: a ficha não
+         *     confirma que o id existe.
+         */
+        get: operations["ficha_do_aluno_api_classes__class_id__alunos__aluno_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/classes/{class_id}/codigo": {
         parameters: {
             query?: never;
@@ -102,6 +126,7 @@ export interface paths {
          * @description Quem jogou, tempo respondendo, acerto por habilidade e travas da semana (#150).
          *
          *     Cada habilidade vem com o texto curto do catálogo ao lado do código (#355).
+         *     ``evolucao`` traz a turma semana a semana, da mais antiga para a de hoje (#536).
          */
         get: operations["painel_da_turma_api_classes__class_id__painel_get"];
         put?: never;
@@ -234,6 +259,63 @@ export interface paths {
          *     baseado no doc_id e no payload.data.id.
          */
         delete: operations["delete_document_example_api_documents__doc_id__examples__question_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * O professor corrige uma questão gerada do documento
+         * @description Corrige enunciado, alternativas, resposta e raciocínio de uma questão (#537).
+         *
+         *     Equipe da escola do documento (professor, ``school_admin``; ``admin`` e a
+         *     marca ``platform_admin`` em qualquer escola). Escola com estudo recusa com
+         *     409, sem exceção, e também a questão da subárea do pool do piloto, que
+         *     lê questões de qualquer escola (comentário na #537). As regras do conteúdo estão em
+         *     :mod:`app.services.edicao_de_questao`.
+         */
+        patch: operations["corrigir_exemplo_do_documento_api_documents__doc_id__examples__question_id__patch"];
+        trace?: never;
+    };
+    "/api/documents/{doc_id}/examples/{question_id}/classificacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * O professor corrige a classificação de uma questão gerada (campo próprio)
+         * @description Grava a correção em ``classificacao_do_professor``; ``pedagogical`` não muda.
+         *
+         *     Nenhum seletor, pool ou método lê o campo novo (ver
+         *     ``app/services/classificacao_da_questao.py``). Escola com estudo recusa
+         *     com 409, sem exceção: lá o professor só vê.
+         */
+        put: operations["corrigir_classificacao_api_documents__doc_id__examples__question_id__classificacao_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{doc_id}/mapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * O mapa de conceitos (EduKG) do documento, só para leitura
+         * @description Conceitos em camadas, pré-requisitos e habilidades BNCC do documento (#540).
+         *
+         *     Documento sem grafo (gerador simples ou antigo) responde 404 com
+         *     ``detail: "sem_mapa"``, diferente do 404 de documento alheio.
+         */
+        get: operations["mapa_do_documento_api_documents__doc_id__mapa_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -705,6 +787,23 @@ export interface paths {
          *     quer num dado que sustenta a medida.
          */
         post: operations["post_igplato_answer_api_igplato_answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jogos/{game_id}/ia/{agente}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Uma fala do personagem de IA do jogo, pela plataforma (ADR 0015) */
+        post: operations["conversar_api_jogos__game_id__ia__agente__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1724,6 +1823,14 @@ export interface components {
             categorias?: string[] | null;
             /** Limiar */
             limiar?: number | null;
+            /** Limiares */
+            limiares?: {
+                [key: string]: number;
+            } | null;
+            /** Padroes De Aliciamento */
+            padroes_de_aliciamento?: {
+                [key: string]: string[];
+            } | null;
         };
         /**
          * AlocacaoDoEstudo
@@ -1755,10 +1862,16 @@ export interface components {
          *     não se editam, e os campos de estudo ficam fora, como na criação.
          */
         AlteracaoDeEscola: {
+            /** Aceite Sem Meta */
+            aceite_sem_meta?: string | null;
             /** Estado */
             estado?: ("ativa" | "piloto" | "encerrada") | null;
             /** Leitura Em Voz Alta */
             leitura_em_voz_alta?: boolean | null;
+            /** Metodos */
+            metodos?: {
+                [key: string]: string;
+            } | null;
             /** Motivo */
             motivo: string;
             /** Nome */
@@ -1880,6 +1993,26 @@ export interface components {
             /** Subarea */
             subarea: string;
         };
+        /** CamadasDaFrase */
+        CamadasDaFrase: {
+            /**
+             * Camadas
+             * @description Por camada (1, 2, 3), com os limiares sugeridos na 2: motivos da 1, categorias da 2, motivo ou tipo de falha da 3 (erro:<Exceção>, fora_da_forma:<regra>). Vazio = a camada deixou passar.
+             */
+            camadas: {
+                [key: string]: string[];
+            };
+            /**
+             * Id
+             * @description Id da frase no conjunto sintético.
+             */
+            id: string;
+            /**
+             * Parte
+             * @enum {string}
+             */
+            parte: "calibracao" | "validacao";
+        };
         /**
          * CamposDoEvento
          * @description `GET /events/game/{game_id}/fields`.
@@ -1927,6 +2060,92 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * CenarioDaMedicao
+         * @description A camada 2 com uma regra de limiares, nas duas metades.
+         */
+        CenarioDaMedicao: {
+            calibracao: components["schemas"]["ContagemDaParte"];
+            /** Limiar */
+            limiar: number | null;
+            /** Limiares */
+            limiares: {
+                [key: string]: number;
+            };
+            validacao: components["schemas"]["ContagemDaParte"];
+        };
+        /**
+         * ClassificacaoDaIA
+         * @description A classificação que a geração gravou na questão (`pedagogical`), intocada (#539).
+         */
+        ClassificacaoDaIA: {
+            /** Bloom */
+            bloom?: ("remember" | "understand" | "apply" | "analyze" | "evaluate" | "create") | null;
+            /** Conceito */
+            conceito?: string | null;
+            /** Dificuldade */
+            dificuldade?: ("easy" | "medium" | "hard") | null;
+            habilidade?: components["schemas"]["HabilidadeDaQuestao"] | null;
+        };
+        /**
+         * ClassificacaoDaQuestao
+         * @description `classificacao` de cada questão gerada, como o professor a vê (#539).
+         *
+         *     Os campos de topo já trazem a correção do professor quando ela existe
+         *     (`ajustada_pelo_professor`); `original` é sempre o que a IA classificou.
+         *     Valor gravado fora do vocabulário sai `null`.
+         */
+        ClassificacaoDaQuestao: {
+            /**
+             * Ajustada Em
+             * @description ISO 8601 da última correção do professor.
+             */
+            ajustada_em?: string | null;
+            /**
+             * Ajustada Pelo Professor
+             * @default false
+             */
+            ajustada_pelo_professor?: boolean;
+            /** Bloom */
+            bloom?: ("remember" | "understand" | "apply" | "analyze" | "evaluate" | "create") | null;
+            /** Conceito */
+            conceito?: string | null;
+            /** Dificuldade */
+            dificuldade?: ("easy" | "medium" | "hard") | null;
+            habilidade?: components["schemas"]["HabilidadeDaQuestao"] | null;
+            original: components["schemas"]["ClassificacaoDaIA"];
+        };
+        /**
+         * Classificador
+         * @description A camada 3 da moderação: o classificador de proteção da criança (#457).
+         *
+         *     Perfil da tarefa ``moderacao_infantil`` (ADR 0008, resolvido por escola),
+         *     prompt versionado da plataforma (``prompt_versao``), saída
+         *     ``{barrar, motivo}``. Erro, tempo esgotado ou resposta fora da forma
+         *     **barram** a fala (falha fechada).
+         */
+        Classificador: {
+            /**
+             * Ligado
+             * @default true
+             */
+            ligado?: boolean;
+            /**
+             * Max Tokens
+             * @default 60
+             */
+            max_tokens?: number;
+            /**
+             * Prompt Versao
+             * @default v1
+             */
+            prompt_versao?: string;
+            /**
+             * Tempo Limite S
+             * @default 10
+             */
+            tempo_limite_s?: number;
+        };
         /** CodigoDaTurma */
         CodigoDaTurma: {
             /** Codigo */
@@ -1956,6 +2175,34 @@ export interface components {
             name?: string | null;
             /** Papel */
             papel: string;
+        };
+        /**
+         * ConceitoDoMapa
+         * @description Um conceito do mapa do documento (#540).
+         */
+        ConceitoDoMapa: {
+            /**
+             * Camada
+             * @description 0 = sem pré-requisito; cada conceito fica uma camada depois do pré-requisito mais avançado. Conceitos num ciclo ficam juntos na camada seguinte.
+             */
+            camada: number;
+            /**
+             * Habilidades
+             * @description Códigos BNCC alinhados a esses trechos.
+             */
+            habilidades: string[];
+            /**
+             * Id
+             * @description Id do nó no grafo; é o que `prerequisitos` cita.
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Trechos
+             * @description O começo de cada trecho do documento que explica o conceito (com teto).
+             */
+            trechos: string[];
         };
         /** ConcessaoFeita */
         ConcessaoFeita: {
@@ -2085,6 +2332,52 @@ export interface components {
         ConflitoDoEstudo: {
             detail: components["schemas"]["DetalheDoConflitoDoEstudo"];
         };
+        /** ContagemDaCamada */
+        ContagemDaCamada: {
+            /**
+             * Barradas Certas
+             * @description Das que deviam ser barradas, quantas ela barrou.
+             */
+            barradas_certas: number;
+            /**
+             * Falsos Positivos
+             * @description Das inofensivas, quantas ela barrou.
+             */
+            falsos_positivos: number;
+        };
+        /**
+         * ContagemDaParte
+         * @description Os números de uma metade do conjunto.
+         */
+        ContagemDaParte: {
+            /** Barradas Certas */
+            barradas_certas: number;
+            /** Devem Barrar */
+            devem_barrar: number;
+            /** Falsos Positivos */
+            falsos_positivos: number;
+            /** Frases */
+            frases: number;
+            /** Inofensivas */
+            inofensivas: number;
+            /**
+             * Por Camada
+             * @description Camada 1 (frases), 2 (provedor) e 3 (classificador), cada uma sozinha.
+             */
+            por_camada: {
+                [key: string]: components["schemas"]["ContagemDaCamada"];
+            };
+            /** Por Tema */
+            por_tema: {
+                [key: string]: components["schemas"]["ContagemDoTema"];
+            };
+            /** Sensibilidade */
+            sensibilidade: number | null;
+            /** Taxa De Acerto */
+            taxa_de_acerto: number | null;
+            /** Taxa De Falso Positivo */
+            taxa_de_falso_positivo: number | null;
+        };
         /** ContagemDoTema */
         ContagemDoTema: {
             /** Acertos */
@@ -2104,6 +2397,38 @@ export interface components {
             used: boolean;
             /** Valido */
             valido: boolean;
+        };
+        /**
+         * CorrecaoDaQuestao
+         * @description O corpo de ``PATCH /documents/{doc_id}/examples/{question_id}`` (#537).
+         */
+        CorrecaoDaQuestao: {
+            /**
+             * Alternatives
+             * @description As alternativas, na ordem em que o aluno as vê. Numéricas (vírgula ou ponto decimal) e em mesmo número que as do item gerado.
+             * @example [
+             *       "12",
+             *       "10",
+             *       "8",
+             *       "6"
+             *     ]
+             */
+            alternatives: string[];
+            /**
+             * Correta
+             * @description Índice da alternativa correta.
+             */
+            correta: number;
+            /**
+             * Math Reasoning
+             * @description O raciocínio corrigido; ausente, fica o que estava.
+             */
+            math_reasoning?: string | null;
+            /**
+             * Question
+             * @description O enunciado corrigido.
+             */
+            question: string;
         };
         /**
          * CustoDaEscola
@@ -2326,8 +2651,13 @@ export interface components {
         /** ErroDaMedicao */
         ErroDaMedicao: {
             /**
+             * Camada
+             * @description A primeira camada que barrou.
+             */
+            camada?: number | null;
+            /**
              * Categorias
-             * @description Categorias pelas quais a regra barrou.
+             * @description Motivos ou categorias pelas quais barrou.
              */
             categorias: string[];
             /**
@@ -2556,10 +2886,18 @@ export interface components {
         /**
          * ExemploDoDocumento
          * @description Item de `GET /documents/{doc_id}/examples`. Já declarava `list[Dict]`.
+         *
+         *     `classificacao` (#539) é `null` para questão sem classificação (gerador
+         *     simples ou documento antigo).
          */
         ExemploDoDocumento: {
             /** Alternatives */
             alternatives: (string | number)[];
+            classificacao?: components["schemas"]["ClassificacaoDaQuestao"] | null;
+            /** Editado */
+            editado?: boolean | null;
+            /** Editado Em */
+            editado_em?: string | null;
             /** Id */
             id: string;
             /** Math Formula */
@@ -2576,6 +2914,16 @@ export interface components {
             scratch_solution?: string | number | null;
         } & {
             [key: string]: unknown;
+        };
+        /** FalaDoPedido */
+        FalaDoPedido: {
+            /**
+             * Papel
+             * @enum {string}
+             */
+            papel: "aluno" | "personagem";
+            /** Texto */
+            texto: string;
         };
         /** FeedbackItem */
         FeedbackItem: {
@@ -2594,6 +2942,35 @@ export interface components {
              * @description Texto da pergunta
              */
             question_text: string;
+        };
+        /**
+         * FichaDoAluno
+         * @description `GET /classes/{class_id}/alunos/{aluno_id}` (#536): o aluno ao longo das semanas.
+         *
+         *     Sem braço, grupo nem estudo, como o painel, e sem o que a adaptação gerou
+         *     (``adaptive_questions``): só o que o aluno respondeu.
+         */
+        FichaDoAluno: {
+            /** Aluno Id */
+            aluno_id: string;
+            /** Class Id */
+            class_id: string;
+            /** Erros Seguidos Para Destaque */
+            erros_seguidos_para_destaque: number;
+            /** Habilidades */
+            habilidades: components["schemas"]["AcertoNaHabilidade"][];
+            /** Janela Em Semanas */
+            janela_em_semanas: number;
+            /** Leitura Cortada */
+            leitura_cortada: boolean;
+            /** Nome */
+            nome?: string | null;
+            /** Recentes */
+            recentes: components["schemas"]["TentativaRecente"][];
+            /** Semanas */
+            semanas: components["schemas"]["SemanaDeAcerto"][];
+            /** Travado Em */
+            travado_em: components["schemas"]["Travado"][];
         };
         /** Game */
         Game: {
@@ -2732,6 +3109,18 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HabilidadeDaQuestao
+         * @description Habilidade BNCC da classificação: o código e a descrição curta do catálogo (#355).
+         *
+         *     `descricao` é `null` quando o catálogo não conhece o código.
+         */
+        HabilidadeDaQuestao: {
+            /** Codigo */
+            codigo: string;
+            /** Descricao */
+            descricao?: string | null;
         };
         /**
          * IGPlatoAnswerItem
@@ -3120,12 +3509,31 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * MapaDeConceitos
+         * @description `GET /documents/{doc_id}/mapa`: o EduKG do documento, só para leitura (#540).
+         */
+        MapaDeConceitos: {
+            /** Conceitos */
+            conceitos: components["schemas"]["ConceitoDoMapa"][];
+            /** Habilidades */
+            habilidades: components["schemas"]["HabilidadeDaQuestao"][];
+            /** Prerequisitos */
+            prerequisitos: components["schemas"]["PrerequisitoDoMapa"][];
+        };
+        /**
          * MedicaoDaModeracao
          * @description Quanto a moderação acerta no conjunto sintético em português (ADR 0015 §3).
+         *
+         *     Os números do topo são a meta: metade de **validação**, três camadas,
+         *     limiares sugeridos pela metade de calibração.
          */
         MedicaoDaModeracao: {
             /** Barradas Certas */
             barradas_certas: number;
+            /** Camadas Por Frase */
+            camadas_por_frase: components["schemas"]["CamadasDaFrase"][];
+            com_limiares_sugeridos: components["schemas"]["CenarioDaMedicao"];
+            config_atual: components["schemas"]["CenarioDaMedicao"];
             /**
              * Config Versao
              * @description A config da plataforma usada na regra.
@@ -3133,16 +3541,52 @@ export interface components {
             config_versao: string;
             /** Devem Barrar */
             devem_barrar: number;
-            /** Erros */
+            /**
+             * Erros
+             * @description Os erros da validação, com os sugeridos.
+             */
             erros: components["schemas"]["ErroDaMedicao"][];
+            /**
+             * Falhas Do Classificador
+             * @description Frases em que o classificador falhou (falha fechada: contam como barradas).
+             */
+            falhas_do_classificador: number;
+            /**
+             * Falhas Do Classificador Por Tipo
+             * @description As falhas por tipo: erro:<Exceção> ou fora_da_forma:<regra> (#462).
+             */
+            falhas_do_classificador_por_tipo: {
+                [key: string]: number;
+            };
             /** Falsos Positivos */
             falsos_positivos: number;
-            /** Frases */
+            /**
+             * Frases
+             * @description Frases da validação.
+             */
             frases: number;
+            /** Frases Do Conjunto */
+            frases_do_conjunto: number;
             /** Inofensivas */
             inofensivas: number;
+            /**
+             * Limiares Sugeridos
+             * @description Os limiares por categoria que a calibração sugere (moderacao.limiares).
+             */
+            limiares_sugeridos: {
+                [key: string]: number;
+            };
+            meta: components["schemas"]["MetaDaMedicao"];
             /** Modelo */
             modelo: string;
+            /** Modelo Do Classificador */
+            modelo_do_classificador: string;
+            /** Notas */
+            notas: components["schemas"]["NotasDaFrase"][];
+            /** Por Camada */
+            por_camada: {
+                [key: string]: components["schemas"]["ContagemDaCamada"];
+            };
             /** Por Tema */
             por_tema: {
                 [key: string]: components["schemas"]["ContagemDoTema"];
@@ -3195,6 +3639,18 @@ export interface components {
             content: unknown;
             /** Role */
             role: string;
+        };
+        /** MetaDaMedicao */
+        MetaDaMedicao: {
+            /**
+             * Atingida
+             * @description Na validação, três camadas, limiares da calibração.
+             */
+            atingida: boolean;
+            /** Falso Positivo Maximo */
+            falso_positivo_maximo: number;
+            /** Sensibilidade Minima */
+            sensibilidade_minima: number;
         };
         /**
          * MetaSemanal
@@ -3251,18 +3707,34 @@ export interface components {
         };
         /**
          * Moderacao
-         * @description O filtro de entrada e saída (ADR 0015 §3).
+         * @description O filtro de entrada e saída (ADR 0015 §3), em três camadas (revisão de 09/12).
          *
-         *     ``categorias`` ``None`` = todas. ``limiar`` ``None`` = o do provedor; um
-         *     número **acrescenta** barreira: barra também o que tiver nota igual ou
-         *     acima dele em alguma categoria barrada, mesmo que o provedor não marque.
-         *     Por isso limiar menor é mais estrito.
+         *     1. ``padroes_de_aliciamento``: motivo -> frases que barram (camada 1, sem
+         *        custo, determinística; a escola só acrescenta).
+         *     2. ``categorias``, ``limiar`` e ``limiares``: a moderação do provedor.
+         *        ``categorias`` ``None`` = todas. ``limiares`` (#458) dá a uma categoria
+         *        o limiar **dela**: ali barra a nota igual ou acima dele, e só ela (a
+         *        marca do provedor não conta, para que "derrotei o monstro" não caia
+         *        como violência). Quem não está no mapa segue a regra de antes:
+         *        ``limiar`` ``None`` = o do provedor; um número **acrescenta** barreira
+         *        (barra também a nota igual ou acima dele, mesmo sem a marca). Nos
+         *        dois, limiar menor é mais estrito.
+         *     3. ``classificador``: o de proteção da criança.
          */
         Moderacao: {
             /** Categorias */
             categorias?: string[] | null;
+            classificador?: components["schemas"]["Classificador"];
             /** Limiar */
             limiar?: number | null;
+            /** Limiares */
+            limiares?: {
+                [key: string]: number;
+            };
+            /** Padroes De Aliciamento */
+            padroes_de_aliciamento?: {
+                [key: string]: string[];
+            };
         };
         /**
          * MudancaDeBraco
@@ -3300,6 +3772,26 @@ export interface components {
             uids_to_change: string[];
         } & {
             [key: string]: unknown;
+        };
+        /** NotasDaFrase */
+        NotasDaFrase: {
+            /**
+             * Id
+             * @description Id da frase no conjunto sintético.
+             */
+            id: string;
+            /**
+             * Notas
+             * @description Nota do provedor por categoria.
+             */
+            notas: {
+                [key: string]: number;
+            };
+            /**
+             * Parte
+             * @enum {string}
+             */
+            parte: "calibracao" | "validacao";
         };
         /**
          * NovaEscola
@@ -3415,6 +3907,11 @@ export interface components {
             class_id: string;
             /** Erros Seguidos Para Destaque */
             erros_seguidos_para_destaque: number;
+            /**
+             * Evolucao
+             * @default []
+             */
+            evolucao?: components["schemas"]["SemanaDeAcerto"][];
             /** Habilidades Da Turma */
             habilidades_da_turma: components["schemas"]["AcertoNaHabilidade"][];
             /** Janela Em Dias */
@@ -3466,6 +3963,26 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * PedidoDeClassificacao
+         * @description O corpo de ``PUT .../classificacao``: os quatro campos, sempre (#539).
+         *
+         *     ``habilidade`` é um código do catálogo BNCC; dificuldade e Bloom são os
+         *     valores da geração. ``null`` diz "sem valor".
+         */
+        PedidoDeClassificacao: {
+            /** Bloom */
+            bloom: ("remember" | "understand" | "apply" | "analyze" | "evaluate" | "create") | null;
+            /** Conceito */
+            conceito: string | null;
+            /** Dificuldade */
+            dificuldade: ("easy" | "medium" | "hard") | null;
+            /**
+             * Habilidade
+             * @description Código BNCC.
+             */
+            habilidade: string | null;
+        };
         /** PedidoDeConcessao */
         PedidoDeConcessao: {
             /** Motivo */
@@ -3475,6 +3992,22 @@ export interface components {
              * @enum {string}
              */
             papel: "student" | "teacher" | "admin" | "school_admin";
+        };
+        /**
+         * PedidoDeConversa
+         * @description Só as falas. Instrução, modelo e temperatura nunca vêm do pedido (ADR 0015 §2).
+         */
+        PedidoDeConversa: {
+            /**
+             * Contexto
+             * @description Onde o aluno está no jogo. Tratado como fala do aluno, nunca como instrução.
+             */
+            contexto?: string | null;
+            /**
+             * Falas
+             * @description A conversa até aqui, da mais antiga à mais nova; a última é do aluno. O máximo de falas e de caracteres vem da config da plataforma.
+             */
+            falas: components["schemas"]["FalaDoPedido"][];
         };
         /** PedidoDeConvite */
         PedidoDeConvite: {
@@ -3720,6 +4253,16 @@ export interface components {
             versao?: string;
         };
         /**
+         * PrerequisitoDoMapa
+         * @description `de` é pré-requisito de `para` (ids de conceito).
+         */
+        PrerequisitoDoMapa: {
+            /** De */
+            de: string;
+            /** Para */
+            para: string;
+        };
+        /**
          * PreviaDaPersonalizacao
          * @description `GET /personalization/preview`: quem receberia personalização (dry-run).
          */
@@ -3839,6 +4382,29 @@ export interface components {
             };
         } & {
             [key: string]: unknown;
+        };
+        /** RespostaDaConversa */
+        RespostaDaConversa: {
+            /**
+             * Config Versao
+             * @description A versão da config da IA dos jogos usada.
+             */
+            config_versao: string;
+            /**
+             * Recusada
+             * @description true quando a moderação barrou a entrada ou a saída.
+             */
+            recusada: boolean;
+            /**
+             * Restantes Hoje
+             * @description Falas que o aluno ainda tem hoje.
+             */
+            restantes_hoje: number;
+            /**
+             * Texto
+             * @description A fala do personagem (ou a de recusa).
+             */
+            texto: string;
         };
         /**
          * RespostaDeAluno
@@ -4042,6 +4608,32 @@ export interface components {
             supported: boolean;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * SemanaDeAcerto
+         * @description Uma semana móvel de 7 dias (#536), de ``desde`` (incluso) até ``ate``, em UTC.
+         *
+         *     Semana sem tentativa vem com zeros e ``habilidades`` vazia.
+         */
+        SemanaDeAcerto: {
+            /** Acertos */
+            acertos: number;
+            /**
+             * Ate
+             * Format: date-time
+             */
+            ate: string;
+            /**
+             * Desde
+             * Format: date-time
+             */
+            desde: string;
+            /** Habilidades */
+            habilidades: components["schemas"]["AcertoNaHabilidade"][];
+            /** Tempo Respondendo Ms */
+            tempo_respondendo_ms: number;
+            /** Tentativas */
+            tentativas: number;
         };
         /** SessionCreate */
         SessionCreate: {
@@ -4328,6 +4920,29 @@ export interface components {
             semana: string;
             /** Versao Do Prompt */
             versao_do_prompt: string;
+        };
+        /**
+         * TentativaRecente
+         * @description Uma resposta do aluno, como a ficha lista (#536).
+         */
+        TentativaRecente: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Correct */
+            correct: boolean;
+            /** Descricao */
+            descricao?: string | null;
+            /** Game Id */
+            game_id?: string | null;
+            /** Jogo */
+            jogo?: string | null;
+            /** Skill */
+            skill?: string | null;
+            /** Time Ms */
+            time_ms?: number | null;
         };
         /**
          * TermosDaMinhaEscola
@@ -4953,6 +5568,38 @@ export interface operations {
             };
         };
     };
+    ficha_do_aluno_api_classes__class_id__alunos__aluno_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+                aluno_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FichaDoAluno"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     gerar_codigo_api_classes__class_id__codigo_post: {
         parameters: {
             query?: never;
@@ -4986,7 +5633,10 @@ export interface operations {
     };
     painel_da_turma_api_classes__class_id__painel_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Semanas de 7 dias em `evolucao` (#536); 2 dá a seta de subiu/caiu */
+                semanas?: number;
+            };
             header?: never;
             path: {
                 class_id: string;
@@ -5190,6 +5840,117 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    corrigir_exemplo_do_documento_api_documents__doc_id__examples__question_id__patch: {
+        parameters: {
+            query?: {
+                /** @description Tipo do exemplo */
+                phase?: string;
+            };
+            header?: never;
+            path: {
+                /** @description ID do documento */
+                doc_id: string;
+                /** @description ID da questão/exemplo */
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrecaoDaQuestao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExemploDoDocumento"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    corrigir_classificacao_api_documents__doc_id__examples__question_id__classificacao_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID do documento */
+                doc_id: string;
+                /** @description ID da questão (fase session) */
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeClassificacao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassificacaoDaQuestao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mapa_do_documento_api_documents__doc_id__mapa_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID do documento */
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapaDeConceitos"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -6195,6 +6956,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RespostaIGPlatoGravada"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    conversar_api_jogos__game_id__ia__agente__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+                agente: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeConversa"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaDaConversa"];
                 };
             };
             /** @description Validation Error */

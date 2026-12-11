@@ -1,5 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { LuUsers, LuUserCheck, LuUserX, LuTriangleAlert, LuTarget } from 'react-icons/lu'
+import {
+  LuUsers,
+  LuUserCheck,
+  LuUserX,
+  LuTriangleAlert,
+  LuTarget,
+  LuChevronRight,
+} from 'react-icons/lu'
 import { listarTurmas, painelDaTurma } from '../../api/turmasApi'
 import { useProfile } from '../../auth/ProfileContext'
 import { habilidadesParaSugerir } from '../../utils/sugestaoDeAtividade'
@@ -12,10 +19,12 @@ import {
   estadoDoPainel,
   nomeDoAluno,
   ordemDosAlunos,
+  percentual,
   rotuloDeAcerto,
-  rotuloDaHabilidade,
   tempoLegivel,
 } from '../../utils/painelDaTurma'
+import { caminhoDaFicha, tendenciasDoPainel, ultimasDuas } from '../../utils/evolucaoDoAluno'
+import { NomeDaHabilidade, SetaDaTendencia, Tabela } from './painelVisual'
 import {
   Alert,
   AppShell,
@@ -84,7 +93,7 @@ export default function PainelDaTurma() {
     setCarregando(true)
     setErro(null)
     setPainel(null)
-    painelDaTurma(turmaId)
+    painelDaTurma(turmaId, { semanas: 2 })
       .then(p => {
         if (!cancelado) setPainel(p)
       })
@@ -176,6 +185,20 @@ function ConteudoDoPainel({ turmaId, estado, painel, erro, tentarDeNovo }) {
   const paraSugerir = habilidadesParaSugerir(travados)
   const alunos = ordemDosAlunos(painel.alunos, painel.errosParaDestaque)
   const comMeta = painel.metaSemanalMinutos !== null
+  // Seta subiu/caiu (front #211): última semana contra a anterior. Sem
+  // `evolucao` (backend anterior à #536), não há seta e a tela é a de antes.
+  const tendencias = tendenciasDoPainel(painel.evolucao)
+  const { atual } = ultimasDuas(painel.evolucao)
+  const acertoDaTurma = atual
+    ? { acertos: atual.acertos, tentativas: atual.tentativas }
+    : painel.habilidadesDaTurma.reduce(
+        (acc, h) => ({
+          acertos: acc.acertos + h.acertos,
+          tentativas: acc.tentativas + h.tentativas,
+        }),
+        { acertos: 0, tentativas: 0 }
+      )
+  const pctDaTurma = percentual(acertoDaTurma.acertos, acertoDaTurma.tentativas)
 
   return (
     <>
@@ -200,6 +223,26 @@ function ConteudoDoPainel({ turmaId, estado, painel, erro, tentarDeNovo }) {
           value={painel.naoJogaram}
           foot={janela}
           tone="neutral"
+        />
+        <Stat
+          icon={<LuTarget size={16} />}
+          label="Acerto da turma"
+          value={
+            <span
+              style={{ display: 'inline-flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}
+            >
+              {pctDaTurma === null ? '—' : `${pctDaTurma}%`}
+              <SetaDaTendencia t={tendencias.turma} />
+            </span>
+          }
+          foot={
+            tendencias.turma?.direcao === 'sem-base'
+              ? `${janela} · ${tendencias.turma.texto}`
+              : tendencias.turma
+                ? `${janela} · comparado à semana anterior`
+                : janela
+          }
+          tone="brand"
         />
         <Stat
           icon={<LuTriangleAlert size={16} />}
@@ -229,8 +272,8 @@ function ConteudoDoPainel({ turmaId, estado, painel, erro, tentarDeNovo }) {
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
             {travados.map(t => (
               <li key={`${t.alunoId}-${t.skill}`}>
-                <strong>{t.nome}</strong>: <NomeDaHabilidade h={t} /> ({t.errosSeguidos} erros
-                seguidos)
+                <LinkInterno to={caminhoDaFicha(turmaId, t.alunoId)}>{t.nome}</LinkInterno>:{' '}
+                <NomeDaHabilidade h={t} /> ({t.errosSeguidos} erros seguidos)
               </li>
             ))}
           </ul>
@@ -249,10 +292,26 @@ function ConteudoDoPainel({ turmaId, estado, painel, erro, tentarDeNovo }) {
         <Card style={{ marginBottom: 20 }}>
           <CardHeader title="Acerto da turma por habilidade" subtitle={janela} />
           <Tabela
-            cabecalho={['Habilidade', 'Acertos']}
+            cabecalho={[
+              'Habilidade',
+              'Acertos',
+              ...(painel.evolucao.length > 1 ? ['Desde a semana anterior'] : []),
+            ]}
             linhas={painel.habilidadesDaTurma.map(h => ({
               chave: h.skill,
-              celulas: [<NomeDaHabilidade key="h" h={h} />, rotuloDeAcerto(h)],
+              celulas: [
+                <NomeDaHabilidade key="h" h={h} />,
+                rotuloDeAcerto(h),
+                ...(painel.evolucao.length > 1
+                  ? [
+                      <SetaDaTendencia
+                        key="t"
+                        t={tendencias.porHabilidade(h.skill)}
+                        mostrarSemBase
+                      />,
+                    ]
+                  : []),
+              ],
             }))}
           />
         </Card>
@@ -261,7 +320,7 @@ function ConteudoDoPainel({ turmaId, estado, painel, erro, tentarDeNovo }) {
       <Card>
         <CardHeader
           title="Alunos"
-          subtitle={`Quem precisa de ajuda aparece primeiro, depois quem não jogou.`}
+          subtitle="Quem precisa de ajuda aparece primeiro, depois quem não jogou. Toque no nome para ver as últimas 8 semanas."
         />
         <Tabela
           cabecalho={[
@@ -274,7 +333,20 @@ function ConteudoDoPainel({ turmaId, estado, painel, erro, tentarDeNovo }) {
           linhas={alunos.map(a => ({
             chave: a.alunoId,
             celulas: [
-              nomeDoAluno(a),
+              <LinkInterno
+                key="n"
+                to={caminhoDaFicha(turmaId, a.alunoId)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {nomeDoAluno(a)}
+                <LuChevronRight size={14} aria-hidden="true" />
+              </LinkInterno>,
               a.jogou ? <Badge tone="mint">Sim</Badge> : <Badge tone="neutral">Não</Badge>,
               tempoLegivel(a.tempoRespondendoMs),
               ...(comMeta ? [<CelulaDaMeta key="meta" celula={celulaDaMeta(a.meta)} />] : []),
@@ -300,40 +372,6 @@ function ConteudoDoPainel({ turmaId, estado, painel, erro, tentarDeNovo }) {
   )
 }
 
-/**
- * Nome da habilidade (front #137): a descrição em até duas linhas, com o
- * código BNCC menor ao lado; sem descrição, só o código. O texto inteiro fica
- * no `title` e no DOM (o leitor de tela lê tudo; o corte é só visual).
- */
-function NomeDaHabilidade({ h }) {
-  const r = rotuloDaHabilidade(h)
-  if (!r.codigo) return <span>{r.principal}</span>
-  return (
-    <span title={r.completo}>
-      <span
-        style={{
-          display: '-webkit-inline-box',
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: 'vertical',
-          overflow: 'hidden',
-          verticalAlign: 'bottom',
-        }}
-      >
-        {r.principal}
-      </span>{' '}
-      <span
-        style={{
-          fontSize: 'var(--a2l-text-sm)',
-          color: 'var(--a2l-ink-500)',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        · {r.codigo}
-      </span>
-    </span>
-  )
-}
-
 function CelulaDaMeta({ celula }) {
   if (!celula) return '—'
   return celula.abaixo ? (
@@ -344,37 +382,5 @@ function CelulaDaMeta({ celula }) {
     <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
       {celula.texto} <Badge tone="success">Cumpriu</Badge>
     </span>
-  )
-}
-
-/**
- * A coordenação liga, muda ou desliga a meta semanal da escola (#53). Só
- * aparece para quem o backend deixa gravar; escola com estudo recebe 409 de
- * lá, e a mensagem do backend aparece aqui.
- */
-function Tabela({ cabecalho, linhas }) {
-  return (
-    <div className="a2l-table-wrap">
-      <table className="a2l-table">
-        <thead>
-          <tr>
-            {cabecalho.map(c => (
-              <th key={c} scope="col">
-                {c}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {linhas.map(l => (
-            <tr key={l.chave}>
-              {l.celulas.map((c, i) => (
-                <td key={i}>{c}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   )
 }

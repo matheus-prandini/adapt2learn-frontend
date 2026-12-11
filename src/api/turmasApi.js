@@ -13,6 +13,7 @@ import { normalizarProgresso } from '../utils/metaSemanal'
 /**
  * @typedef {import('../types/contrato').RespostaDe<'/api/classes'>} ListaDeTurmas
  * @typedef {import('../types/contrato').RespostaDe<'/api/classes/{class_id}/painel'>} PainelBruto
+ * @typedef {import('../types/contrato').RespostaDe<'/api/classes/{class_id}/alunos/{aluno_id}'>} FichaBruta
  */
 
 const texto = v => (typeof v === 'string' ? v : '')
@@ -100,6 +101,24 @@ const habilidade = h => ({
   tentativas: inteiro(h?.tentativas),
 })
 
+const travado = t => ({
+  skill: texto(t?.skill),
+  descricao: descricao(t?.descricao),
+  errosSeguidos: inteiro(t?.erros_seguidos),
+})
+
+/** Uma semana da evolução (painel) ou da ficha. */
+const semana = s => ({
+  desde: dataIso(s?.desde),
+  ate: dataIso(s?.ate),
+  tentativas: inteiro(s?.tentativas),
+  acertos: inteiro(s?.acertos),
+  tempoRespondendoMs: inteiro(s?.tempo_respondendo_ms),
+  habilidades: lista(s?.habilidades)
+    .map(habilidade)
+    .filter(h => h.skill),
+})
+
 /**
  * Painel normalizado: só os campos que a tela usa, com tipo garantido.
  * @param {unknown} bruto
@@ -122,6 +141,9 @@ export function normalizarPainel(bruto) {
       Number.isInteger(p.meta_semanal_minutos) && p.meta_semanal_minutos > 0
         ? p.meta_semanal_minutos
         : null,
+    // Semanas móveis de 7 dias, a mais antiga primeiro (adapt2learn#536).
+    // Vazia com backend anterior à #536: a tela fica sem seta, como antes.
+    evolucao: lista(p.evolucao).map(semana),
     alunos: lista(p.alunos)
       .filter(a => a && typeof a.aluno_id === 'string')
       .map(a => ({
@@ -134,24 +156,74 @@ export function normalizarPainel(bruto) {
           .map(habilidade)
           .filter(h => h.skill),
         travadoEm: lista(a.travado_em)
-          .map(t => ({
-            skill: texto(t?.skill),
-            descricao: descricao(t?.descricao),
-            errosSeguidos: inteiro(t?.erros_seguidos),
-          }))
+          .map(travado)
           .filter(t => t.skill),
         meta: normalizarProgresso(a.meta_semanal),
       })),
   }
 }
 
-/** @param {string} classId */
-export async function painelDaTurma(classId) {
+/**
+ * @param {string} classId
+ * @param {{ semanas?: number }} [opcoes] com `semanas: 2`, o painel traz a
+ *   semana anterior em `evolucao`, para a seta subiu/caiu (adapt2learn#536).
+ *   Backend anterior ignora o parâmetro.
+ */
+export async function painelDaTurma(classId, { semanas } = {}) {
+  const id = encodeURIComponent(classId)
+  const n = Number.isInteger(semanas) && semanas >= 1 && semanas <= 8 ? semanas : null
   /** @type {PainelBruto} */
   const bruto = await apiJson(
-    `/classes/${encodeURIComponent(classId)}/painel`,
+    n ? `/classes/${id}/painel?semanas=${n}` : `/classes/${id}/painel`,
     undefined,
     'Não foi possível carregar o painel da turma.'
   )
   return normalizarPainel(bruto)
+}
+
+/**
+ * Ficha do aluno normalizada (adapt2learn#536, front #211). Sem braço, grupo
+ * nem estudo: só os campos que a tela usa. O identificador do aluno serve de
+ * chave e de caminho; na tela aparece o nome.
+ * @param {unknown} bruta
+ */
+export function normalizarFicha(bruta) {
+  const f = /** @type {Record<string, any>} */ (bruta ?? {})
+  return {
+    classId: texto(f.class_id),
+    alunoId: texto(f.aluno_id),
+    nome: texto(f.nome),
+    janelaEmSemanas: inteiro(f.janela_em_semanas) || 8,
+    errosParaDestaque: inteiro(f.erros_seguidos_para_destaque) || 3,
+    semanas: lista(f.semanas).map(semana),
+    habilidades: lista(f.habilidades)
+      .map(habilidade)
+      .filter(h => h.skill),
+    travadoEm: lista(f.travado_em)
+      .map(travado)
+      .filter(t => t.skill),
+    recentes: lista(f.recentes).map(r => ({
+      quando: dataIso(r?.at),
+      jogo: texto(r?.jogo).trim() || texto(r?.game_id),
+      skill: texto(r?.skill),
+      descricao: descricao(r?.descricao),
+      acertou: r?.correct === true,
+      tempoMs: Number.isFinite(r?.time_ms) && r.time_ms >= 0 ? r.time_ms : null,
+    })),
+    leituraCortada: f.leitura_cortada === true,
+  }
+}
+
+/**
+ * @param {string} classId
+ * @param {string} alunoId
+ */
+export async function fichaDoAluno(classId, alunoId) {
+  /** @type {FichaBruta} */
+  const bruta = await apiJson(
+    `/classes/${encodeURIComponent(classId)}/alunos/${encodeURIComponent(alunoId)}`,
+    undefined,
+    'Não foi possível carregar a ficha do aluno.'
+  )
+  return normalizarFicha(bruta)
 }

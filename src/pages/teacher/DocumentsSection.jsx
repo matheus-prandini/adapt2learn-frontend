@@ -1,8 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { LuUpload, LuFileText, LuSparkles, LuTrash2, LuInbox, LuRefreshCw } from 'react-icons/lu'
+import {
+  LuUpload,
+  LuFileText,
+  LuSparkles,
+  LuTrash2,
+  LuInbox,
+  LuRefreshCw,
+  LuNetwork,
+} from 'react-icons/lu'
 import { toast } from 'react-toastify'
 import { apiFetch, parseJsonOrThrow } from '../../api/httpClient'
 import { pollAte } from '../../utils/polling'
+import { listarExemplos as buscarExemplos } from '../../api/questoesDoDocumentoApi'
+import { lerJogosDaEscola } from '../../api/versaoDosJogosApi'
+import QuestaoGerada from './QuestaoGerada'
+import MapaDeConceitos from './MapaDeConceitos'
 import { linhaDaInterrupcao, linhaDoGerador } from '../../utils/geradorDoDocumento'
 import {
   Card,
@@ -21,19 +33,6 @@ const allowedExtensions = ['.txt', '.pdf']
 // que alguns segundos: a lista é consultada até aparecer exemplo novo.
 const EXEMPLOS_INTERVALO_MS = 5000
 const EXEMPLOS_PRAZO_MS = 3 * 60 * 1000
-
-async function buscarExemplos(docId) {
-  const res = await apiFetch(`/documents/${docId}/examples?phase=session`)
-  const data = await parseJsonOrThrow(res, 'Não foi possível carregar exemplos.')
-  return data.map(item => ({
-    question_id: item.id,
-    messages: [
-      { role: 'system', content: '' },
-      { role: 'user', content: item.question },
-      { role: 'assistant', content: JSON.stringify(item) },
-    ],
-  }))
-}
 
 function isAllowedDocumentFile(f) {
   if (!f?.name) return false
@@ -56,6 +55,11 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
   const [enviando, setEnviando] = useState(false)
   const [gerandoEx, setGerandoEx] = useState(false)
   const [avisoEx, setAvisoEx] = useState('')
+  const [mapaAberto, setMapaAberto] = useState(false)
+  // Escola com estudo (adapt2learn#537/#539): corrigir e ajustar ficam
+  // desligados com a explicação. null = não se sabe (erro ou rota ausente):
+  // os botões ficam ligados e o 409 do backend explica.
+  const [comEstudo, setComEstudo] = useState(null)
 
   // Trava de envio duplo: o ref barra o segundo clique antes do re-render.
   const enviandoRef = useRef(false)
@@ -65,6 +69,18 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
   const geracaoEx = useRef(null)
 
   useEffect(() => () => geracaoEx.current?.ctl.abort(), [])
+
+  useEffect(() => {
+    let cancelado = false
+    lerJogosDaEscola()
+      .then(r => {
+        if (!cancelado) setComEstudo(r?.comEstudo === true)
+      })
+      .catch(() => {})
+    return () => {
+      cancelado = true
+    }
+  }, [])
 
   const loadDocs = async () => {
     const res = await apiFetch('/documents')
@@ -138,6 +154,7 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
       setGerandoEx(false)
       setAvisoEx('')
     }
+    if (selectedDoc?.id !== doc.id) setMapaAberto(false)
     setSelectedDoc(doc)
     setExamples([])
     setLoadingEx(true)
@@ -164,7 +181,7 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
         { method: 'DELETE' }
       )
       if (res.status !== 204) throw new Error('Erro ao remover exemplo')
-      setExamples(prev => prev.filter(e => e.question_id !== questionId))
+      setExamples(prev => prev.filter(e => e.id !== questionId))
       setPendingDelete(null)
       toast.success('Exemplo removido')
     } catch (err) {
@@ -415,6 +432,15 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
               <span style={{ color: 'var(--a2l-brand-600)' }}>{selectedDoc.filename}</span>
             </h3>
             <Button
+              variant={mapaAberto ? 'secondary' : 'ghost'}
+              size="sm"
+              icon={<LuNetwork size={14} />}
+              onClick={() => setMapaAberto(v => !v)}
+              aria-expanded={mapaAberto}
+            >
+              Mapa de conceitos
+            </Button>
+            <Button
               variant="soft"
               size="sm"
               icon={loadingEx || gerandoEx ? <LuRefreshCw size={14} /> : <LuSparkles size={14} />}
@@ -424,6 +450,10 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
               {gerandoEx ? 'Gerando…' : 'Gerar mais exemplos'}
             </Button>
           </div>
+
+          {mapaAberto && (
+            <MapaDeConceitos doc={selectedDoc} onFechar={() => setMapaAberto(false)} />
+          )}
 
           {!!avisoEx && (
             <p className="a2l-hint" role="status" style={{ marginBottom: 12 }}>
@@ -443,46 +473,18 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
             </Card>
           ) : (
             <div className="a2l-stack" style={{ gap: 10 }}>
-              {examples.map((ex, i) => {
-                const userMsg = ex.messages[1].content
-                const assistant = JSON.parse(ex.messages[2].content)
-                const { math_reasoning, math_formula, math_solution, alternatives = [] } = assistant
-
-                return (
-                  <details key={i} className="a2l-details">
-                    <summary>{userMsg}</summary>
-                    <div className="a2l-details__body">
-                      <div className="a2l-eyebrow-sm">Raciocínio</div>
-                      <pre className="a2l-pre">{math_reasoning}</pre>
-
-                      <div className="a2l-eyebrow-sm">Fórmula</div>
-                      <pre className="a2l-pre">{JSON.stringify(math_formula, null, 2)}</pre>
-
-                      <div className="a2l-eyebrow-sm">Solução</div>
-                      <pre className="a2l-pre">{math_solution}</pre>
-
-                      <div className="a2l-eyebrow-sm">Alternativas</div>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-                        {alternatives.map((alt, idx) => (
-                          <Badge key={idx} tone={alt === math_solution ? 'success' : 'neutral'}>
-                            {alt}
-                          </Badge>
-                        ))}
-                      </div>
-
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        icon={<LuTrash2 size={14} />}
-                        onClick={() => setPendingDelete(ex.question_id)}
-                        style={{ marginTop: 16, color: 'var(--a2l-danger)' }}
-                      >
-                        Excluir exemplo
-                      </Button>
-                    </div>
-                  </details>
-                )
-              })}
+              {examples.map(ex => (
+                <QuestaoGerada
+                  key={ex.id}
+                  docId={selectedDoc.id}
+                  exemplo={ex}
+                  comEstudo={comEstudo}
+                  onAtualizada={novo =>
+                    setExamples(prev => prev.map(e => (e.id === novo.id ? novo : e)))
+                  }
+                  onExcluir={() => setPendingDelete(ex.id)}
+                />
+              ))}
             </div>
           )}
         </section>
