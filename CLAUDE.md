@@ -113,6 +113,15 @@ Ninguém libera a issue que abriu: a do QA é liberada pelo coordenador ou pelo
 Matheus. Achado de segurança deste repositório, que é público, continua indo
 como issue no backend. (#154 do backend; Matheus, 08/12/2026, 13h44 BRT)
 
+**Passo do Matheus feito fecha a issue na hora.** Quando um passo de issue com
+`passo-do-matheus` ou `escala-matheus` é concluído (o Matheus confirma no chat
+ou numa thread), a thread que acompanhou fecha a issue ou tira o rótulo no
+mesmo momento, com um comentário do que foi feito e de como foi conferido; o
+que sobrar fica escrito, com dono. A varredura diária do QA confere esses dois
+rótulos contra o histórico e, na dúvida, pergunta à thread de produto. Assim o
+quadro do Telegram mostra só o que ainda depende dele. (Matheus, 11/12/2026;
+mesma regra no `CLAUDE.md` do backend)
+
 **Leia [`docs/TIME_NO_PROJETO.md`](docs/TIME_NO_PROJETO.md) antes de entregar
 qualquer coisa** — é lá que estão os dois tipos de mudança (só-teste vira PR e o
 revisor mergeia; código vivo também, pelos portões da ADR 0005 do backend, e
