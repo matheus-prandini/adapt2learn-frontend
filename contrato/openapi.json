@@ -1,6 +1,26 @@
 {
   "components": {
     "schemas": {
+      "AcertoDaSemana": {
+        "additionalProperties": false,
+        "description": "Tentativas e acertos de uma semana móvel de 7 dias (as do painel da turma).",
+        "properties": {
+          "acertos": {
+            "title": "Acertos",
+            "type": "integer"
+          },
+          "tentativas": {
+            "title": "Tentativas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "acertos",
+          "tentativas"
+        ],
+        "title": "AcertoDaSemana",
+        "type": "object"
+      },
       "AcertoDaTurmaNaHabilidade": {
         "additionalProperties": false,
         "description": "O acerto da turma nos últimos 7 dias, somado pelas habilidades do jogo que casam.",
@@ -5213,6 +5233,77 @@
         "title": "Limites",
         "type": "object"
       },
+      "LinhaDaTurma": {
+        "additionalProperties": false,
+        "properties": {
+          "alunos": {
+            "description": "Alunos na turma.",
+            "title": "Alunos",
+            "type": "integer"
+          },
+          "ativos_28_dias": {
+            "description": "Alunos com resposta ou sessão nos últimos 28 dias.",
+            "title": "Ativos 28 Dias",
+            "type": "integer"
+          },
+          "ativos_7_dias": {
+            "description": "Alunos com resposta ou sessão nos últimos 7 dias.",
+            "title": "Ativos 7 Dias",
+            "type": "integer"
+          },
+          "bateram_a_meta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Alunos que atingiram a meta semanal; null com a meta da escola desligada.",
+            "title": "Bateram A Meta"
+          },
+          "class_id": {
+            "title": "Class Id",
+            "type": "string"
+          },
+          "com_trava": {
+            "description": "Alunos que terminaram a semana errando a mesma habilidade em sequência.",
+            "title": "Com Trava",
+            "type": "integer"
+          },
+          "minutos_na_semana": {
+            "description": "Tempo respondendo da turma nos últimos 7 dias, em minutos inteiros.",
+            "title": "Minutos Na Semana",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "semana": {
+            "$ref": "#/components/schemas/AcertoDaSemana",
+            "description": "Os últimos 7 dias."
+          },
+          "semana_anterior": {
+            "$ref": "#/components/schemas/AcertoDaSemana",
+            "description": "Os 7 dias antes desses."
+          }
+        },
+        "required": [
+          "class_id",
+          "nome",
+          "alunos",
+          "ativos_7_dias",
+          "ativos_28_dias",
+          "minutos_na_semana",
+          "semana",
+          "semana_anterior",
+          "com_trava"
+        ],
+        "title": "LinhaDaTurma",
+        "type": "object"
+      },
       "LinhaDoPreCalculo": {
         "additionalProperties": true,
         "description": "Um participante no pré-cálculo. `status`: `dry_run`, `ok` ou `error`.\n\nOs campos do cálculo (`source`, `weights`, `confidence`...) só vêm em `ok`;\n`error` vem em `ok` (erro interno do LLM, se houve) e em `error`.",
@@ -6251,6 +6342,71 @@
         "title": "Orcamento",
         "type": "object"
       },
+      "PainelDaEscola": {
+        "additionalProperties": false,
+        "description": "`GET /escola/painel`.",
+        "properties": {
+          "erros_seguidos_para_destaque": {
+            "title": "Erros Seguidos Para Destaque",
+            "type": "integer"
+          },
+          "janela_em_dias": {
+            "title": "Janela Em Dias",
+            "type": "integer"
+          },
+          "janela_longa_em_dias": {
+            "title": "Janela Longa Em Dias",
+            "type": "integer"
+          },
+          "leitura_cortada": {
+            "title": "Leitura Cortada",
+            "type": "boolean"
+          },
+          "meta_semanal_minutos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta Semanal Minutos"
+          },
+          "semana_desde": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semana Desde"
+          },
+          "total": {
+            "$ref": "#/components/schemas/TotalDaEscola"
+          },
+          "turmas": {
+            "items": {
+              "$ref": "#/components/schemas/LinhaDaTurma"
+            },
+            "title": "Turmas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "janela_em_dias",
+          "janela_longa_em_dias",
+          "erros_seguidos_para_destaque",
+          "turmas",
+          "total",
+          "leitura_cortada"
+        ],
+        "title": "PainelDaEscola",
+        "type": "object"
+      },
       "PainelDaTurma": {
         "additionalProperties": false,
         "description": "`GET /classes/{class_id}/painel`.",
@@ -7036,6 +7192,17 @@
           "probe_total": {
             "title": "Probe Total",
             "type": "integer"
+          },
+          "replanejar_apos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replanejar Apos"
           },
           "session_number": {
             "title": "Session Number",
@@ -8986,6 +9153,38 @@
         "title": "TiposDeEventoDoJogo",
         "type": "object"
       },
+      "TotalDaEscola": {
+        "additionalProperties": false,
+        "properties": {
+          "alunos_cadastrados": {
+            "title": "Alunos Cadastrados",
+            "type": "integer"
+          },
+          "ativos_28_dias": {
+            "title": "Ativos 28 Dias",
+            "type": "integer"
+          },
+          "ativos_7_dias": {
+            "title": "Ativos 7 Dias",
+            "type": "integer"
+          },
+          "turmas_sem_uso_na_semana": {
+            "items": {
+              "$ref": "#/components/schemas/TurmaSemUso"
+            },
+            "title": "Turmas Sem Uso Na Semana",
+            "type": "array"
+          }
+        },
+        "required": [
+          "alunos_cadastrados",
+          "ativos_7_dias",
+          "ativos_28_dias",
+          "turmas_sem_uso_na_semana"
+        ],
+        "title": "TotalDaEscola",
+        "type": "object"
+      },
       "Travado": {
         "additionalProperties": false,
         "description": "Habilidade em que o aluno terminou a semana errando seguidamente.",
@@ -9217,6 +9416,25 @@
           "nome"
         ],
         "title": "TurmaDoAluno",
+        "type": "object"
+      },
+      "TurmaSemUso": {
+        "additionalProperties": false,
+        "properties": {
+          "class_id": {
+            "title": "Class Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "nome"
+        ],
+        "title": "TurmaSemUso",
         "type": "object"
       },
       "UploadResponse": {
@@ -10895,7 +11113,7 @@
         "summary": "Delete Document Example"
       },
       "patch": {
-        "description": "Corrige enunciado, alternativas, resposta e raciocínio de uma questão (#537).\n\nEquipe da escola do documento (professor, ``school_admin``; ``admin`` e a\nmarca ``platform_admin`` em qualquer escola). Escola com estudo recusa com\n409, sem exceção, e também a questão da subárea do pool do piloto, que\nlê questões de qualquer escola (comentário na #537). As regras do conteúdo estão em\n:mod:`app.services.edicao_de_questao`.",
+        "description": "Corrige enunciado, alternativas, resposta e raciocínio de uma questão (#537).\n\nO dono do documento, o ``school_admin`` da escola dele, ou a plataforma\n(``admin`` e a marca ``platform_admin``). Outro professor, da mesma escola\nou de outra, recebe 404, como no ``GET`` e no ``DELETE`` vizinhos (#562):\na questão que o professor gerou para os alunos dele não muda sem ele.\nEscola com estudo recusa com\n409, sem exceção, e também a questão da subárea do pool do piloto, que\nlê questões de qualquer escola (comentário na #537). As regras do conteúdo estão em\n:mod:`app.services.edicao_de_questao`.",
         "operationId": "corrigir_exemplo_do_documento_api_documents__doc_id__examples__question_id__patch",
         "parameters": [
           {
@@ -11893,6 +12111,30 @@
           }
         ],
         "summary": "A oferta gravada no cadastro da escola do token (coordenação)"
+      }
+    },
+    "/api/escola/painel": {
+      "get": {
+        "description": "Uma linha por turma ativa (ativos em 7 e 28 dias, minutos, meta, acerto, travas) e o total.\n\n404 ``recurso_desligado`` sem o recurso ``painel_da_escola`` na escola.",
+        "operationId": "painel_da_escola_api_escola_painel_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelDaEscola"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Uso e acerto por turma da escola do token, só agregado (#618)"
       }
     },
     "/api/escola/termos": {
@@ -15014,6 +15256,25 @@
                 }
               ],
               "title": "Session Number"
+            }
+          },
+          {
+            "description": "Opcional (ADR 0021): 'bloco' se o jogo pede o plano de novo a cada replanejar_apos itens. Ausente ou 'offline': o plano de sempre.",
+            "in": "query",
+            "name": "atualizacao",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(offline|bloco)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opcional (ADR 0021): 'bloco' se o jogo pede o plano de novo a cada replanejar_apos itens. Ausente ou 'offline': o plano de sempre.",
+              "title": "Atualizacao"
             }
           }
         ],
