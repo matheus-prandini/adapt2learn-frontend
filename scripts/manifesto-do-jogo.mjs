@@ -309,6 +309,30 @@ export function avisoDasAlternativas({ manifesto, aceitas }) {
   )
 }
 
+/** A rota que o jogo com adaptação por bloco chama a cada bloco (ADR 0021). */
+export const ROTA_DO_PLANO = 'GET /api/study/session-plan'
+
+/**
+ * Aviso quando o manifesto declara `adaptacao` com `bloco` e não lista a rota
+ * do plano nas `operacoes` (ADR 0021 §5, passo 4; front #242). Sem a rota, o
+ * jogo não pede o plano de novo e a adaptação por bloco não acontece, sem erro
+ * nenhum. Só avisa: não recusa. Sem `adaptacao` vale `["offline"]`, sem aviso.
+ * @param {{ manifesto: unknown }} a
+ * @returns {string | null}
+ */
+export function avisoDaAdaptacao({ manifesto }) {
+  const m = /** @type {any} */ (manifesto)
+  const adaptacao = Array.isArray(m?.adaptacao) ? m.adaptacao : ['offline']
+  if (!adaptacao.includes('bloco')) return null
+  const operacoes = Array.isArray(m?.operacoes) ? m.operacoes : []
+  if (operacoes.includes(ROTA_DO_PLANO)) return null
+  return (
+    `O manifesto declara adaptacao "bloco", mas não lista "${ROTA_DO_PLANO}" nas operacoes. ` +
+    'Sem essa rota o jogo não pede o plano a cada bloco e a adaptação por bloco não acontece: ' +
+    'acrescente a operação ao game.json, ou tire "bloco" de adaptacao.'
+  )
+}
+
 /** Lê `--nome valor` de argv. */
 function opcao(argv, nome) {
   const i = argv.indexOf(nome)
@@ -362,9 +386,14 @@ function principal(argv) {
     )
     return 1
   }
-  const aviso = avisoDasAlternativas({ manifesto: JSON.parse(texto), aceitas })
-  if (aviso) {
-    console.log(`::warning title=Tipo de alternativa::${aviso}`)
+  const manifesto = JSON.parse(texto)
+  const avisos = [
+    ['Tipo de alternativa', avisoDasAlternativas({ manifesto, aceitas })],
+    ['Adaptação por bloco', avisoDaAdaptacao({ manifesto })],
+  ]
+  for (const [titulo, aviso] of avisos) {
+    if (!aviso) continue
+    console.log(`::warning title=${titulo}::${aviso}`)
     if (process.env.GITHUB_STEP_SUMMARY)
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, `> ⚠️ ${aviso}\n\n`)
   }

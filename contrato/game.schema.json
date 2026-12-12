@@ -4,6 +4,18 @@
   "additionalProperties": false,
   "description": "Manifesto de uma versão de jogo (ADR 0012). Gerado por scripts/gerar_openapi.py a partir de contrato/jogo.openapi.json: não edite à mão.",
   "properties": {
+    "adaptacao": {
+      "description": "Opcional (ADR 0021): como o jogo atualiza o plano da sessão. 'offline' pede o plano uma vez; 'bloco' pede de novo a cada replanejar_apos itens, manda attempt_id em toda resposta e segue com o último plano se a chamada falhar. Ausente vale ['offline'].",
+      "items": {
+        "enum": [
+          "offline",
+          "bloco"
+        ]
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
     "alternativas": {
       "anyOf": [
         {
