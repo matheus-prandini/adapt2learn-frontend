@@ -200,6 +200,16 @@ describe('arquivo grande (fe#234)', () => {
     expect(arquivoGrande(new Map())).toBeNull()
   })
 
+  it('arquivoGrande conta o tamanho no bucket: comprimido abaixo do teto sai pela function (fe#236)', () => {
+    const m = new Map([
+      ['Build/build.wasm', { tamanho: 70 * MIB, armazenado: 18 * MIB, codificacao: 'gzip' }],
+      ['Build/build.data', { tamanho: 40 * MIB, armazenado: 31 * MIB, codificacao: 'gzip' }],
+    ])
+    expect(arquivoGrande(m)).toBe('Build/build.data')
+    m.delete('Build/build.data')
+    expect(arquivoGrande(m)).toBeNull()
+  })
+
   it('urlDoArquivo: monta dentro da pasta da versão e recusa o que foge do formato', () => {
     expect(urlDoArquivo('https://s.web.app', 'A1', V1, 'Build/build.wasm')).toBe(
       `https://s.web.app/games/A1/${V1}/Build/build.wasm`

@@ -178,16 +178,19 @@ describe('deploy_game.yml: versão imutável e apelido', () => {
     expect(passo(nome)).not.toContain('continue-on-error')
   })
 
-  test('a versão vai para public/games/<id>/<versao>, sem -d, e só se ainda não foi publicada', () => {
+  // fe#236: a escrita da versão é do scripts/publicar-versao.mjs (sem -d, stat
+  // antes, marcador por último, numa cópia da pasta: publicar-versao.test.mjs).
+  test('a versão vai para public/games/<id>/<versao> pelo publicar-versao, comprimindo só com a variable', () => {
     const p = passo('Sync versioned game to GCS (imutável)')
-    expect(p).toContain('/public/games/$GAME_ID/$VERSION"')
-    expect(p).toContain('gsutil -q stat "$destino/.publicada"')
-    expect(p).not.toMatch(/gsutil -m rsync[^\n]* -d/)
-    // o marcador sobe depois do rsync
-    expect(p.indexOf('gsutil -m rsync -r')).toBeGreaterThan(-1)
-    expect(p.indexOf('gsutil -m rsync -r')).toBeLessThan(
-      p.indexOf('gsutil cp - "$destino/.publicada"')
+    expect(p).toContain(
+      'node scripts/publicar-versao.mjs --bucket adapt2learn-api.firebasestorage.app'
     )
+    expect(p).toContain('--id "$GAME_ID" --versao "$VERSION" --pasta "$RUNNER_TEMP/jogo/versao"')
+    expect(p).toContain('COMPRIMIR: ${{ vars.JOGOS_COMPRIMIDOS }}')
+    expect(p).toContain(
+      'if [ "$COMPRIMIR" = "on" ]; then extra=(--comprimir --site https://adapt2learn-api.web.app); fi'
+    )
+    expect(p).not.toContain('gsutil -m rsync -r "$RUNNER_TEMP')
   })
 
   test('o apelido usa -d, mas deixa as pastas de versão de fora', () => {
@@ -274,6 +277,11 @@ describe('deploy_servegame.yml: o código que vai ao ar é o revisado', () => {
   ])('%s é o sha256 de functions/%s', (variavel, arquivo) => {
     const m = yaml.match(new RegExp(`${variavel}: ([0-9a-f]{64})`))
     expect(m?.[1]).toBe(sha(arquivo))
+  })
+
+  test('a serveGame que vai ao ar diz que serve gzip gravado (fe#236)', () => {
+    const index = fs.readFileSync(path.join(PASTA, '..', '..', 'functions', 'index.js'), 'utf8')
+    expect(index).toContain('res.setHeader("X-ServeGame-Gzip", "1")')
   })
 
   test('o smoke usa um id no formato aceito, para chegar ao bucket', () => {
@@ -632,5 +640,30 @@ describe('deploy_homologacao.yml: tag da homologação', () => {
     expect(j).toContain('marcar --sha "$GITHUB_SHA"')
     expect(j).toContain('--backend-sha "$BACKEND_SHA"')
     expect(j).toContain('fetch-depth: 0')
+  })
+})
+
+// fe#236: gravar em gzip é opcional por ambiente, e recomprimir é um modo do
+// workflow manual, com ensaio por padrão.
+describe('copiar_versoes_ativas.yml e o lote da homologação: gzip (fe#236)', () => {
+  const copiar = fs.readFileSync(path.join(PASTA, 'copiar_versoes_ativas.yml'), 'utf8')
+  const homolog = fs.readFileSync(path.join(PASTA, 'deploy_homologacao.yml'), 'utf8')
+
+  test('recomprimir é input desmarcado por padrão, e passa o site para a conferência', () => {
+    expect(copiar).toMatch(
+      /recomprimir:\n\s+description:[^\n]+\n\s+required: false\n\s+type: boolean\n\s+default: false/
+    )
+    expect(copiar).toContain('modo="$modo --recomprimir --site $site"')
+    expect(copiar).toContain('modo="$modo --comprimir --site $site"')
+    expect(copiar).toContain('COMPRIMIR_PRODUCAO: ${{ vars.JOGOS_COMPRIMIDOS }}')
+    expect(copiar).toContain('COMPRIMIR_HOMOLOGACAO: ${{ vars.STAGING_JOGOS_COMPRIMIDOS }}')
+  })
+
+  test('a homologação comprime só com STAGING_JOGOS_COMPRIMIDOS=on, depois do deploy da serveGame', () => {
+    expect(homolog).toContain('COMPRIMIR: ${{ vars.STAGING_JOGOS_COMPRIMIDOS }}')
+    expect(homolog).toContain('extra=(--comprimir --site "https://${PROJECT_ID}.web.app")')
+    expect(homolog.indexOf('Deploy serveGame (homologação)')).toBeLessThan(
+      homolog.indexOf('node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" --aplicar')
+    )
   })
 })

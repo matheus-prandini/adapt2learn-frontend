@@ -158,18 +158,22 @@ export async function versaoAbre(url, { fetch: f = fetch, esperar } = {}) {
 /**
  * O maior arquivo da pasta acima do teto da resposta, fora os `.br`/`.gz` do
  * Unity (que saem com `Content-Encoding` e a function não redireciona). `null`
- * se não há nenhum.
- * @param {Map<string, { tamanho: number }>} arquivos
+ * se não há nenhum. Conta o tamanho no bucket (`armazenado`, quando o objeto
+ * foi gravado em gzip): abaixo do teto, o comprimido sai pela function, com 200.
+ * @param {Map<string, { tamanho: number, armazenado?: number }>} arquivos
  * @returns {string | null}
  */
 export function arquivoGrande(arquivos) {
   let maior = null
   let tamanho = LIMITE_DA_RESPOSTA
-  for (const [nome, { tamanho: t }] of arquivos) {
+  for (const [nome, a] of arquivos) {
     if (/\.(br|gz)$/i.test(nome)) continue
-    if (Number(t) > tamanho) {
+    // O que a serveGame manda é o objeto do bucket: o comprimido, se ele foi
+    // gravado em gzip (fe#236), e não o tamanho original.
+    const t = Number(a.armazenado ?? a.tamanho)
+    if (t > tamanho) {
       maior = nome
-      tamanho = Number(t)
+      tamanho = t
     }
   }
   return maior

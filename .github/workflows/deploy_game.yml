@@ -130,15 +130,19 @@ jobs:
       # 8) Versão imutável (ADR 0009 §1): public/games/<id>/<versao>/ é escrita
       # uma vez e nunca sobrescrita. O marcador .publicada sobe por último, então
       # uma execução que parou no meio não conta como publicada e é refeita.
+      # Com a variable JOGOS_COMPRIMIDOS=on (fe#236), wasm/data/js/json/html sobem
+      # em gzip com Content-Encoding (o navegador descomprime: o jogo recebe os
+      # mesmos bytes), só se a serveGame de produção já servir gzip gravado; senão
+      # o passo falha sem escrever. Sem a variable, como antes. O script trabalha
+      # numa cópia da pasta: o apelido abaixo é sincronizado dela, com -d.
       - name: Sync versioned game to GCS (imutável)
+        env:
+          COMPRIMIR: ${{ vars.JOGOS_COMPRIMIDOS }}
         run: |
-          destino="gs://adapt2learn-api.firebasestorage.app/public/games/$GAME_ID/$VERSION"
-          if gsutil -q stat "$destino/.publicada"; then
-            echo "::notice::A versão $VERSION de $GAME_ID já está publicada; não é sobrescrita."
-          else
-            gsutil -m rsync -r "$RUNNER_TEMP/jogo/versao" "$destino"
-            echo "$VERSION" | gsutil cp - "$destino/.publicada"
-          fi
+          extra=()
+          if [ "$COMPRIMIR" = "on" ]; then extra=(--comprimir --site https://adapt2learn-api.web.app); fi
+          node scripts/publicar-versao.mjs --bucket adapt2learn-api.firebasestorage.app \
+            --id "$GAME_ID" --versao "$VERSION" --pasta "$RUNNER_TEMP/jogo/versao" "${extra[@]}"
 
       # 9) Apelido da versão padrão (links de hoje, /games/<id>/), como antes. O
       # -x deixa as pastas de versão fora do rsync: sem ele, o -d as apagaria.

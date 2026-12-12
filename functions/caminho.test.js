@@ -7,6 +7,9 @@ const {
   cabecalhos,
   informarTamanho,
   porUrlAssinada,
+  planoDaEntrega,
+  aceitaGzip,
+  janelaDaUrlAssinada,
   LIMITE_COM_TAMANHO,
   CACHE_IMUTAVEL,
   CACHE_APELIDO,
@@ -179,5 +182,119 @@ describe('porUrlAssinada (#191)', () => {
     const br = cabecalhos('Build/b.wasm.br', true)
     expect(porUrlAssinada({ tamanho: acima, ligado: 'on', cabecalhos: br })).toBe(false)
     expect(porUrlAssinada({ tamanho: 'x', ligado: 'on', cabecalhos: wasm })).toBe(false)
+  })
+})
+
+// fe#236: objeto gravado em gzip na publicação, e o cache que o CDN guarda.
+describe('planoDaEntrega (fe#236)', () => {
+  const wasm = cabecalhos('Build/build.wasm', true)
+  const br = cabecalhos('Build/build.wasm.br', true)
+  const acima = LIMITE_COM_TAMANHO + 1
+
+  it('gzip gravado e o pedido aceita: cru, com Content-Encoding, tamanho do comprimido e Vary', () => {
+    expect(planoDaEntrega({ tamanho: '1000', codificacaoDoObjeto: 'gzip', aceitaGzip: true, cabecalhos: wasm })).toEqual({
+      modo: 'cru',
+      tamanho: 1000,
+      contentEncoding: 'gzip',
+      cache: null,
+      vary: true,
+    })
+  })
+
+  it('gzip gravado e o pedido não aceita: descomprimido, sem tamanho e sem cache', () => {
+    expect(planoDaEntrega({ tamanho: 1000, codificacaoDoObjeto: 'gzip', aceitaGzip: false, cabecalhos: wasm })).toEqual({
+      modo: 'descomprimido',
+      tamanho: null,
+      contentEncoding: null,
+      cache: 'no-store',
+      vary: true,
+    })
+  })
+
+  it('sem aceitar gzip e com a URL assinada ligada: o Storage descomprime, sem teto', () => {
+    expect(
+      planoDaEntrega({ tamanho: 1000, codificacaoDoObjeto: 'gzip', aceitaGzip: false, ligado: 'on', cabecalhos: wasm }).modo
+    ).toBe('assinada')
+  })
+
+  it('o CDN só guarda resposta inteira: stream acima do teto vai com no-store (12/12, arquivo cortado)', () => {
+    expect(planoDaEntrega({ tamanho: acima, cabecalhos: wasm })).toEqual({
+      modo: 'stream',
+      tamanho: null,
+      contentEncoding: null,
+      cache: 'no-store',
+      vary: false,
+    })
+    expect(planoDaEntrega({ tamanho: acima, codificacaoDoObjeto: 'gzip', aceitaGzip: true, cabecalhos: wasm }).cache).toBe(
+      'no-store'
+    )
+    expect(planoDaEntrega({ tamanho: 10, cabecalhos: wasm })).toEqual({
+      modo: 'inteiro',
+      tamanho: 10,
+      contentEncoding: null,
+      cache: null,
+      vary: false,
+    })
+  })
+
+  it('acima do teto com a URL ligada: 302 sem cache, cru ou comprimido; nunca para .br/.gz do Unity nem HEAD', () => {
+    expect(planoDaEntrega({ tamanho: acima, ligado: 'on', cabecalhos: wasm }).modo).toBe('assinada')
+    expect(
+      planoDaEntrega({ tamanho: acima, codificacaoDoObjeto: 'gzip', aceitaGzip: true, ligado: 'on', cabecalhos: wasm })
+    ).toMatchObject({ modo: 'assinada', cache: 'no-store' })
+    expect(planoDaEntrega({ tamanho: acima, ligado: 'on', cabecalhos: br })).toMatchObject({
+      modo: 'stream',
+      contentEncoding: 'br',
+      cache: 'no-store',
+    })
+    expect(planoDaEntrega({ tamanho: acima, ligado: 'on', metodo: 'HEAD', cabecalhos: wasm })).toEqual({
+      modo: 'head',
+      tamanho: acima,
+      contentEncoding: null,
+      cache: null,
+      vary: false,
+    })
+  })
+
+  it('.gz do Unity gravado com contentEncoding não vira gzip duplo: segue o do Unity', () => {
+    const gz = cabecalhos('Build/x.data.gz', true)
+    expect(planoDaEntrega({ tamanho: 10, codificacaoDoObjeto: 'gzip', aceitaGzip: true, cabecalhos: gz })).toMatchObject({
+      modo: 'inteiro',
+      contentEncoding: 'gzip',
+      vary: false,
+    })
+  })
+
+  it('HEAD de objeto em gzip: tamanho do comprimido só para quem aceita', () => {
+    expect(
+      planoDaEntrega({ tamanho: 500, codificacaoDoObjeto: 'gzip', aceitaGzip: true, metodo: 'HEAD', cabecalhos: wasm })
+    ).toMatchObject({ modo: 'head', tamanho: 500, contentEncoding: 'gzip' })
+    expect(
+      planoDaEntrega({ tamanho: 500, codificacaoDoObjeto: 'gzip', aceitaGzip: false, metodo: 'HEAD', cabecalhos: wasm })
+    ).toMatchObject({ modo: 'head', tamanho: null, contentEncoding: null })
+  })
+})
+
+describe('aceitaGzip e janelaDaUrlAssinada (fe#236)', () => {
+  it('aceita gzip, br+gzip e *; recusa vazio, só br e gzip;q=0', () => {
+    expect(aceitaGzip('gzip, deflate, br')).toBe(true)
+    expect(aceitaGzip('br;q=1.0, gzip;q=0.8')).toBe(true)
+    expect(aceitaGzip('*')).toBe(true)
+    expect(aceitaGzip('')).toBe(false)
+    expect(aceitaGzip(undefined)).toBe(false)
+    expect(aceitaGzip('br')).toBe(false)
+    expect(aceitaGzip('gzip;q=0')).toBe(false)
+  })
+
+  it('mesma URL no mesmo dia (UTC), válida até o fim do dia seguinte', () => {
+    const dia = 24 * 60 * 60 * 1000
+    const manha = Date.UTC(2026, 11, 12, 9, 0)
+    const noite = Date.UTC(2026, 11, 12, 23, 59)
+    expect(janelaDaUrlAssinada(manha)).toEqual(janelaDaUrlAssinada(noite))
+    expect(janelaDaUrlAssinada(manha)).toEqual({
+      accessibleAt: Date.UTC(2026, 11, 12),
+      expires: Date.UTC(2026, 11, 12) + 2 * dia,
+    })
+    expect(janelaDaUrlAssinada(Date.UTC(2026, 11, 13, 0, 1)).accessibleAt).toBe(Date.UTC(2026, 11, 13))
   })
 })

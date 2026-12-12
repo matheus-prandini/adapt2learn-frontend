@@ -9,11 +9,11 @@ Desde a ADR 0009 do backend (#184 passo 3), o código daqui é o **revisado para
 ir ao ar**, conferido por hash no `deploy_servegame.yml`:
 
 ```
-sha256(index.js)   = 449f4cfdb4bdd18bf5c7ca51a7e5dce88ce1086b6cd5e41a77f5b0bd3d163a9d
-sha256(caminho.js) = 55af6b233a6ba5d73c457c6a412682f950248243591037ac031eba409f428390
+sha256(index.js)   = 1f4110a7d6cb7b3452ad3c8ce53002eef3a7b3dc69a2261997b13bd47c6721b1
+sha256(caminho.js) = 411b6a50dbe102cb811b3f13e992423c13b362a05b214fc41d7c90ed8977a41a
 ```
 
-Com a URL assinada (#196), antes da `Referrer-Policy` (#205), eram `23f6fd2b8573c7452eb3d7bdd96c4c721c98bfc6bcdecc6b36f5cb1050c1404e` e `7c702a0bab9c83ecfc9019d9a42d2fdaff5ad9558e9ea524bb3376c5136e0b74`. Com gzip na hora (#192, que não bastou para a #191) eram `fc79427629fe53c25e59b51d1c78be127f14683ca61578634c927fc7dc6769a2` e `f4ad5eb30111248b6921b8f5030ac50a744aad0ad2fa3ad38cbf90d87bf135e5`. Com stream e sem gzip (#177) eram `4cea2f9240b4ab963e235d9d8e1c0354ad38ce7c2598e064d5afbaa4e0d31d35` e `1e5a8eb4f496a29b2ddf441c2ff629401adb1d6ffc8f51b9a24c0be1e0d4ad51`. Antes do stream (#177) eram `99ccfd1fd1b307e1de7d31e6c3511f6ab42128a60953b12dc729f0188c2145b3` e `fb37a1467ec62e0203416f0669960eed7f092a2c1f1242a8ed479392e080a3de`.
+Antes do gzip gravado (fe#236) eram `449f4cfdb4bdd18bf5c7ca51a7e5dce88ce1086b6cd5e41a77f5b0bd3d163a9d` e `55af6b233a6ba5d73c457c6a412682f950248243591037ac031eba409f428390`. Com a URL assinada (#196), antes da `Referrer-Policy` (#205), eram `23f6fd2b8573c7452eb3d7bdd96c4c721c98bfc6bcdecc6b36f5cb1050c1404e` e `7c702a0bab9c83ecfc9019d9a42d2fdaff5ad9558e9ea524bb3376c5136e0b74`. Com gzip na hora (#192, que não bastou para a #191) eram `fc79427629fe53c25e59b51d1c78be127f14683ca61578634c927fc7dc6769a2` e `f4ad5eb30111248b6921b8f5030ac50a744aad0ad2fa3ad38cbf90d87bf135e5`. Com stream e sem gzip (#177) eram `4cea2f9240b4ab963e235d9d8e1c0354ad38ce7c2598e064d5afbaa4e0d31d35` e `1e5a8eb4f496a29b2ddf441c2ff629401adb1d6ffc8f51b9a24c0be1e0d4ad51`. Antes do stream (#177) eram `99ccfd1fd1b307e1de7d31e6c3511f6ab42128a60953b12dc729f0188c2145b3` e `fb37a1467ec62e0203416f0669960eed7f092a2c1f1242a8ed479392e080a3de`.
 
 O teste `src/workflows.test.js` falha se um dos dois arquivos mudar sem o hash
 acompanhar. A pasta fica fora do prettier e do eslint, como antes.
@@ -111,6 +111,52 @@ publica um Hosting sem jogos.
 
 Os `.br` e `.gz` do Unity saem com `Content-Encoding` e o tipo da extensão de
 dentro (`x.wasm.br` é `application/wasm`).
+
+### Arquivo gravado em gzip na publicação (fe#236)
+
+Os builds chegam sem compressão, e nem a function nem o CDN do Hosting
+comprimem. Por isso a publicação (`scripts/publicar-versao.mjs`, usado pelo
+`copiar-versoes-ativas.mjs` e pelo `deploy_game.yml`) pode gravar `.wasm`,
+`.data`, `.js`, `.mjs`, `.json`, `.html` e `.htm` já em gzip -9, com
+`Content-Encoding: gzip` no objeto, o md5 e o tamanho do original em metadado
+(`a2l-original-md5`, `a2l-original-tamanho`) e `Cache-Control` imutável. A
+`serveGame` (regra pura: `planoDaEntrega`):
+
+- pedido com `Accept-Encoding: gzip`: manda os bytes comprimidos crus
+  (`createReadStream({ decompress: false })`), com `Content-Encoding: gzip`,
+  `Vary: Accept-Encoding` e o `Content-Length` do comprimido. O navegador
+  descomprime antes de entregar ao loader do Unity: o jogo recebe os bytes do
+  build. Comprimido abaixo de 30 MiB volta a sair pela function, com o cache da
+  versão, sem 302;
+- sem gzip no pedido: descomprime (tamanho desconhecido) ou, com a URL
+  assinada ligada, manda ao Storage, que descomprime sem teto;
+- acima de 30 MiB **depois** de comprimido: a URL assinada de sempre.
+
+**O CDN só guarda resposta inteira.** Stream sem `Content-Length` (acima de 30
+MiB) pode ser cortado em 32 MB pela function, e o CDN guardou um corte por um
+ano em 12/12/2026: agora ele sai com `Cache-Control: no-store`, como o 302.
+
+**A URL assinada repete no dia** (`janelaDaUrlAssinada`): o início é fixo no
+dia (UTC) e ela vale até o fim do dia seguinte. Com o `Cache-Control` gravado
+no objeto, o navegador reaproveita o arquivo grande na segunda abertura.
+
+**A ordem importa.** A `serveGame` de antes devolveria o objeto em gzip
+descomprimido com o `Content-Length` do comprimido, e o jogo não abriria. Por
+isso esta manda `X-ServeGame-Gzip: 1` em toda resposta, e a publicação só grava
+em gzip depois de ver esse cabeçalho no site (`serveGameServeGzip`): sem ele, o
+passo falha sem escrever. Gravar em gzip é opcional por ambiente:
+`STAGING_JOGOS_COMPRIMIDOS=on` (homologação, no lote e no
+`copiar_versoes_ativas.yml`) e `JOGOS_COMPRIMIDOS=on` (produção, no
+`deploy_game.yml` e no `copiar_versoes_ativas.yml`). As versões já copiadas
+crus se recomprimem pelo `copiar_versoes_ativas.yml` com `recomprimir`
+(ensaio primeiro): só a versão ativa, md5 conferido antes de subir.
+
+Produção, na ordem: (1) homologação inteira primeiro, com o
+`observar_rede_dos_jogos.yml` mostrando os jogos abrindo; (2) Run do
+`deploy_servegame.yml`, e conferir `X-ServeGame-Gzip: 1` em
+`curl -sI https://adapt2learn-api.web.app/games/smokeservegame/nao-existe.txt`;
+(3) `copiar_versoes_ativas.yml` em produção com `recomprimir`, ensaio e depois
+`aplicar`; (4) variable `JOGOS_COMPRIMIDOS=on`, para as versões novas.
 
 Nenhum jogo vai no build do Hosting (#184 passo 4): versão e apelido são
 sempre servidos por aqui, do bucket. Por isso a `serveGame` desta pasta tem de

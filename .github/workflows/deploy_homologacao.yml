@@ -182,11 +182,17 @@ jobs:
       - name: Copiar as versões ativas dos jogos (homologação)
         continue-on-error: true
         shell: bash
+        env:
+          COMPRIMIR: ${{ vars.STAGING_JOGOS_COMPRIMIDOS }}
         run: |
           case "$BUCKET" in
             ''|*adapt2learn-api*) echo "::error::Bucket da cópia não é o da homologação."; exit 1 ;;
           esac
-          node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" --aplicar
+          # fe#236: com STAGING_JOGOS_COMPRIMIDOS=on, a cópia grava em gzip (a
+          # serveGame deste lote já subiu acima e diz que serve).
+          extra=()
+          if [ "$COMPRIMIR" = "on" ]; then extra=(--comprimir --site "https://${PROJECT_ID}.web.app"); fi
+          node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" --aplicar "${extra[@]}"
 
       - name: Deploy Hosting (homologação)
         run: npx firebase-tools@15.34.1 deploy --only hosting --project "$PROJECT_ID" --non-interactive
