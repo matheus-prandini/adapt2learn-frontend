@@ -79,7 +79,7 @@ describe('os workflows de deploy (adapt2learn#222)', async () => {
   })
 
   it('homologação 2x/dia, com repescagem', () => {
-    expect(crons(homologacao)).toEqual(['17 9 * * *', '47 9 * * *', '17 16 * * *', '47 16 * * *'])
+    expect(crons(homologacao)).toEqual(['17 9 * * *', '47 9 * * *', '17 21 * * *', '47 21 * * *'])
     expect(homologacao).toContain('run: node scripts/o-que-publicar.mjs\n')
   })
 

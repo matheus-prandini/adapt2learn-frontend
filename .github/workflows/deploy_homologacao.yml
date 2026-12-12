@@ -1,6 +1,6 @@
 # Publica a `main` na HOMOLOGAÇÃO (issue #80 do backend): Hosting + serveGame.
 #
-# DEPLOY EM LOTE (adapt2learn#222): às 06:17 e 13:17 BRT (repescagem 30 min
+# DEPLOY EM LOTE (adapt2learn#222): às 06:17 e 18:17 BRT (repescagem 30 min
 # depois), junto com a homologação do backend, só se a `main` mudou (além de
 # docs/** e *.md) desde o último deploy bom daqui. A produção
 # (sync_deploy.yml) sobe uma vez por dia, depois desta. Disparo manual
@@ -17,8 +17,8 @@ on:
   schedule:
     - cron: '17 9 * * *' # 06:17 BRT
     - cron: '47 9 * * *' # 06:47 BRT (repescagem)
-    - cron: '17 16 * * *' # 13:17 BRT
-    - cron: '47 16 * * *' # 13:47 BRT (repescagem)
+    - cron: '17 21 * * *' # 18:17 BRT
+    - cron: '47 21 * * *' # 18:47 BRT (repescagem)
   workflow_dispatch:
     inputs:
       lote:

@@ -360,7 +360,7 @@ passe.
   versão ativa copiada (`.publicada`) ou se ela não abre pelo site (a
   `serveGame` versionada não está no ar). O build não leva mais os jogos.
 - `.github/workflows/deploy_homologacao.yml` — publica a `main` na
-  **homologação** às 06:17 e 13:17 BRT (repescagem 30 min depois), só com
+  **homologação** às 06:17 e 18:17 BRT (repescagem 30 min depois), só com
   novidade, ou na hora pelo Run workflow (projeto GCP separado, só dado sintético): Hosting e a
   `serveGame` de `functions/`. Entra por Workload Identity e é pulado
   enquanto `vars.STAGING_WIF_PROVIDER` não existir.
