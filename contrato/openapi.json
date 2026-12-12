@@ -777,6 +777,64 @@
         "title": "BlocoDoRoteiro",
         "type": "object"
       },
+      "BnccDoAno": {
+        "additionalProperties": false,
+        "description": "A BNCC do ano e da disciplina, agrupada como na BNCC (#559).",
+        "properties": {
+          "ano": {
+            "description": "`EF01`…`EF09` ou `EM`.",
+            "title": "Ano",
+            "type": "string"
+          },
+          "componente": {
+            "description": "`MA` ou `LP`, como no código BNCC.",
+            "title": "Componente",
+            "type": "string"
+          },
+          "disciplina": {
+            "description": "`matematica` ou `lingua_portuguesa`.",
+            "title": "Disciplina",
+            "type": "string"
+          },
+          "fonte": {
+            "description": "Atribuição do catálogo (CC BY 4.0), para a tela citar.",
+            "title": "Fonte",
+            "type": "string"
+          },
+          "grupos": {
+            "items": {
+              "$ref": "#/components/schemas/GrupoDaBncc"
+            },
+            "title": "Grupos",
+            "type": "array"
+          },
+          "total_de_habilidades": {
+            "title": "Total De Habilidades",
+            "type": "integer"
+          },
+          "turma": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TurmaDaBncc"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só com `class_id`."
+          }
+        },
+        "required": [
+          "ano",
+          "disciplina",
+          "componente",
+          "total_de_habilidades",
+          "grupos",
+          "fonte"
+        ],
+        "title": "BnccDoAno",
+        "type": "object"
+      },
       "Body_upload_file_api_upload_post": {
         "properties": {
           "discipline": {
@@ -2302,6 +2360,32 @@
           "events"
         ],
         "title": "DiaDeEventos",
+        "type": "object"
+      },
+      "DocumentoComQuestoes": {
+        "additionalProperties": false,
+        "description": "Documento da escola com questões nesta habilidade, que quem chama abre na mesa.",
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "nome": {
+            "description": "Nome do arquivo enviado; vazio se o documento não tem.",
+            "title": "Nome",
+            "type": "string"
+          },
+          "questoes": {
+            "title": "Questoes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "document_id",
+          "nome",
+          "questoes"
+        ],
+        "title": "DocumentoComQuestoes",
         "type": "object"
       },
       "DocumentoNaLista": {
@@ -3847,6 +3931,29 @@
         "title": "GroupPayload",
         "type": "object"
       },
+      "GrupoDaBncc": {
+        "additionalProperties": false,
+        "description": "Unidade temática (MA do EF), campo de atuação (LP) ou competência específica (MA do EM).",
+        "properties": {
+          "habilidades": {
+            "items": {
+              "$ref": "#/components/schemas/HabilidadeDoAno"
+            },
+            "title": "Habilidades",
+            "type": "array"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "habilidades"
+        ],
+        "title": "GrupoDaBncc",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3883,6 +3990,138 @@
           "codigo"
         ],
         "title": "HabilidadeDaQuestao",
+        "type": "object"
+      },
+      "HabilidadeDoAno": {
+        "additionalProperties": false,
+        "description": "Uma habilidade do catálogo BNCC de exibição (#545), com o texto oficial.",
+        "properties": {
+          "acerto_turma": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AcertoDaTurmaNaHabilidade"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só com `class_id` e quando algum código da turma casa (7 dias); nulo, não zero, sem casamento."
+          },
+          "anos": {
+            "description": "Anos do EF (vazio no EM).",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Anos",
+            "type": "array"
+          },
+          "campo_de_atuacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campo De Atuacao"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "competencia_especifica": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competencia Especifica"
+          },
+          "documentos": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DocumentoComQuestoes"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só com `class_id`: os documentos com questões aqui que quem chama abre na mesa (dono ou coordenação).",
+            "title": "Documentos"
+          },
+          "objetos_de_conhecimento": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Objetos De Conhecimento",
+            "type": "array"
+          },
+          "pagina_pdf": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Página do PDF homologado da BNCC.",
+            "title": "Pagina Pdf"
+          },
+          "pratica_de_linguagem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pratica De Linguagem"
+          },
+          "questoes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só com `class_id`: questões da escola nesta habilidade, pela classificação do professor (#539) quando existe, senão a da IA.",
+            "title": "Questoes"
+          },
+          "texto": {
+            "description": "Texto oficial da habilidade.",
+            "title": "Texto",
+            "type": "string"
+          },
+          "unidade_tematica": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade Tematica"
+          }
+        },
+        "required": [
+          "codigo",
+          "anos",
+          "texto",
+          "objetos_de_conhecimento"
+        ],
+        "title": "HabilidadeDoAno",
         "type": "object"
       },
       "HabilidadeExplorada": {
@@ -8895,6 +9134,35 @@
         "title": "Turma",
         "type": "object"
       },
+      "TurmaDaBncc": {
+        "additionalProperties": false,
+        "properties": {
+          "class_id": {
+            "title": "Class Id",
+            "type": "string"
+          },
+          "janela_em_dias": {
+            "title": "Janela Em Dias",
+            "type": "integer"
+          },
+          "leitura_cortada": {
+            "title": "Leitura Cortada",
+            "type": "boolean"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "nome",
+          "janela_em_dias",
+          "leitura_cortada"
+        ],
+        "title": "TurmaDaBncc",
+        "type": "object"
+      },
       "TurmaDaExploracao": {
         "additionalProperties": false,
         "properties": {
@@ -9886,6 +10154,86 @@
           }
         ],
         "summary": "O progresso do próprio aluno na meta semanal da escola"
+      }
+    },
+    "/api/bncc": {
+      "get": {
+        "description": "O catálogo é público; com ``class_id``, os números são da escola da turma.\n\nTurma que quem chama não vê (outra escola, ou de outro professor) dá 404.\nSem ``class_id``, as habilidades vêm sem ``questoes``, ``documentos`` e\n``acerto_turma``.",
+        "operationId": "bncc_do_ano_api_bncc_get",
+        "parameters": [
+          {
+            "description": "`EF01`…`EF09` ou `EM`",
+            "in": "query",
+            "name": "ano",
+            "required": true,
+            "schema": {
+              "description": "`EF01`…`EF09` ou `EM`",
+              "pattern": "^(EF0[1-9]|EM)$",
+              "title": "Ano",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "disciplina",
+            "required": true,
+            "schema": {
+              "enum": [
+                "matematica",
+                "lingua_portuguesa"
+              ],
+              "title": "Disciplina",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Turma (do professor, da escola do token) para contar questões e acerto",
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Turma (do professor, da escola do token) para contar questões e acerto",
+              "title": "Class Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BnccDoAno"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A BNCC do ano (Matemática ou Língua Portuguesa), com questões e turma"
       }
     },
     "/api/classes": {

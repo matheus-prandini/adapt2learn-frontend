@@ -24,6 +24,7 @@ const NewGameForm = lazy(() => import('./pages/NewGameForm'))
 const PainelDaTurma = lazy(() => import('./pages/teacher/PainelDaTurma'))
 const FichaDoAluno = lazy(() => import('./pages/teacher/FichaDoAluno'))
 const ExplorarDocumento = lazy(() => import('./pages/teacher/ExplorarDocumento'))
+const BnccDoAno = lazy(() => import('./pages/teacher/BnccDoAno'))
 const MinhaEscola = lazy(() => import('./pages/teacher/MinhaEscola'))
 const MinhasTurmas = lazy(() => import('./pages/teacher/MinhasTurmas'))
 
@@ -100,6 +101,14 @@ export default function App() {
             <Staff>
               <ExplorarDocumento />
             </Staff>
+          }
+        />
+        <Route
+          path="/bncc"
+          element={
+            <Equipe>
+              <BnccDoAno />
+            </Equipe>
           }
         />
         <Route

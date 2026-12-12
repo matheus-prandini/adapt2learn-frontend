@@ -12,6 +12,7 @@ import {
   LuTarget,
   LuSchool,
   LuKeyRound,
+  LuBookOpen,
 } from 'react-icons/lu'
 import {
   AppShell,
@@ -243,6 +244,21 @@ export default function Dashboard() {
               }}
             >
               Crie turmas e mostre o código para os alunos entrarem.
+            </p>
+          </Card>
+          <Card interactive onClick={() => navigate('/bncc')}>
+            <span className="a2l-icon-chip a2l-icon-chip--sun">
+              <LuBookOpen size={20} />
+            </span>
+            <h3 style={{ fontSize: 'var(--a2l-text-lg)', marginTop: 14 }}>BNCC do ano</h3>
+            <p
+              style={{
+                color: 'var(--a2l-ink-500)',
+                marginTop: 6,
+                fontSize: 'var(--a2l-text-base)',
+              }}
+            >
+              As habilidades do ano, com as questões que você já tem e o acerto da turma.
             </p>
           </Card>
         </div>

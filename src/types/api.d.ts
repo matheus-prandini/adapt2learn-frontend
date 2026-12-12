@@ -26,6 +26,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bncc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A BNCC do ano (Matemática ou Língua Portuguesa), com questões e turma
+         * @description O catálogo é público; com ``class_id``, os números são da escola da turma.
+         *
+         *     Turma que quem chama não vê (outra escola, ou de outro professor) dá 404.
+         *     Sem ``class_id``, as habilidades vêm sem ``questoes``, ``documentos`` e
+         *     ``acerto_turma``.
+         */
+        get: operations["bncc_do_ano_api_bncc_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/classes": {
         parameters: {
             query?: never;
@@ -2191,6 +2215,38 @@ export interface components {
             /** Titulo */
             titulo: string;
         };
+        /**
+         * BnccDoAno
+         * @description A BNCC do ano e da disciplina, agrupada como na BNCC (#559).
+         */
+        BnccDoAno: {
+            /**
+             * Ano
+             * @description `EF01`…`EF09` ou `EM`.
+             */
+            ano: string;
+            /**
+             * Componente
+             * @description `MA` ou `LP`, como no código BNCC.
+             */
+            componente: string;
+            /**
+             * Disciplina
+             * @description `matematica` ou `lingua_portuguesa`.
+             */
+            disciplina: string;
+            /**
+             * Fonte
+             * @description Atribuição do catálogo (CC BY 4.0), para a tela citar.
+             */
+            fonte: string;
+            /** Grupos */
+            grupos: components["schemas"]["GrupoDaBncc"][];
+            /** Total De Habilidades */
+            total_de_habilidades: number;
+            /** @description Só com `class_id`. */
+            turma?: components["schemas"]["TurmaDaBncc"] | null;
+        };
         /** Body_upload_file_api_upload_post */
         Body_upload_file_api_upload_post: {
             /** Discipline */
@@ -2879,6 +2935,21 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * DocumentoComQuestoes
+         * @description Documento da escola com questões nesta habilidade, que quem chama abre na mesa.
+         */
+        DocumentoComQuestoes: {
+            /** Document Id */
+            document_id: string;
+            /**
+             * Nome
+             * @description Nome do arquivo enviado; vazio se o documento não tem.
+             */
+            nome: string;
+            /** Questoes */
+            questoes: number;
+        };
+        /**
          * DocumentoNaLista
          * @description Item de `GET /documents` e de `GET /documents/school/{school_id}`.
          *
@@ -3470,6 +3541,16 @@ export interface components {
              */
             group: string;
         };
+        /**
+         * GrupoDaBncc
+         * @description Unidade temática (MA do EF), campo de atuação (LP) ou competência específica (MA do EM).
+         */
+        GrupoDaBncc: {
+            /** Habilidades */
+            habilidades: components["schemas"]["HabilidadeDoAno"][];
+            /** Nome */
+            nome: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3486,6 +3567,51 @@ export interface components {
             codigo: string;
             /** Descricao */
             descricao?: string | null;
+        };
+        /**
+         * HabilidadeDoAno
+         * @description Uma habilidade do catálogo BNCC de exibição (#545), com o texto oficial.
+         */
+        HabilidadeDoAno: {
+            /** @description Só com `class_id` e quando algum código da turma casa (7 dias); nulo, não zero, sem casamento. */
+            acerto_turma?: components["schemas"]["AcertoDaTurmaNaHabilidade"] | null;
+            /**
+             * Anos
+             * @description Anos do EF (vazio no EM).
+             */
+            anos: number[];
+            /** Campo De Atuacao */
+            campo_de_atuacao?: string | null;
+            /** Codigo */
+            codigo: string;
+            /** Competencia Especifica */
+            competencia_especifica?: number | null;
+            /**
+             * Documentos
+             * @description Só com `class_id`: os documentos com questões aqui que quem chama abre na mesa (dono ou coordenação).
+             */
+            documentos?: components["schemas"]["DocumentoComQuestoes"][] | null;
+            /** Objetos De Conhecimento */
+            objetos_de_conhecimento: string[];
+            /**
+             * Pagina Pdf
+             * @description Página do PDF homologado da BNCC.
+             */
+            pagina_pdf?: number | null;
+            /** Pratica De Linguagem */
+            pratica_de_linguagem?: string | null;
+            /**
+             * Questoes
+             * @description Só com `class_id`: questões da escola nesta habilidade, pela classificação do professor (#539) quando existe, senão a da IA.
+             */
+            questoes?: number | null;
+            /**
+             * Texto
+             * @description Texto oficial da habilidade.
+             */
+            texto: string;
+            /** Unidade Tematica */
+            unidade_tematica?: string | null;
         };
         /**
          * HabilidadeExplorada
@@ -5617,6 +5743,17 @@ export interface components {
             /** Serie */
             serie?: string | null;
         };
+        /** TurmaDaBncc */
+        TurmaDaBncc: {
+            /** Class Id */
+            class_id: string;
+            /** Janela Em Dias */
+            janela_em_dias: number;
+            /** Leitura Cortada */
+            leitura_cortada: boolean;
+            /** Nome */
+            nome: string;
+        };
         /** TurmaDaExploracao */
         TurmaDaExploracao: {
             /** Class Id */
@@ -6033,6 +6170,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeuProgresso"];
+                };
+            };
+        };
+    };
+    bncc_do_ano_api_bncc_get: {
+        parameters: {
+            query: {
+                /** @description `EF01`…`EF09` ou `EM` */
+                ano: string;
+                disciplina: "matematica" | "lingua_portuguesa";
+                /** @description Turma (do professor, da escola do token) para contar questões e acerto */
+                class_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BnccDoAno"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
