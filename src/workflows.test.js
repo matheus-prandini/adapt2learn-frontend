@@ -95,9 +95,13 @@ describe('deploy_game.yml', () => {
 })
 
 describe('deploys de produção: autenticação no GCP', () => {
+  // O job `paridade` do sync_deploy (adapt2learn#589) entra nos DOIS projetos,
+  // só para ler, com auth próprio; o teste dele mora em
+  // scripts/paridade-de-ambientes.test.mjs. Aqui vale o auth do deploy.
+  const semParidade = yaml => yaml.replace(/\n {2}paridade:\n[\s\S]*?(?=\n {2}[a-z-]+:\n)/, '\n')
   const DEPLOYS = ['sync_deploy.yml', 'deploy_game.yml'].map(nome => [
     nome,
-    fs.readFileSync(path.join(PASTA, nome), 'utf8'),
+    semParidade(fs.readFileSync(path.join(PASTA, nome), 'utf8')),
   ])
 
   /** Os passos `google-github-actions/auth`, com o `if` de cada um. */
@@ -480,12 +484,13 @@ describe('sync_deploy.yml: produção só por tag conferida (#181)', () => {
 
   test('nenhum checkout de produção pega a ponta: build no sha da tag, conferidor só scripts/', () => {
     const b = job('build-deploy')
-    expect(b).toMatch(/needs: \[tag\]/)
+    expect(b).toMatch(/needs: \[tag, paridade\]/)
     expect(b).toContain("if: needs.tag.outputs.publicar == 'true' && needs.tag.outputs.sha != ''")
     const checkouts = yaml
       .split(/\n(?=\s+- (?:name|uses):)/)
       .filter(p => p.includes('actions/checkout@'))
-    expect(checkouts).toHaveLength(2)
+    // tag (scripts), paridade (scripts daqui e do backend) e o build (sha da tag).
+    expect(checkouts).toHaveLength(4)
     for (const c of checkouts) {
       const doBuild = c.includes('ref: ${{ needs.tag.outputs.sha }}')
       const soScripts = /sparse-checkout: scripts\s*$/.test(c)

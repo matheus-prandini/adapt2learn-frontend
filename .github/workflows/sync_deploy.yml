@@ -30,6 +30,12 @@ on:
         description: 'Tag da homologação a promover (homolog-AAAA-MM-DD.N)'
         required: true
         type: string
+      seguir_sem_paridade:
+        # adapt2learn#589 (Matheus, 12/12): o job `paridade` para a produção
+        # quando falta nela algo que a homologação tem. Marcado, vira aviso.
+        description: 'Publicar mesmo se faltar na produção algo que a homologação tem (paridade)'
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-producao
@@ -68,16 +74,99 @@ jobs:
           PRODUCAO_AGENDADA: ${{ vars.PRODUCAO_AGENDADA }}
           SITE: https://adapt2learn-api.web.app
         run: node scripts/promover-por-tag.mjs
-      # adapt2learn#586: o que a homologação tem ligado e a produção não. Só avisa.
-      - name: Paridade das variables (homologação × produção, só avisa)
+
+  # Paridade homologação × produção (adapt2learn#586, #589). Em 12/12 o Gael
+  # quebrou em produção porque a URL assinada estava ligada só na homologação.
+  # Compara as variables deste repositório (scripts/paridade-de-ambientes.mjs)
+  # e tira um retrato do GCP dos dois projetos (env e flags da serveGame, CORS
+  # e lifecycle do bucket, papéis das contas próprias) com o
+  # scripts/paridade_de_ambientes.py do backend, a mesma fonte. Faltou na
+  # produção o que a homologação tem: o job falha e o build não sai, salvo
+  # `seguir_sem_paridade`. Peça que a conta não lê é "não lida" e não bloqueia;
+  # sem o secret BACKEND_LEITURA_TOKEN, o GCP inteiro fica "não lido".
+  paridade:
+    name: paridade (homologação × produção)
+    needs: [tag]
+    if: needs.tag.outputs.publicar == 'true' && needs.tag.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SEGUIR_SEM_PARIDADE: ${{ inputs.seguir_sem_paridade }}
+      TEM_LEITURA_DO_BACKEND: ${{ secrets.BACKEND_LEITURA_TOKEN != '' }}
+      HOMOLOG_PROJECT: ${{ vars.STAGING_GCP_PROJECT }}
+      HOMOLOG_BUCKET: ${{ vars.STAGING_STORAGE_BUCKET }}
+      PROD_PROJECT: adapt2learn-api
+      PROD_BUCKET: adapt2learn-api.firebasestorage.app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.x'
+      - name: Variables deste repositório
+        id: variaveis
         continue-on-error: true
         env:
           VARS_JSON: ${{ toJSON(vars) }}
-        run: node scripts/paridade-de-ambientes.mjs
+        run: node scripts/paridade-de-ambientes.mjs --estrito
+
+      - name: GCP sem o script do backend
+        if: env.TEM_LEITURA_DO_BACKEND != 'true'
+        run: echo "::warning title=paridade::Sem o secret BACKEND_LEITURA_TOKEN, o GCP fica não lido (não bloqueia)."
+      - name: Script de paridade (backend)
+        if: env.TEM_LEITURA_DO_BACKEND == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: matheus-prandini/adapt2learn
+          token: ${{ secrets.BACKEND_LEITURA_TOKEN }}
+          path: backend
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: google-github-actions/auth@v3
+        if: env.TEM_LEITURA_DO_BACKEND == 'true' && vars.STAGING_WIF_PROVIDER != ''
+        with:
+          workload_identity_provider: ${{ vars.STAGING_WIF_PROVIDER }}
+          service_account: ${{ vars.STAGING_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+        if: env.TEM_LEITURA_DO_BACKEND == 'true'
+      - name: Retrato da homologação
+        if: env.TEM_LEITURA_DO_BACKEND == 'true'
+        run: |
+          if [ -z "$HOMOLOG_PROJECT" ]; then echo '{}' > "$RUNNER_TEMP/homologacao.json"; exit 0; fi
+          python3 backend/scripts/paridade_de_ambientes.py retrato --grupos servegame,bucket,iam \
+            --projeto "$HOMOLOG_PROJECT" --bucket "$HOMOLOG_BUCKET" --saida "$RUNNER_TEMP/homologacao.json"
+      - uses: google-github-actions/auth@v3
+        if: env.TEM_LEITURA_DO_BACKEND == 'true'
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - name: Retrato da produção
+        if: env.TEM_LEITURA_DO_BACKEND == 'true'
+        run: |
+          python3 backend/scripts/paridade_de_ambientes.py retrato --grupos servegame,bucket,iam \
+            --projeto "$PROD_PROJECT" --bucket "$PROD_BUCKET" --saida "$RUNNER_TEMP/producao.json"
+      - name: Comparar o GCP
+        id: gcp
+        if: env.TEM_LEITURA_DO_BACKEND == 'true'
+        continue-on-error: true
+        run: |
+          python3 backend/scripts/paridade_de_ambientes.py comparar --estrito \
+            "$RUNNER_TEMP/homologacao.json" "$RUNNER_TEMP/producao.json"
+
+      # As duas comparações rodam sempre (o resumo mostra tudo); o portão é este.
+      - name: Portão da paridade
+        if: steps.variaveis.outcome == 'failure' || steps.gcp.outcome == 'failure'
+        run: |
+          echo "::error::Falta na produção o que a homologação tem (ver o resumo). Para publicar mesmo assim: seguir_sem_paridade."
+          exit 1
 
   build-deploy:
-    needs: [tag]
-    if: needs.tag.outputs.publicar == 'true' && needs.tag.outputs.sha != ''
+    needs: [tag, paridade]
+    if: needs.tag.outputs.publicar == 'true' && needs.tag.outputs.sha != '' && needs.paridade.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: read

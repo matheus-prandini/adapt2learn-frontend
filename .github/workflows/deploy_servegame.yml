@@ -24,6 +24,11 @@ name: Deploy serveGame (produção)
 
 on:
   workflow_dispatch:
+    inputs:
+      seguir_sem_paridade:
+        description: 'Publicar mesmo se faltar na produção uma variable que a homologação tem'
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-servegame-producao
@@ -57,14 +62,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # adapt2learn#586: a URL assinada ligada só na homologação quebrou o Gael
-      # em produção (12/12). Só avisa; o CORS e o tokenCreator ficam no workflow
-      # manual paridade-de-ambientes.yml do backend.
-      - name: Paridade das variables (homologação × produção, só avisa)
-        continue-on-error: true
+      # adapt2learn#586/#589: a URL assinada ligada só na homologação quebrou o
+      # Gael em produção (12/12). Falta na produção para o deploy, salvo
+      # `seguir_sem_paridade`; o CORS e o tokenCreator ficam no job `paridade`
+      # do sync_deploy e do ci.yml do backend.
+      - name: Paridade das variables (homologação × produção)
         env:
           VARS_JSON: ${{ toJSON(vars) }}
-        run: node scripts/paridade-de-ambientes.mjs
+          SEGUIR_SEM_PARIDADE: ${{ inputs.seguir_sem_paridade }}
+        run: node scripts/paridade-de-ambientes.mjs --estrito
 
       - name: O código é o revisado
         run: |
