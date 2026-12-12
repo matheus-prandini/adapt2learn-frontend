@@ -5,7 +5,7 @@
 //
 // O aluno sintético entra, a lista de GET /api/games dá o caminho de cada jogo
 // pedido, e o jogo abre com os seis parâmetros do contrato. Durante a
-// observação o canvas recebe um clique e Enter a cada 10 s, para passar de
+// observação o canvas recebe cliques (centro e faixa de baixo) e Enter a cada 10 s, para passar de
 // tela de título. Cada requisição a /api/ vira método + caminho normalizado +
 // status (regras em scripts/e2e/rede-dos-jogos.mjs), mais a categoria da
 // escola que o jogo mandou (adapt2learn#118: igual, diferente ou vazia em
@@ -32,6 +32,14 @@ import {
 } from '../../scripts/e2e/rede-dos-jogos.mjs'
 
 const PEDIDOS = listaDoInput(process.env.OBSERVAR_JOGOS)
+/** Onde clicar no canvas a cada 10 s, em fração da largura e da altura. */
+const PONTOS_DE_CLIQUE = [
+  [0.5, 0.5],
+  [0.5, 0.65],
+  [0.5, 0.8],
+  [0.3, 0.75],
+  [0.7, 0.75],
+]
 const SEGUNDOS = Math.min(Math.max(Number(process.env.OBSERVAR_SEGUNDOS) || 90, 15), 300)
 
 test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) => {
@@ -188,7 +196,16 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
     while (Date.now() < fim) {
       await page.waitForTimeout(Math.min(10_000, Math.max(0, fim - Date.now())))
       if (carregou && Date.now() < fim) {
-        await canvas.click({ timeout: 5_000 }).catch(() => {})
+        // Centro e a faixa de baixo, onde os botões de "jogar" e de resposta
+        // costumam ficar: alcança mais telas do que só o centro (#118).
+        const caixa = await canvas.boundingBox().catch(() => null)
+        const pontos = caixa
+          ? PONTOS_DE_CLIQUE.map(([x, y]) => ({ x: caixa.width * x, y: caixa.height * y }))
+          : [undefined]
+        for (const position of pontos) {
+          await canvas.click({ timeout: 5_000, position }).catch(() => {})
+          await page.waitForTimeout(400)
+        }
         await page.keyboard.press('Enter').catch(() => {})
       }
     }
