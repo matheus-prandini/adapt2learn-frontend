@@ -24,7 +24,16 @@
  * Por padrão é ENSAIO: lista o que copiaria e não escreve nada. Só escreve com
  * `--aplicar`.
  *
- * Uso: `node scripts/copiar-versoes-ativas.mjs --bucket <bucket> [--aplicar]`
+ * `--do-apelido` (só na homologação, recusado no bucket de produção): quando
+ * nenhum ZIP bate, a versão sai do próprio apelido, que é a versão ativa
+ * extraída. Baixa o apelido, confere que o que baixou é o que está no bucket,
+ * passa pelos mesmos portões e publica numa versão nova (data e hora UTC). A
+ * homologação recebeu os jogos só pelo apelido, sem ZIP (espelho da
+ * adapt2learn#394), e sem isto nunca teria pasta versionada. `--jogo <id>` faz
+ * só um jogo.
+ *
+ * Uso: `node scripts/copiar-versoes-ativas.mjs --bucket <bucket> [--aplicar]
+ *   [--do-apelido] [--jogo <id>]`
  * Sai 0 se nenhum jogo deu erro, 1 se algum deu, 2 se faltou argumento.
  */
 import { createHash } from 'node:crypto'
@@ -290,10 +299,43 @@ export function processarJogo(id, mundo) {
       mundo.limpar(pasta)
     }
   }
+  if (mundo.doApelido) return versaoDoApelido(id, apelido, mundo)
   return {
     id,
     situacao: 'sem-versao-que-bata',
     detalhe: `${plano.candidatas.length} ZIP(s) comparado(s)`,
+  }
+}
+
+/** Nome de versão a partir de uma data: AAAAMMDDhhmmss em UTC, como os ZIPs. */
+export function versaoDaData(data) {
+  return data.toISOString().replace(/\D/g, '').slice(0, 14)
+}
+
+/**
+ * Sem ZIP que bata, e só com `--do-apelido` (homologação): publica o próprio
+ * apelido como versão nova. O que baixou tem de bater com o bucket, e passa
+ * pelos mesmos portões de uma versão vinda de ZIP.
+ */
+export function versaoDoApelido(id, apelido, mundo) {
+  const versao = mundo.versaoNova()
+  const pasta = mundo.baixarApelido(id)
+  try {
+    if (!mesmoConteudo(apelido, mundo.manifestoLocal(pasta))) {
+      return {
+        id,
+        situacao: 'sem-versao-que-bata',
+        detalhe: 'o apelido baixado não bate com o bucket',
+      }
+    }
+    const medida = mundo.medir(pasta)
+    if (!medida.publica) return { id, versao, situacao: 'recusada', detalhe: medida.motivo }
+    if (!mundo.aplicar) return { id, versao, situacao: 'copiaria', detalhe: 'do apelido' }
+    if (mundo.jaPublicada(id, versao)) return { id, versao, situacao: 'ja-copiada' }
+    mundo.copiar(pasta, id, versao)
+    return { id, versao, situacao: 'copiada', detalhe: 'do apelido' }
+  } finally {
+    mundo.limpar(pasta)
   }
 }
 
@@ -394,10 +436,25 @@ export function recomprimirJogo(id, mundo) {
   return { id, versao, situacao: 'recomprimida', detalhe: resumoDaCompressao(comprimidos) }
 }
 
-function mundoReal(bucket, aplicar, { comprimir = false } = {}) {
+function mundoReal(bucket, aplicar, { comprimir = false, doApelido = false } = {}) {
   const raiz = `gs://${bucket}`
   return {
     aplicar,
+    doApelido,
+    versaoNova: () => versaoDaData(new Date()),
+    // As pastas de versão ficam de fora (-x), como no rsync do apelido do
+    // deploy_game.yml.
+    baixarApelido: id => {
+      const dir = mkdtempSync(join(tmpdir(), `apelido-${id}-`))
+      const pasta = join(dir, 'apelido')
+      mkdirSync(pasta)
+      rodar(
+        'gsutil',
+        ['-m', '-q', 'rsync', '-r', '-x', '^[0-9]{14}/', `${raiz}/public/games/${id}`, pasta],
+        { stdio: 'inherit' }
+      )
+      return pasta
+    },
     listarPasta: id =>
       lerObjetos(
         JSON.parse(
@@ -492,10 +549,22 @@ async function principal(argv) {
   const aplicar = argv.includes('--aplicar')
   const comprimir = argv.includes('--comprimir')
   const recomprimir = argv.includes('--recomprimir')
+  const doApelido = argv.includes('--do-apelido')
+  const jogo = valor('--jogo')
   if (!bucket || bucket.startsWith('-') || bucket.includes('/')) {
     console.error(
       'uso: node scripts/copiar-versoes-ativas.mjs --bucket <bucket> [--aplicar] [--comprimir|--recomprimir --site https://…]'
     )
+    return 2
+  }
+  if (argv.includes('--jogo') && !ID.test(jogo)) {
+    console.error('::error::--jogo pede um id de jogo (letras e números).')
+    return 2
+  }
+  // O apelido como versão é só para a homologação, que não tem os ZIPs: na
+  // produção a versão sai sempre do ZIP publicado.
+  if (doApelido && (bucket.includes('adapt2learn-api') || recomprimir)) {
+    console.error('::error::--do-apelido é só da homologação, e não vale com --recomprimir.')
     return 2
   }
   // Objeto em gzip só depois de a serveGame do site saber servi-lo (fe#236): a
@@ -506,9 +575,14 @@ async function principal(argv) {
     )
     return 1
   }
-  const mundo = mundoReal(bucket, aplicar, { comprimir })
+  const mundo = mundoReal(bucket, aplicar, { comprimir, doApelido })
   const resultados = []
-  for (const id of idsDoBucket(bucket)) {
+  const ids = idsDoBucket(bucket).filter(id => !jogo || id === jogo)
+  if (jogo && !ids.length) {
+    console.error(`::error::O jogo ${jogo} não está no bucket.`)
+    return 1
+  }
+  for (const id of ids) {
     let r
     try {
       r = recomprimir ? recomprimirJogo(id, mundo) : processarJogo(id, mundo)

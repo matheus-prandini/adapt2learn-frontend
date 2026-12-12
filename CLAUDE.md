@@ -458,6 +458,10 @@ passe.
   publicadas e com os ZIPs, sem ler o Firestore. É idempotente (pula o que
   tem `.publicada`) e nunca apaga nem sobrescreve. Resumo por jogo no run.
   Lógica em `scripts/copiar-versoes-ativas.mjs`.
+  A homologação recebeu os jogos só pelo apelido, sem ZIP: lá, o input
+  `do_apelido` publica o próprio apelido como versão nova quando nenhum ZIP
+  bate (baixa, confere com o bucket, passa pelos mesmos portões; recusado na
+  produção), e `jogo` limita a um id.
 
 **Cuidado real:** merge na `main` não publica na hora, mas entra no próximo
 lote (homologação no mesmo dia; produção no próximo disparo manual), que só
