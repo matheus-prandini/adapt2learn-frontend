@@ -7,8 +7,10 @@
 // pedido, e o jogo abre com os seis parâmetros do contrato. Durante a
 // observação o canvas recebe um clique e Enter a cada 10 s, para passar de
 // tela de título. Cada requisição a /api/ vira método + caminho normalizado +
-// status (regras em scripts/e2e/rede-dos-jogos.mjs). Nada de corpo, de query
-// nem de uid sai no log ou no resumo.
+// status (regras em scripts/e2e/rede-dos-jogos.mjs), mais a categoria da
+// escola que o jogo mandou (adapt2learn#118: igual, diferente ou vazia em
+// relação à escola da conta). Nada de corpo, de query, de escola nem de uid
+// sai no log ou no resumo.
 //
 // Requisição a /api/ fora da homologação (o site e a API dela, E2E_API_URL), ou
 // a host da produção, é abortada antes de sair e anotada como "bloqueada".
@@ -19,6 +21,7 @@ import { rotasDoContrato } from '../../scripts/medir-caminhos-dos-jogos.mjs'
 import {
   agregar,
   deveBloquear,
+  escolaDaRequisicao,
   jogosPedidos,
   listaDoInput,
   pedidosPeloApelido,
@@ -98,6 +101,15 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
     if (!registrosDoJogo) return
     const r = registroDaRequisicao(req.url(), req.method(), origem, sensiveis)
     if (!r) return
+    // #118: só a categoria (igual, diferente, vazia ou nada) da escola que o
+    // jogo mandou, comparada com a da conta. O valor nunca sai daqui.
+    let corpo = null
+    try {
+      corpo = req.postData()
+    } catch {
+      // corpo binário ou ilegível: conta só a query
+    }
+    r.escola = escolaDaRequisicao(req.url(), corpo, String(perfil?.school_id ?? ''))
     registrosDoJogo.push(r)
     porRequisicao.set(req, r)
   })
