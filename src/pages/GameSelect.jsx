@@ -12,7 +12,7 @@ import { useProfile } from '../auth/ProfileContext'
 import { listWordChallengesForSchool } from '../api/wordChallengesApi'
 import { lerOfertaDaEscola } from '../api/ofertaDaEscolaApi'
 import { apoioDaEscolha } from '../utils/errosDaEscolha'
-import { EXPLICACAO_SEM_ESCOLA, situacaoDaTurma } from '../utils/entradaNaTurma'
+import { orientacaoSemEscola } from '../utils/entradaNaTurma'
 import EntrarNaTurma from '../components/EntrarNaTurma'
 import {
   buildContentCatalog,
@@ -125,22 +125,22 @@ export default function GameSelect() {
   }, [discipline, subarea, subareaOptions])
 
   if (loading) return <Loader label="Carregando os jogos…" />
-  if (situacaoDaTurma(profile) === 'sem-escola') {
+  const semEscola = orientacaoSemEscola(profile)
+  if (semEscola?.tipo === 'codigo') {
     // #136: o código da turma define a escola. Aceito o código, o perfil é
     // recarregado, o school_id chega e a grade de jogos carrega aqui mesmo.
     return (
       <AppShell width="md" back="/">
         <PageHead title="Escolha um jogo" />
-        <EntrarNaTurma aoEntrar={refresh} explicacao={EXPLICACAO_SEM_ESCOLA} focarAoAbrir />
+        <EntrarNaTurma aoEntrar={refresh} explicacao={semEscola.texto} focarAoAbrir />
       </AppShell>
     )
   }
-  if (!schoolId) {
+  if (semEscola) {
+    // #220 (AL2): quem não é aluno não entra por código; o texto diz o caminho real.
     return (
       <AppShell width="md" back="/">
-        <Alert tone="error">
-          Seu perfil não tem uma escola vinculada. Fale com o administrador.
-        </Alert>
+        <Alert tone="info">{semEscola.texto}</Alert>
       </AppShell>
     )
   }

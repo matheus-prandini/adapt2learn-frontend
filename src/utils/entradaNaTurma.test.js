@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
+  AVISO_EQUIPE_SEM_ESCOLA,
+  AVISO_PERFIL_NAO_CARREGOU,
+  AVISO_PROFESSOR_SEM_ESCOLA,
+  EXPLICACAO_SEM_ESCOLA,
   codigoCompleto,
   limparCodigo,
   mensagemDaEntrada,
+  orientacaoSemEscola,
   situacaoDaTurma,
   turmaDoPerfil,
 } from './entradaNaTurma'
@@ -104,5 +110,68 @@ describe('situacaoDaTurma (#136)', () => {
     expect(situacaoDaTurma({ role: 'teacher' })).toBe('nao-aluno')
     expect(situacaoDaTurma({ role: 'admin', school_id: 'x' })).toBe('nao-aluno')
     expect(situacaoDaTurma(null)).toBe('nao-aluno')
+  })
+})
+
+describe('orientacaoSemEscola (#220, atrito AL2)', () => {
+  it('com escola no perfil, nada a orientar', () => {
+    expect(orientacaoSemEscola({ role: 'student', school_id: 'esc-sintetica' })).toBeNull()
+    expect(orientacaoSemEscola({ role: 'teacher', school_id: 'esc-sintetica' })).toBeNull()
+  })
+
+  it('aluno sem escola recebe o campo do código, com a frase curta acima', () => {
+    for (const school_id of [undefined, null, '', '   ', 42]) {
+      expect(orientacaoSemEscola({ role: 'student', school_id })).toEqual({
+        tipo: 'codigo',
+        texto: EXPLICACAO_SEM_ESCOLA,
+      })
+    }
+  })
+
+  it('professor (aprovado ou em aprovação) sem escola: convite ou aprovação da coordenação', () => {
+    for (const role of ['teacher', 'teacher_pending']) {
+      expect(orientacaoSemEscola({ role })).toEqual({
+        tipo: 'aviso',
+        texto: AVISO_PROFESSOR_SEM_ESCOLA,
+      })
+    }
+  })
+
+  it('coordenação, admin ou papel desconhecido sem escola: a equipe da plataforma', () => {
+    for (const role of ['school_admin', 'admin', 'outro', undefined]) {
+      expect(orientacaoSemEscola({ role })).toEqual({
+        tipo: 'aviso',
+        texto: AVISO_EQUIPE_SEM_ESCOLA,
+      })
+    }
+  })
+
+  it('perfil que não carregou não é tratado como falta de escola', () => {
+    for (const perfil of [null, undefined, 'x']) {
+      expect(orientacaoSemEscola(perfil)).toEqual({
+        tipo: 'aviso',
+        texto: AVISO_PERFIL_NAO_CARREGOU,
+      })
+    }
+  })
+
+  it('nenhuma mensagem manda "falar com o administrador", e a do aluno é curta', () => {
+    const textos = [
+      EXPLICACAO_SEM_ESCOLA,
+      AVISO_PROFESSOR_SEM_ESCOLA,
+      AVISO_EQUIPE_SEM_ESCOLA,
+      AVISO_PERFIL_NAO_CARREGOU,
+    ]
+    for (const t of textos) expect(t).not.toMatch(/administrador/i)
+    expect(EXPLICACAO_SEM_ESCOLA).toMatch(/código/)
+    expect(EXPLICACAO_SEM_ESCOLA.split(/\s+/).length).toBeLessThanOrEqual(16)
+  })
+
+  it('a frase antiga sumiu das telas', () => {
+    for (const arquivo of ['../pages/GameSelect.jsx', '../pages/TeacherCreation.jsx']) {
+      const fonte = readFileSync(new URL(arquivo, import.meta.url), 'utf8')
+      expect(fonte).not.toMatch(/Fale com o administrador/)
+      expect(fonte).toMatch(/orientacaoSemEscola\(profile\)/)
+    }
   })
 })

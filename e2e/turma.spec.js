@@ -11,6 +11,7 @@
 // primeira vez por ele.
 import { expect, test } from '@playwright/test'
 import { entrar } from './apoio.js'
+import { EXPLICACAO_SEM_ESCOLA } from '../src/utils/entradaNaTurma.js'
 import { codigoDoRotulo, codigoErradoPara, nomeDaTurmaDoE2E } from '../scripts/e2e/regras.mjs'
 
 test.describe('turma', () => {
@@ -120,6 +121,8 @@ test.describe('turma', () => {
         }
         await expect(campoSemEscola).toBeFocused()
         await expect(semEscola.getByText(/Fale com o administrador/)).toHaveCount(0)
+        // #220 (AL2): a frase acima do campo diz o que fazer.
+        await expect(semEscola.getByText(EXPLICACAO_SEM_ESCOLA, { exact: true })).toBeVisible()
       })
 
       await test.step('aluno sem escola: entra e vê a grade, sem recarregar', async () => {
