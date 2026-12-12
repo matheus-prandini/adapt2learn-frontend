@@ -514,6 +514,63 @@ export function leituraDoUserId(texto, { binario = false } = {}) {
   return citado ? 'citado' : 'nada'
 }
 
+// --- school_id (adapt2learn#118) ---------------------------------------------
+
+/**
+ * De onde o jogo tira a escola que manda à API (adapt2learn#118). A plataforma
+ * passa `school_id` na URL do jogo, com a escola do token; o passo 2 da #118
+ * recusa (403) a escola que diverge do token. Um jogo que manda escola **sem**
+ * tirá-la da URL (valor fixo, outra fonte) é o que quebraria.
+ */
+export const ORIGEM_DA_ESCOLA = Object.freeze({
+  'da-url': 'da URL da plataforma',
+  'manda-sem-url': '**manda, sem leitura da URL achada**',
+  'nao-manda': 'não manda',
+})
+
+const ESCOLA = /(?<![A-Za-z0-9_])(?:school_id|schoolId|SchoolId)(?![A-Za-z0-9_])/g
+const LE_ESCOLA_NO_TEXTO =
+  /\.get\(\s*['"`]school_id['"`]\s*\)|[?&]school_id=([^&'"`]*)?['"`]?\s*\)?\s*\.exec|\[\s*['"]school_id['"]\s*\]/
+const LEITURA_PERTO_DA_ESCOLA =
+  /location\.search|location\.href|URLSearchParams|absoluteURL|(?<![A-Za-z0-9_])(?:user_id|game_id|session_number|discipline|subarea)(?![A-Za-z0-9_])/
+
+/**
+ * Se o texto (ou o binário lido em latin1) cita a escola (`manda`) e se a lê da
+ * URL (`le`). No texto, a leitura é `URLSearchParams.get('school_id')` (ou
+ * `['school_id']`); no binário, `school_id` perto de uma leitura de query ou de
+ * outro parâmetro que a plataforma passa (a mesma régua do `user_id`). Citar
+ * a escola não prova que o jogo a manda, e não achar leitura não prova que
+ * ela não existe: o resultado é para gente conferir.
+ * @param {string} texto
+ * @param {{ binario?: boolean }} [opcoes]
+ * @returns {{ manda: boolean, le: boolean }}
+ */
+export function escolaDoTexto(texto, { binario = false } = {}) {
+  const fonte = binario ? texto : semComentarios(texto)
+  let manda = false
+  let le = !binario && LE_ESCOLA_NO_TEXTO.test(fonte)
+  for (const m of fonte.matchAll(ESCOLA)) {
+    manda = true
+    if (le || !binario) break
+    const ini = Math.max(0, m.index - JANELA_DO_USER_ID)
+    const fim = Math.min(fonte.length, m.index + m[0].length + JANELA_DO_USER_ID)
+    if (LEITURA_PERTO_DA_ESCOLA.test(fonte.slice(ini, fim))) le = true
+  }
+  return { manda, le }
+}
+
+/**
+ * A classe do jogo, juntando o que os arquivos dizem.
+ * @param {{ manda: boolean, le: boolean }[]} partes
+ * @returns {'da-url' | 'manda-sem-url' | 'nao-manda'}
+ */
+export function origemDaEscola(partes) {
+  const manda = partes.some(p => p.manda)
+  const le = partes.some(p => p.le)
+  if (!manda) return 'nao-manda'
+  return le ? 'da-url' : 'manda-sem-url'
+}
+
 /** O mais forte de dois resultados: `le` vence `citado`, que vence `nada`. */
 function maisForte(a, b) {
   const ordem = { nada: 0, citado: 1, le: 2 }
@@ -543,6 +600,7 @@ export function medirJogo(pasta) {
   const brutos = []
   const apiVista = new Set()
   let userId = 'nada'
+  const escola = []
   const juntaApi = (arquivo, lista) => {
     for (const a of lista) {
       if (apiVista.has(`${a.via} ${a.trecho}`)) continue
@@ -573,6 +631,7 @@ export function medirJogo(pasta) {
       juntaApi(nome, chamadasComHost(texto))
       brutos.push(...caminhosDaApi(texto, { binario: true }))
       userId = maisForte(userId, leituraDoUserId(texto, { binario: true }))
+      escola.push(escolaDoTexto(texto, { binario: true }))
       continue
     }
     lidos += 1
@@ -583,8 +642,18 @@ export function medirJogo(pasta) {
     juntaApi(nome, chamadasComHost(texto))
     brutos.push(...caminhosDaApi(texto))
     userId = maisForte(userId, leituraDoUserId(texto))
+    escola.push(escolaDoTexto(texto))
   }
-  return { lidos, binarios, ilegiveis, achados, api, caminhos: juntarCaminhos(brutos), userId }
+  return {
+    lidos,
+    binarios,
+    ilegiveis,
+    achados,
+    api,
+    caminhos: juntarCaminhos(brutos),
+    userId,
+    escola: origemDaEscola(escola),
+  }
 }
 
 /** Os `/api/…` sem host (achados `neutro`) passam pela reescrita do Hosting. */
@@ -648,6 +717,7 @@ export function relatorio(resultados) {
   )
   linhas.push('', relatorioDaEntrada(resultados))
   linhas.push('', relatorioDoUserId(resultados))
+  linhas.push('', relatorioDaEscola(resultados))
   linhas.push('', relatorioDosCaminhos(resultados))
   return linhas.join('\n')
 }
@@ -780,6 +850,27 @@ export function relatorioDoUserId(resultados) {
     '',
     `Leem user_id: ${conta('le')} de ${resultados.length}. Citam sem leitura perto: ` +
       `${conta('citado')}. Não achado: ${conta('nada')} (não prova que o jogo não lê).`
+  )
+  return linhas.join('\n')
+}
+
+/**
+ * De onde cada jogo tira o `school_id` que manda (adapt2learn#118): uma linha
+ * por jogo e o agregado. Só id de jogo e a classe; nenhum valor.
+ * @param {{ id: string, escola?: 'da-url' | 'manda-sem-url' | 'nao-manda' }[]} resultados
+ */
+export function relatorioDaEscola(resultados) {
+  const linhas = ['## De onde os jogos tiram o school_id (adapt2learn#118)', '']
+  linhas.push('| jogo | school_id |', '|---|---|')
+  for (const r of resultados) {
+    linhas.push(`| ${r.id} | ${ORIGEM_DA_ESCOLA[r.escola ?? 'nao-manda']} |`)
+  }
+  const conta = tipo => resultados.filter(r => (r.escola ?? 'nao-manda') === tipo).length
+  linhas.push(
+    '',
+    `Da URL da plataforma: ${conta('da-url')} de ${resultados.length}. ` +
+      `Mandam sem leitura da URL achada: ${conta('manda-sem-url')} (conferir: é o que o 403 do passo 2 quebraria). ` +
+      `Não mandam: ${conta('nao-manda')}.`
   )
   return linhas.join('\n')
 }
