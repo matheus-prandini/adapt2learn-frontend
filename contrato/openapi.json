@@ -286,6 +286,28 @@
         "title": "AjusteDeModeracao",
         "type": "object"
       },
+      "AjusteIaDoProfessor": {
+        "additionalProperties": false,
+        "description": "O ajuste da escola: só aperta. ``cota_diaria`` ausente = vale a plataforma.",
+        "properties": {
+          "cota_diaria": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Teto da escola; não pode passar do da plataforma. null = vale a plataforma.",
+            "title": "Cota Diaria"
+          }
+        },
+        "title": "AjusteIaDoProfessor",
+        "type": "object"
+      },
       "AlocacaoDoEstudo": {
         "additionalProperties": true,
         "description": "`POST /study/allocate`: a proposta (dry-run) ou a aplicada, com a semente.",
@@ -728,6 +750,33 @@
         "title": "BancoDePalavras",
         "type": "object"
       },
+      "BlocoDoRoteiro": {
+        "additionalProperties": false,
+        "properties": {
+          "minutos": {
+            "title": "Minutos",
+            "type": "integer"
+          },
+          "passos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Passos",
+            "type": "array"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "minutos",
+          "passos"
+        ],
+        "title": "BlocoDoRoteiro",
+        "type": "object"
+      },
       "Body_upload_file_api_upload_post": {
         "properties": {
           "discipline": {
@@ -961,6 +1010,27 @@
           "validacao"
         ],
         "title": "CenarioDaMedicao",
+        "type": "object"
+      },
+      "CitacaoDoDocumento": {
+        "additionalProperties": false,
+        "properties": {
+          "inicio": {
+            "description": "Onde o trecho começa no texto do documento, em caracteres.",
+            "title": "Inicio",
+            "type": "integer"
+          },
+          "trecho": {
+            "description": "O texto citado, copiado do documento (não da IA).",
+            "title": "Trecho",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trecho",
+          "inicio"
+        ],
+        "title": "CitacaoDoDocumento",
         "type": "object"
       },
       "ClassificacaoDaIA": {
@@ -1490,6 +1560,22 @@
         "title": "ConfigDoEstudo",
         "type": "object"
       },
+      "ConfigIaDoProfessor": {
+        "additionalProperties": false,
+        "description": "A config da plataforma. ``0`` desliga os pedidos de IA de todo professor.",
+        "properties": {
+          "cota_diaria": {
+            "default": 30,
+            "description": "Pedidos de IA por professor por dia, somando as tarefas.",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Cota Diaria",
+            "type": "integer"
+          }
+        },
+        "title": "ConfigIaDoProfessor",
+        "type": "object"
+      },
       "ConfigIaDosJogos": {
         "additionalProperties": false,
         "description": "A config inteira, como a plataforma grava em ``app_config/ia_dos_jogos``.",
@@ -1752,6 +1838,88 @@
           "correta"
         ],
         "title": "CorrecaoDaQuestao",
+        "type": "object"
+      },
+      "CotaDaEscolaResposta": {
+        "additionalProperties": false,
+        "properties": {
+          "ajuste": {
+            "$ref": "#/components/schemas/AjusteIaDoProfessor",
+            "description": "O ajuste gravado na escola ({} = nenhum)."
+          },
+          "cota_diaria": {
+            "description": "O que vale para cada professor da escola por dia.",
+            "title": "Cota Diaria",
+            "type": "integer"
+          },
+          "teto": {
+            "$ref": "#/components/schemas/ConfigIaDoProfessor",
+            "description": "O teto: a config da plataforma."
+          }
+        },
+        "required": [
+          "ajuste",
+          "teto",
+          "cota_diaria"
+        ],
+        "title": "CotaDaEscolaResposta",
+        "type": "object"
+      },
+      "CotaDaPlataformaResposta": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/ConfigIaDoProfessor"
+          },
+          "origem": {
+            "description": "documento: gravada; piso: sem documento, vale o padrão (30); documento_invalido: o gravado não valida e vale o piso até ser regravado.",
+            "enum": [
+              "documento",
+              "piso",
+              "documento_invalido"
+            ],
+            "title": "Origem",
+            "type": "string"
+          },
+          "versao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sobe a cada gravação; null no piso.",
+            "title": "Versao"
+          }
+        },
+        "required": [
+          "config",
+          "origem"
+        ],
+        "title": "CotaDaPlataformaResposta",
+        "type": "object"
+      },
+      "CotaDoProfessor": {
+        "additionalProperties": false,
+        "properties": {
+          "cota_diaria": {
+            "description": "Pedidos de IA por professor por dia.",
+            "title": "Cota Diaria",
+            "type": "integer"
+          },
+          "restantes_hoje": {
+            "description": "Pedidos de IA que o professor ainda tem hoje.",
+            "title": "Restantes Hoje",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "restantes_hoje",
+          "cota_diaria"
+        ],
+        "title": "CotaDoProfessor",
         "type": "object"
       },
       "CustoDaEscola": {
@@ -2043,6 +2211,28 @@
           "download_url"
         ],
         "title": "DeployRegisterRequest",
+        "type": "object"
+      },
+      "DescartesDaGeracao": {
+        "additionalProperties": false,
+        "properties": {
+          "alternativa_fora_do_tipo": {
+            "default": 0,
+            "title": "Alternativa Fora Do Tipo",
+            "type": "integer"
+          },
+          "outra_dificuldade": {
+            "default": 0,
+            "title": "Outra Dificuldade",
+            "type": "integer"
+          },
+          "outra_habilidade": {
+            "default": 0,
+            "title": "Outra Habilidade",
+            "type": "integer"
+          }
+        },
+        "title": "DescartesDaGeracao",
         "type": "object"
       },
       "DetalheDoConflitoDoEstudo": {
@@ -3475,6 +3665,76 @@
           }
         },
         "title": "GamePatch",
+        "type": "object"
+      },
+      "GeracaoDaCelula": {
+        "additionalProperties": false,
+        "properties": {
+          "criadas": {
+            "title": "Criadas",
+            "type": "integer"
+          },
+          "descartes": {
+            "$ref": "#/components/schemas/DescartesDaGeracao"
+          },
+          "dificuldade": {
+            "title": "Dificuldade",
+            "type": "string"
+          },
+          "execucao_id": {
+            "title": "Execucao Id",
+            "type": "string"
+          },
+          "habilidade": {
+            "title": "Habilidade",
+            "type": "string"
+          },
+          "pedidas": {
+            "title": "Pedidas",
+            "type": "integer"
+          },
+          "question_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Question Ids",
+            "type": "array"
+          },
+          "restantes_hoje": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Saldo da cota logo depois do pedido (só na criação).",
+            "title": "Restantes Hoje"
+          },
+          "status": {
+            "enum": [
+              "pendente",
+              "gerando",
+              "concluida",
+              "falhou",
+              "interrompida"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "execucao_id",
+          "status",
+          "habilidade",
+          "dificuldade",
+          "pedidas",
+          "criadas",
+          "question_ids",
+          "descartes"
+        ],
+        "title": "GeracaoDaCelula",
         "type": "object"
       },
       "GeracaoPersonalizadaIniciada": {
@@ -5939,6 +6199,46 @@
         "title": "ParticipanteDoEstudo",
         "type": "object"
       },
+      "PedidoComoAplicar": {
+        "additionalProperties": false,
+        "properties": {
+          "doc_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Documento do professor (opcional).",
+            "title": "Doc Id"
+          },
+          "habilidade": {
+            "description": "Código BNCC do catálogo (EF06MA07) ou habilidade do jogo presente no painel.",
+            "examples": [
+              "EF06MA07",
+              "adicao"
+            ],
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Habilidade",
+            "type": "string"
+          },
+          "outras_ideias": {
+            "default": false,
+            "title": "Outras Ideias",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "habilidade"
+        ],
+        "title": "PedidoComoAplicar",
+        "type": "object"
+      },
       "PedidoDeClassificacao": {
         "additionalProperties": false,
         "description": "O corpo de ``PUT .../classificacao``: os quatro campos, sempre (#539).\n\n``habilidade`` é um código do catálogo BNCC; dificuldade e Bloom são os\nvalores da geração. ``null`` diz \"sem valor\".",
@@ -6113,6 +6413,40 @@
         "title": "PedidoDeEntrada",
         "type": "object"
       },
+      "PedidoDeGeracao": {
+        "additionalProperties": false,
+        "properties": {
+          "dificuldade": {
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "title": "Dificuldade",
+            "type": "string"
+          },
+          "habilidade": {
+            "description": "Código BNCC.",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Habilidade",
+            "type": "string"
+          },
+          "quantidade": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Quantidade",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "habilidade",
+          "dificuldade",
+          "quantidade"
+        ],
+        "title": "PedidoDeGeracao",
+        "type": "object"
+      },
       "PedidoDeLeitura": {
         "additionalProperties": false,
         "description": "O pedido de ``PUT``. Estrito: ``\"true\"`` e ``1`` não viram booleano.",
@@ -6234,6 +6568,22 @@
           "subareas"
         ],
         "title": "PedidoDeOferta",
+        "type": "object"
+      },
+      "PedidoDePergunta": {
+        "additionalProperties": false,
+        "properties": {
+          "pergunta": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Pergunta",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pergunta"
+        ],
+        "title": "PedidoDePergunta",
         "type": "object"
       },
       "PedidoDeSugestao": {
@@ -6952,6 +7302,65 @@
         "title": "RespostaDaConversa",
         "type": "object"
       },
+      "RespostaDaPergunta": {
+        "additionalProperties": false,
+        "properties": {
+          "citacoes": {
+            "items": {
+              "$ref": "#/components/schemas/CitacaoDoDocumento"
+            },
+            "title": "Citacoes",
+            "type": "array"
+          },
+          "cota_diaria": {
+            "title": "Cota Diaria",
+            "type": "integer"
+          },
+          "resposta": {
+            "title": "Resposta",
+            "type": "string"
+          },
+          "restantes_hoje": {
+            "title": "Restantes Hoje",
+            "type": "integer"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "trata_do_assunto": {
+            "description": "false quando o documento não trata do que foi perguntado.",
+            "title": "Trata Do Assunto",
+            "type": "boolean"
+          },
+          "trechos_enviados": {
+            "description": "Quantos trechos do documento foram à IA.",
+            "title": "Trechos Enviados",
+            "type": "integer"
+          },
+          "trechos_no_documento": {
+            "title": "Trechos No Documento",
+            "type": "integer"
+          },
+          "versao_do_prompt": {
+            "title": "Versao Do Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resposta",
+          "trata_do_assunto",
+          "citacoes",
+          "rotulo",
+          "restantes_hoje",
+          "cota_diaria",
+          "versao_do_prompt",
+          "trechos_enviados",
+          "trechos_no_documento"
+        ],
+        "title": "RespostaDaPergunta",
+        "type": "object"
+      },
       "RespostaDeAluno": {
         "additionalProperties": true,
         "description": "Um documento de `user_responses`, com o `id` dele (`GET /user_responses`).\n\nOs campos são os que `POST /user_responses` grava hoje. Documento antigo\npode não ter algum deles, por isso todos são opcionais menos o `id`.",
@@ -7223,6 +7632,115 @@
           "participants"
         ],
         "title": "RosterDoEstudo",
+        "type": "object"
+      },
+      "RoteiroDeAula": {
+        "additionalProperties": false,
+        "properties": {
+          "blocos": {
+            "items": {
+              "$ref": "#/components/schemas/BlocoDoRoteiro"
+            },
+            "title": "Blocos",
+            "type": "array"
+          },
+          "class_id": {
+            "title": "Class Id",
+            "type": "string"
+          },
+          "codigos_bncc": {
+            "description": "Os códigos BNCC do catálogo usados no prompt.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Codigos Bncc",
+            "type": "array"
+          },
+          "do_cache": {
+            "title": "Do Cache",
+            "type": "boolean"
+          },
+          "foco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O que retomar, pelos números da turma; nulo sem dado da turma.",
+            "title": "Foco"
+          },
+          "gerado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gerado Em"
+          },
+          "habilidade": {
+            "title": "Habilidade",
+            "type": "string"
+          },
+          "outras_ideias_restantes": {
+            "title": "Outras Ideias Restantes",
+            "type": "integer"
+          },
+          "questoes_do_documento": {
+            "description": "Ids das questões do documento nesta habilidade (até 8).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Questoes Do Documento",
+            "type": "array"
+          },
+          "restantes_hoje": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Saldo da cota depois deste pedido; nulo quando veio do cache.",
+            "title": "Restantes Hoje"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "semana": {
+            "title": "Semana",
+            "type": "string"
+          },
+          "versao_do_prompt": {
+            "title": "Versao Do Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "habilidade",
+          "codigos_bncc",
+          "semana",
+          "foco",
+          "blocos",
+          "questoes_do_documento",
+          "rotulo",
+          "versao_do_prompt",
+          "gerado_em",
+          "outras_ideias_restantes",
+          "do_cache",
+          "restantes_hoje"
+        ],
+        "title": "RoteiroDeAula",
         "type": "object"
       },
       "Saida": {
@@ -9613,6 +10131,63 @@
         "summary": "Gerar Codigo"
       }
     },
+    "/api/classes/{class_id}/como-aplicar": {
+      "post": {
+        "description": "Aquecimento, atividade e verificação, com o material do professor se vier ``doc_id``.\n\nQuem pode é quem vê o painel da turma (``exigir_turma``). Recurso\n``ia_do_professor`` desligado: 404. Escola com estudo: 409 (como a #349).\nSó agregado da turma vai ao prompt. Um roteiro por turma, habilidade,\ndocumento e semana fica em cache (``classes/{id}/sugestoes``, prefixo\n``ca_``); \"outras ideias\" no máximo 2 vezes por semana. A cota só é gasta\nquando a IA é chamada.",
+        "operationId": "como_aplicar_habilidade_api_classes__class_id__como_aplicar_post",
+        "parameters": [
+          {
+            "description": "ID da turma",
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "description": "ID da turma",
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoComoAplicar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoteiroDeAula"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Roteiro de aula por IA para uma habilidade, pela turma (#549)"
+      }
+    },
     "/api/classes/{class_id}/painel": {
       "get": {
         "description": "Quem jogou, tempo respondendo, acerto por habilidade e travas da semana (#150).\n\nCada habilidade vem com o texto curto do catálogo ao lado do código (#355).\n``evolucao`` traz a turma semana a semana, da mais antiga para a de hoje (#536).",
@@ -10185,6 +10760,119 @@
         "summary": "Explorar o documento: habilidades BNCC × dificuldade, buracos, mapa e turma"
       }
     },
+    "/api/documents/{doc_id}/gerar": {
+      "post": {
+        "description": "Enfileira a geração e devolve o ``execucao_id``; a tela acompanha pelo GET.\n\nRecusa antes de gastar: escola com estudo (409), subárea do pool do piloto\n(409, decisão da triagem na #548: a questão nova entraria no pool que um\nbraço recebe; sem conseguir ler a config, recusa), documento sem trecho da\nhabilidade (422). A cota é gasta por questão pedida e volta para o que o\njob não gravar.",
+        "operationId": "gerar_para_celula_api_documents__doc_id__gerar_post",
+        "parameters": [
+          {
+            "description": "ID do documento",
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "description": "ID do documento",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeGeracao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeracaoDaCelula"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Gera questões para uma célula vazia (habilidade × dificuldade) do documento (#548)"
+      }
+    },
+    "/api/documents/{doc_id}/gerar/{execucao_id}": {
+      "get": {
+        "operationId": "andamento_da_geracao_api_documents__doc_id__gerar__execucao_id__get",
+        "parameters": [
+          {
+            "description": "ID do documento",
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "description": "ID do documento",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "execucao_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Execucao Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeracaoDaCelula"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O andamento de uma geração para a célula (#548)"
+      }
+    },
     "/api/documents/{doc_id}/mapa": {
       "get": {
         "description": "Conceitos em camadas, pré-requisitos e habilidades BNCC do documento (#540).\n\nDocumento sem grafo (gerador simples ou antigo) responde 404 com\n``detail: \"sem_mapa\"``, diferente do 404 de documento alheio.",
@@ -10232,6 +10920,62 @@
         "summary": "O mapa de conceitos (EduKG) do documento, só para leitura"
       }
     },
+    "/api/documents/{doc_id}/perguntar": {
+      "post": {
+        "operationId": "perguntar_ao_documento_api_documents__doc_id__perguntar_post",
+        "parameters": [
+          {
+            "description": "ID do documento",
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "description": "ID do documento",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDePergunta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaDaPergunta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O professor pergunta ao documento; a resposta cita o trecho (#547)"
+      }
+    },
     "/api/escola/equipe": {
       "get": {
         "operationId": "equipe_da_minha_escola_api_escola_equipe_get",
@@ -10257,6 +11001,70 @@
           }
         ],
         "summary": "A coordenação vê a equipe da própria escola: nome, papel e estado, sem e-mail"
+      }
+    },
+    "/api/escola/ia-do-professor": {
+      "get": {
+        "operationId": "ler_ajuste_da_escola_api_escola_ia_do_professor_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CotaDaEscolaResposta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A cota de IA dos professores da escola do token (#554)"
+      },
+      "put": {
+        "operationId": "gravar_ajuste_da_escola_api_escola_ia_do_professor_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AjusteIaDoProfessor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CotaDaEscolaResposta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O school_admin aperta a cota de IA dos professores da própria escola (#554)"
       }
     },
     "/api/escola/ia-dos-jogos": {
@@ -12430,6 +13238,70 @@
         "summary": "Todas as escolas, inteiras e com o que falta de termos (só platform_admin)"
       }
     },
+    "/api/plataforma/ia-do-professor": {
+      "get": {
+        "operationId": "ler_config_da_plataforma_api_plataforma_ia_do_professor_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CotaDaPlataformaResposta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A config da IA do professor da plataforma (só platform_admin, #554)"
+      },
+      "put": {
+        "operationId": "gravar_config_da_plataforma_api_plataforma_ia_do_professor_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigIaDoProfessor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CotaDaPlataformaResposta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Grava o teto diário de IA por professor da plataforma (só platform_admin, #554)"
+      }
+    },
     "/api/plataforma/ia-dos-jogos": {
       "get": {
         "operationId": "ler_config_da_plataforma_api_plataforma_ia_dos_jogos_get",
@@ -12515,6 +13387,30 @@
           }
         ],
         "summary": "Mede a moderação com o conjunto sintético em português (só platform_admin)"
+      }
+    },
+    "/api/professor/ia/cota": {
+      "get": {
+        "description": "O saldo do dia, sem gastar. 404 ``recurso_desligado`` sem o recurso na escola.",
+        "operationId": "cota_do_professor_api_professor_ia_cota_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CotaDoProfessor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quantos pedidos de IA o professor ainda tem hoje (#547)"
       }
     },
     "/api/puzzles": {
