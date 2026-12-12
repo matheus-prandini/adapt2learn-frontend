@@ -210,7 +210,9 @@ jobs:
     needs: [deploy]
     if: vars.STAGING_E2E == 'on' && needs.deploy.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 15 até a #225: os testes da mesa do professor somam uns 3 min, e as
+    # chamadas de IA real (perguntar, como aplicar) podem levar até 1 min cada.
+    timeout-minutes: 25
     environment: homologacao
     permissions:
       contents: read
@@ -308,6 +310,11 @@ jobs:
           uv pip install firebase-admin==6.7.0 google-cloud-firestore==2.20.2
           .venv/bin/python -m scripts.resetar_aluno_sem_escola
           .venv/bin/python -m scripts.resetar_escola_piloto
+          # #225 (adapt2learn#575): o documento da mesa do professor e as
+          # turmas com as 8 semanas contadas de agora, para a ficha e a seta
+          # não dependerem de quando a semente rodou, e a correção e a
+          # classificação do E2E anterior voltarem ao da semente.
+          .venv/bin/python -m scripts.preparar_mesa_do_professor
 
       - uses: actions/setup-node@v6
         with:
