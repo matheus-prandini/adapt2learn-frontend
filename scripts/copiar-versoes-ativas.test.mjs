@@ -16,6 +16,8 @@ import {
   versoesDosZips,
   decisaoDoPortao,
   medirPasta,
+  ehLixoDeSistema,
+  tirarLixoDeSistema,
 } from './copiar-versoes-ativas.mjs'
 
 const ID = 'Jogo1'
@@ -332,5 +334,120 @@ describe('extrairZip e manifestoLocal (com zip de verdade)', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+})
+
+describe('lixo de sistema no ZIP (front #232)', () => {
+  const COM_LIXO = manifesto([
+    ...APELIDO,
+    obj('.DS_Store', 6148, 'ds'),
+    obj('Build/.DS_Store', 6148, 'ds2'),
+    obj('__MACOSX/Build/._x.js', 4096, 'mac'),
+    obj('Thumbs.db', 512, 'th'),
+  ])
+
+  it('quais nomes são lixo, e quais não são', () => {
+    for (const n of [
+      '.DS_Store',
+      'Build/.DS_Store',
+      '__MACOSX/index.html',
+      'Build/._x.js',
+      'Thumbs.db',
+      'StreamingAssets/ehthumbs.db',
+      'desktop.ini',
+    ]) {
+      expect(ehLixoDeSistema(n), n).toBe(true)
+    }
+    for (const n of [
+      'index.html',
+      'Build/x.js',
+      'StreamingAssets/openai.json',
+      'DS_Store',
+      'Build/a.DS_Store',
+      '__MACOSX',
+      'Thumbs.db.js',
+    ]) {
+      expect(ehLixoDeSistema(n), n).toBe(false)
+    }
+  })
+
+  it('apelido sem .DS_Store e ZIP com ele: bate, nos dois sentidos', () => {
+    expect(mesmoConteudo(IGUAL_AO_APELIDO, COM_LIXO)).toBe(true)
+    expect(mesmoConteudo(COM_LIXO, IGUAL_AO_APELIDO)).toBe(true)
+  })
+
+  it('processarJogo: ZIP com .DS_Store vira copiaria, não sem-versao-que-bata', () => {
+    const { mundo } = mundoFalso({ zips: [V2], conteudo: { [V2]: COM_LIXO } })
+    expect(processarJogo(ID, mundo)).toEqual({ id: ID, versao: V2, situacao: 'copiaria' })
+  })
+
+  it('a trava: versão copiada sem o lixo bate com apelido que o tem', () => {
+    const pasta = [
+      ...APELIDO,
+      obj('.DS_Store', 6148, 'ds'),
+      ...APELIDO.map(o => obj(`${V2}/${o.nome.split(`${ID}/`)[1]}`, o.tamanho, o.md5)),
+      obj(`${V2}/.publicada`, 15, 'p'),
+    ]
+    const { apelido, versoes } = separarPasta(pasta, ID)
+    expect(planoDoJogo({ id: ID, apelido, versoes, zips: [] })).toEqual({
+      situacao: 'ja-copiada',
+      versao: V2,
+    })
+  })
+
+  it('não afrouxa: arquivo do jogo a menos ou diferente continua sem bater (#407)', () => {
+    // O apelido limpo pela adapt2learn#407 perdeu StreamingAssets/openai.json.
+    const zip = manifesto([
+      ...APELIDO,
+      obj('StreamingAssets/openai.json', 80, 'k'),
+      obj('.DS_Store'),
+    ])
+    expect(mesmoConteudo(IGUAL_AO_APELIDO, zip)).toBe(false)
+    expect(mesmoConteudo(manifesto([obj('.DS_Store')]), manifesto([obj('.DS_Store')]))).toBe(false)
+    const outro = manifesto([obj('index.html', 100, 'z'), APELIDO[1], obj('.DS_Store')])
+    expect(mesmoConteudo(IGUAL_AO_APELIDO, outro)).toBe(false)
+  })
+
+  it('com zip de verdade: acha o index.html fora do __MACOSX, e a cópia sai sem o lixo', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cva-lixo-'))
+    try {
+      const fonte = join(dir, 'fonte')
+      mkdirSync(join(fonte, 'build', 'Build'), { recursive: true })
+      mkdirSync(join(fonte, '__MACOSX', 'build'), { recursive: true })
+      mkdirSync(join(fonte, 'build', 'StreamingAssets'), { recursive: true })
+      writeFileSync(join(fonte, 'build', 'index.html'), '<html>sintetico</html>')
+      writeFileSync(join(fonte, 'build', 'Build', 'x.js'), 'var a = 1')
+      writeFileSync(join(fonte, 'build', 'StreamingAssets', 'cfg.json'), '{"nivel":1}')
+      writeFileSync(join(fonte, 'build', '.DS_Store'), 'lixo')
+      writeFileSync(join(fonte, 'build', 'Build', '.DS_Store'), 'lixo')
+      writeFileSync(join(fonte, '__MACOSX', 'build', '._index.html'), 'lixo')
+      execFileSync('zip', ['-q', '-r', join(dir, 'deploy.zip'), '__MACOSX', 'build'], {
+        cwd: fonte,
+      })
+      const pasta = extrairZip(join(dir, 'deploy.zip'), join(dir, 'saida'))
+      const antes = manifestoLocal(pasta)
+      expect(antes.has('.DS_Store')).toBe(true)
+      expect(mesmoConteudo(antes, manifestoLocal(pasta))).toBe(true)
+      expect(tirarLixoDeSistema(pasta)).toEqual(['.DS_Store', 'Build/.DS_Store'])
+      expect([...manifestoLocal(pasta).keys()].sort()).toEqual([
+        'Build/x.js',
+        'StreamingAssets/cfg.json',
+        'index.html',
+      ])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('a cópia tira o lixo antes do rsync, e os portões olham a pasta inteira', () => {
+    const fonte = readFileSync(new URL('./copiar-versoes-ativas.mjs', import.meta.url), 'utf8')
+    const copiar = fonte.slice(fonte.indexOf('copiar: (pasta, id, versao)'))
+    expect(copiar.indexOf('tirarLixoDeSistema(pasta)')).toBeGreaterThan(-1)
+    expect(copiar.indexOf('tirarLixoDeSistema(pasta)')).toBeLessThan(copiar.indexOf("'rsync'"))
+    // medir não passa pelo filtro: chave num JSON servido continua recusando
+    expect(fonte).toMatch(/medir: medirPasta,/)
+    expect(
+      fonte.slice(fonte.indexOf('export function medirPasta'), fonte.indexOf('// --- o caminho'))
+    ).not.toMatch(/Lixo/)
   })
 })

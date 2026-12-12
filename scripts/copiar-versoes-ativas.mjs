@@ -6,7 +6,8 @@
  * A versão ativa sai do próprio bucket, sem ler o Firestore: o apelido
  * `public/games/<id>/` é a versão ativa extraída (o `deploy_game.yml` o espelha
  * da versão publicada). Para cada jogo, o script procura a versão cujo conteúdo
- * é igual ao do apelido (mesmos arquivos, mesmo tamanho e mesmo md5):
+ * é igual ao do apelido (mesmos arquivos, mesmo tamanho e mesmo md5; o lixo de
+ * sistema, como `.DS_Store` e `__MACOSX/`, não conta e não sobe, front #232):
  *
  * 1. primeiro entre as versões já publicadas (`<versao>/.publicada`). Se uma
  *    bate, o jogo já está pronto e nada é feito;
@@ -105,10 +106,37 @@ export function separarPasta(objetos, id) {
 }
 
 /**
- * Mesmo conteúdo: os mesmos arquivos, com o mesmo tamanho, e o mesmo md5 onde
- * os dois lados o têm (objeto composto do GCS não tem md5).
+ * Lixo que o sistema operacional de quem montou o ZIP deixa junto (front #232):
+ * `.DS_Store`, os `._*` (AppleDouble) e a pasta `__MACOSX/` do Finder do Mac,
+ * `Thumbs.db`, `ehthumbs.db` e `desktop.ini` do Windows. Nenhum jogo lê esses
+ * arquivos, e o apelido muitas vezes não os tem. A lista é fechada de
+ * propósito: um arquivo do jogo que falte de um lado continua recusando, e é
+ * isso que mantém os JohnMagicCoins limpos pela adapt2learn#407 fora da cópia.
+ * @param {string} caminho relativo, com `/`
  */
-export function mesmoConteudo(a, b) {
+export function ehLixoDeSistema(caminho) {
+  const partes = String(caminho).split('/')
+  if (partes.slice(0, -1).includes('__MACOSX')) return true
+  const nome = partes[partes.length - 1]
+  return (
+    nome === '.DS_Store' ||
+    nome.startsWith('._') ||
+    nome === 'Thumbs.db' ||
+    nome === 'ehthumbs.db' ||
+    nome === 'desktop.ini'
+  )
+}
+
+const semLixo = mapa => new Map([...mapa].filter(([nome]) => !ehLixoDeSistema(nome)))
+
+/**
+ * Mesmo conteúdo: os mesmos arquivos, com o mesmo tamanho, e o mesmo md5 onde
+ * os dois lados o têm (objeto composto do GCS não tem md5). O lixo de sistema
+ * (`ehLixoDeSistema`) não conta, de nenhum dos dois lados.
+ */
+export function mesmoConteudo(apelido, outro) {
+  const a = semLixo(apelido)
+  const b = semLixo(outro)
   if (a.size === 0 || a.size !== b.size) return false
   for (const [nome, x] of a) {
     const y = b.get(nome)
@@ -272,6 +300,31 @@ export function manifestoLocal(pasta) {
   return mapa
 }
 
+/**
+ * Apaga o lixo de sistema de uma pasta local, para ele não subir na cópia.
+ * Roda depois dos portões, que olham a pasta inteira, como veio no ZIP.
+ * @returns {string[]} o que foi apagado, relativo à pasta
+ */
+export function tirarLixoDeSistema(pasta) {
+  const apagados = []
+  const andar = dir => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name)
+      const rel = relative(pasta, p).split('\\').join('/')
+      if (e.isDirectory() && e.name === '__MACOSX') {
+        rmSync(p, { recursive: true, force: true })
+        apagados.push(`${rel}/`)
+      } else if (e.isDirectory()) andar(p)
+      else if (ehLixoDeSistema(rel)) {
+        rmSync(p, { force: true })
+        apagados.push(rel)
+      }
+    }
+  }
+  andar(pasta)
+  return apagados.sort()
+}
+
 /** Igual ao "Unzip and flatten" do deploy_game.yml: a pasta que tem o index.html. */
 export function extrairZip(zip, destino) {
   const tmp = join(destino, 'tmp')
@@ -285,7 +338,7 @@ export function extrairZip(zip, destino) {
     )
     if (entradas.some(e => e.isFile() && e.name === 'index.html')) return dir
     for (const e of entradas) {
-      if (e.isDirectory()) {
+      if (e.isDirectory() && e.name !== '__MACOSX') {
         const achado = achar(join(dir, e.name))
         if (achado) return achado
       }
@@ -344,6 +397,8 @@ function mundoReal(bucket, aplicar) {
     },
     copiar: (pasta, id, versao) => {
       const destino = `${raiz}/public/games/${id}/${versao}`
+      // O lixo de sistema não sobe (front #232); os portões já viram a pasta inteira.
+      tirarLixoDeSistema(pasta)
       // Sem -d: nunca apaga nada no destino.
       rodar('gsutil', ['-m', '-q', 'rsync', '-r', pasta, destino], { stdio: 'inherit' })
       rodar('gsutil', ['-q', 'cp', '-', `${destino}/${MARCADOR}`], { input: `${versao}\n` })
