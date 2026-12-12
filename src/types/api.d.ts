@@ -114,6 +114,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/classes/{class_id}/como-aplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Roteiro de aula por IA para uma habilidade, pela turma (#549)
+         * @description Aquecimento, atividade e verificação, com o material do professor se vier ``doc_id``.
+         *
+         *     Quem pode é quem vê o painel da turma (``exigir_turma``). Recurso
+         *     ``ia_do_professor`` desligado: 404. Escola com estudo: 409 (como a #349).
+         *     Só agregado da turma vai ao prompt. Um roteiro por turma, habilidade,
+         *     documento e semana fica em cache (``classes/{id}/sugestoes``, prefixo
+         *     ``ca_``); "outras ideias" no máximo 2 vezes por semana. A cota só é gasta
+         *     quando a IA é chamada.
+         */
+        post: operations["como_aplicar_habilidade_api_classes__class_id__como_aplicar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/classes/{class_id}/painel": {
         parameters: {
             query?: never;
@@ -322,6 +349,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{doc_id}/gerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gera questões para uma célula vazia (habilidade × dificuldade) do documento (#548)
+         * @description Enfileira a geração e devolve o ``execucao_id``; a tela acompanha pelo GET.
+         *
+         *     Recusa antes de gastar: escola com estudo (409), subárea do pool do piloto
+         *     (409, decisão da triagem na #548: a questão nova entraria no pool que um
+         *     braço recebe; sem conseguir ler a config, recusa), documento sem trecho da
+         *     habilidade (422). A cota é gasta por questão pedida e volta para o que o
+         *     job não gravar.
+         */
+        post: operations["gerar_para_celula_api_documents__doc_id__gerar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{doc_id}/gerar/{execucao_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O andamento de uma geração para a célula (#548) */
+        get: operations["andamento_da_geracao_api_documents__doc_id__gerar__execucao_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/{doc_id}/mapa": {
         parameters: {
             query?: never;
@@ -345,6 +415,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{doc_id}/perguntar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** O professor pergunta ao documento; a resposta cita o trecho (#547) */
+        post: operations["perguntar_ao_documento_api_documents__doc_id__perguntar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/escola/equipe": {
         parameters: {
             query?: never;
@@ -355,6 +442,24 @@ export interface paths {
         /** A coordenação vê a equipe da própria escola: nome, papel e estado, sem e-mail */
         get: operations["equipe_da_minha_escola_api_escola_equipe_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/escola/ia-do-professor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A cota de IA dos professores da escola do token (#554) */
+        get: operations["ler_ajuste_da_escola_api_escola_ia_do_professor_get"];
+        /** O school_admin aperta a cota de IA dos professores da própria escola (#554) */
+        put: operations["gravar_ajuste_da_escola_api_escola_ia_do_professor_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1022,6 +1127,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plataforma/ia-do-professor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A config da IA do professor da plataforma (só platform_admin, #554) */
+        get: operations["ler_config_da_plataforma_api_plataforma_ia_do_professor_get"];
+        /** Grava o teto diário de IA por professor da plataforma (só platform_admin, #554) */
+        put: operations["gravar_config_da_plataforma_api_plataforma_ia_do_professor_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plataforma/ia-dos-jogos": {
         parameters: {
             query?: never;
@@ -1051,6 +1174,26 @@ export interface paths {
         put?: never;
         /** Mede a moderação com o conjunto sintético em português (só platform_admin) */
         post: operations["medir_moderacao_api_plataforma_ia_dos_jogos_moderacao_medicao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/professor/ia/cota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quantos pedidos de IA o professor ainda tem hoje (#547)
+         * @description O saldo do dia, sem gastar. 404 ``recurso_desligado`` sem o recurso na escola.
+         */
+        get: operations["cota_do_professor_api_professor_ia_cota_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1877,6 +2020,17 @@ export interface components {
             } | null;
         };
         /**
+         * AjusteIaDoProfessor
+         * @description O ajuste da escola: só aperta. ``cota_diaria`` ausente = vale a plataforma.
+         */
+        AjusteIaDoProfessor: {
+            /**
+             * Cota Diaria
+             * @description Teto da escola; não pode passar do da plataforma. null = vale a plataforma.
+             */
+            cota_diaria?: number | null;
+        };
+        /**
          * AlocacaoDoEstudo
          * @description `POST /study/allocate`: a proposta (dry-run) ou a aplicada, com a semente.
          */
@@ -2028,6 +2182,15 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** BlocoDoRoteiro */
+        BlocoDoRoteiro: {
+            /** Minutos */
+            minutos: number;
+            /** Passos */
+            passos: string[];
+            /** Titulo */
+            titulo: string;
+        };
         /** Body_upload_file_api_upload_post */
         Body_upload_file_api_upload_post: {
             /** Discipline */
@@ -2129,6 +2292,19 @@ export interface components {
                 [key: string]: number;
             };
             validacao: components["schemas"]["ContagemDaParte"];
+        };
+        /** CitacaoDoDocumento */
+        CitacaoDoDocumento: {
+            /**
+             * Inicio
+             * @description Onde o trecho começa no texto do documento, em caracteres.
+             */
+            inicio: number;
+            /**
+             * Trecho
+             * @description O texto citado, copiado do documento (não da IA).
+             */
+            trecho: string;
         };
         /**
          * ClassificacaoDaIA
@@ -2368,6 +2544,18 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * ConfigIaDoProfessor
+         * @description A config da plataforma. ``0`` desliga os pedidos de IA de todo professor.
+         */
+        ConfigIaDoProfessor: {
+            /**
+             * Cota Diaria
+             * @description Pedidos de IA por professor por dia, somando as tarefas.
+             * @default 30
+             */
+            cota_diaria?: number;
+        };
+        /**
          * ConfigIaDosJogos
          * @description A config inteira, como a plataforma grava em ``app_config/ia_dos_jogos``.
          */
@@ -2485,6 +2673,46 @@ export interface components {
              * @description O enunciado corrigido.
              */
             question: string;
+        };
+        /** CotaDaEscolaResposta */
+        CotaDaEscolaResposta: {
+            /** @description O ajuste gravado na escola ({} = nenhum). */
+            ajuste: components["schemas"]["AjusteIaDoProfessor"];
+            /**
+             * Cota Diaria
+             * @description O que vale para cada professor da escola por dia.
+             */
+            cota_diaria: number;
+            /** @description O teto: a config da plataforma. */
+            teto: components["schemas"]["ConfigIaDoProfessor"];
+        };
+        /** CotaDaPlataformaResposta */
+        CotaDaPlataformaResposta: {
+            config: components["schemas"]["ConfigIaDoProfessor"];
+            /**
+             * Origem
+             * @description documento: gravada; piso: sem documento, vale o padrão (30); documento_invalido: o gravado não valida e vale o piso até ser regravado.
+             * @enum {string}
+             */
+            origem: "documento" | "piso" | "documento_invalido";
+            /**
+             * Versao
+             * @description Sobe a cada gravação; null no piso.
+             */
+            versao?: number | null;
+        };
+        /** CotaDoProfessor */
+        CotaDoProfessor: {
+            /**
+             * Cota Diaria
+             * @description Pedidos de IA por professor por dia.
+             */
+            cota_diaria: number;
+            /**
+             * Restantes Hoje
+             * @description Pedidos de IA que o professor ainda tem hoje.
+             */
+            restantes_hoje: number;
         };
         /**
          * CustoDaEscola
@@ -2604,6 +2832,24 @@ export interface components {
              * @example 20250713153206
              */
             version: string;
+        };
+        /** DescartesDaGeracao */
+        DescartesDaGeracao: {
+            /**
+             * Alternativa Fora Do Tipo
+             * @default 0
+             */
+            alternativa_fora_do_tipo?: number;
+            /**
+             * Outra Dificuldade
+             * @default 0
+             */
+            outra_dificuldade?: number;
+            /**
+             * Outra Habilidade
+             * @default 0
+             */
+            outra_habilidade?: number;
         };
         /**
          * DetalheDoConflitoDoEstudo
@@ -3149,6 +3395,32 @@ export interface components {
             icon_url?: string | null;
             /** Name */
             name?: string | null;
+        };
+        /** GeracaoDaCelula */
+        GeracaoDaCelula: {
+            /** Criadas */
+            criadas: number;
+            descartes: components["schemas"]["DescartesDaGeracao"];
+            /** Dificuldade */
+            dificuldade: string;
+            /** Execucao Id */
+            execucao_id: string;
+            /** Habilidade */
+            habilidade: string;
+            /** Pedidas */
+            pedidas: number;
+            /** Question Ids */
+            question_ids: string[];
+            /**
+             * Restantes Hoje
+             * @description Saldo da cota logo depois do pedido (só na criação).
+             */
+            restantes_hoje?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pendente" | "gerando" | "concluida" | "falhou" | "interrompida";
         };
         /**
          * GeracaoPersonalizadaIniciada
@@ -4111,6 +4383,26 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** PedidoComoAplicar */
+        PedidoComoAplicar: {
+            /**
+             * Doc Id
+             * @description Documento do professor (opcional).
+             */
+            doc_id?: string | null;
+            /**
+             * Habilidade
+             * @description Código BNCC do catálogo (EF06MA07) ou habilidade do jogo presente no painel.
+             * @example EF06MA07
+             * @example adicao
+             */
+            habilidade: string;
+            /**
+             * Outras Ideias
+             * @default false
+             */
+            outras_ideias?: boolean;
+        };
         /**
          * PedidoDeClassificacao
          * @description O corpo de ``PUT .../classificacao``: os quatro campos, sempre (#539).
@@ -4178,6 +4470,21 @@ export interface components {
              */
             codigo: string;
         };
+        /** PedidoDeGeracao */
+        PedidoDeGeracao: {
+            /**
+             * Dificuldade
+             * @enum {string}
+             */
+            dificuldade: "easy" | "medium" | "hard";
+            /**
+             * Habilidade
+             * @description Código BNCC.
+             */
+            habilidade: string;
+            /** Quantidade */
+            quantidade: number;
+        };
         /**
          * PedidoDeLeitura
          * @description O pedido de ``PUT``. Estrito: ``"true"`` e ``1`` não viram booleano.
@@ -4228,6 +4535,11 @@ export interface components {
              * @example null
              */
             subareas: string[] | null;
+        };
+        /** PedidoDePergunta */
+        PedidoDePergunta: {
+            /** Pergunta */
+            pergunta: string;
         };
         /**
          * PedidoDeSugestao
@@ -4570,6 +4882,33 @@ export interface components {
              */
             texto: string;
         };
+        /** RespostaDaPergunta */
+        RespostaDaPergunta: {
+            /** Citacoes */
+            citacoes: components["schemas"]["CitacaoDoDocumento"][];
+            /** Cota Diaria */
+            cota_diaria: number;
+            /** Resposta */
+            resposta: string;
+            /** Restantes Hoje */
+            restantes_hoje: number;
+            /** Rotulo */
+            rotulo: string;
+            /**
+             * Trata Do Assunto
+             * @description false quando o documento não trata do que foi perguntado.
+             */
+            trata_do_assunto: boolean;
+            /**
+             * Trechos Enviados
+             * @description Quantos trechos do documento foram à IA.
+             */
+            trechos_enviados: number;
+            /** Trechos No Documento */
+            trechos_no_documento: number;
+            /** Versao Do Prompt */
+            versao_do_prompt: string;
+        };
         /**
          * RespostaDeAluno
          * @description Um documento de `user_responses`, com o `id` dele (`GET /user_responses`).
@@ -4702,6 +5041,47 @@ export interface components {
             participants: components["schemas"]["ParticipanteDoEstudo"][];
         } & {
             [key: string]: unknown;
+        };
+        /** RoteiroDeAula */
+        RoteiroDeAula: {
+            /** Blocos */
+            blocos: components["schemas"]["BlocoDoRoteiro"][];
+            /** Class Id */
+            class_id: string;
+            /**
+             * Codigos Bncc
+             * @description Os códigos BNCC do catálogo usados no prompt.
+             */
+            codigos_bncc: string[];
+            /** Do Cache */
+            do_cache: boolean;
+            /**
+             * Foco
+             * @description O que retomar, pelos números da turma; nulo sem dado da turma.
+             */
+            foco: string | null;
+            /** Gerado Em */
+            gerado_em: string | null;
+            /** Habilidade */
+            habilidade: string;
+            /** Outras Ideias Restantes */
+            outras_ideias_restantes: number;
+            /**
+             * Questoes Do Documento
+             * @description Ids das questões do documento nesta habilidade (até 8).
+             */
+            questoes_do_documento: string[];
+            /**
+             * Restantes Hoje
+             * @description Saldo da cota depois deste pedido; nulo quando veio do cache.
+             */
+            restantes_hoje: number | null;
+            /** Rotulo */
+            rotulo: string;
+            /** Semana */
+            semana: string;
+            /** Versao Do Prompt */
+            versao_do_prompt: string;
         };
         /**
          * Saida
@@ -5818,6 +6198,42 @@ export interface operations {
             };
         };
     };
+    como_aplicar_habilidade_api_classes__class_id__como_aplicar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID da turma */
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoComoAplicar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoteiroDeAula"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     painel_da_turma_api_classes__class_id__painel_get: {
         parameters: {
             query?: {
@@ -6153,6 +6569,75 @@ export interface operations {
             };
         };
     };
+    gerar_para_celula_api_documents__doc_id__gerar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID do documento */
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeGeracao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeracaoDaCelula"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    andamento_da_geracao_api_documents__doc_id__gerar__execucao_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID do documento */
+                doc_id: string;
+                execucao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeracaoDaCelula"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     mapa_do_documento_api_documents__doc_id__mapa_get: {
         parameters: {
             query?: never;
@@ -6185,6 +6670,42 @@ export interface operations {
             };
         };
     };
+    perguntar_ao_documento_api_documents__doc_id__perguntar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID do documento */
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDePergunta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaDaPergunta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     equipe_da_minha_escola_api_escola_equipe_get: {
         parameters: {
             query?: never;
@@ -6201,6 +6722,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ColegaDaEquipe"][];
+                };
+            };
+        };
+    };
+    ler_ajuste_da_escola_api_escola_ia_do_professor_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CotaDaEscolaResposta"];
+                };
+            };
+        };
+    };
+    gravar_ajuste_da_escola_api_escola_ia_do_professor_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AjusteIaDoProfessor"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CotaDaEscolaResposta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -7560,6 +8134,59 @@ export interface operations {
             };
         };
     };
+    ler_config_da_plataforma_api_plataforma_ia_do_professor_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CotaDaPlataformaResposta"];
+                };
+            };
+        };
+    };
+    gravar_config_da_plataforma_api_plataforma_ia_do_professor_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigIaDoProfessor"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CotaDaPlataformaResposta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ler_config_da_plataforma_api_plataforma_ia_dos_jogos_get: {
         parameters: {
             query?: never;
@@ -7629,6 +8256,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MedicaoDaModeracao"];
+                };
+            };
+        };
+    };
+    cota_do_professor_api_professor_ia_cota_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CotaDoProfessor"];
                 };
             };
         };

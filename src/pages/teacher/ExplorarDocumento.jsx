@@ -14,6 +14,10 @@ import {
   resumoDaExploracao,
 } from '../../utils/exploracaoDoDocumento'
 import GradeDoDocumento from './GradeDoDocumento'
+import GerarParaCelula from './GerarParaCelula'
+import PerguntarAoDocumento from './PerguntarAoDocumento'
+import { useProfile } from '../../auth/ProfileContext'
+import { iaLigada } from '../../utils/iaDoProfessor'
 import MapaDeConceitos from './MapaDeConceitos'
 import QuestaoGerada from './QuestaoGerada'
 import {
@@ -36,7 +40,9 @@ import {
  * Lazy, só para TEACHER_ROLES. Sem IA nova: tudo vem de uma leitura.
  *
  * `painelLateral` e `acoesDaCelulaVazia` são os pontos de extensão da mesa
- * por IA (outra thread): esta tela só reserva o espaço.
+ * por IA. Sem eles, e com o recurso `ia_do_professor` ligado na escola (front
+ * #217), o painel é "Perguntar ao documento" e a célula vazia ganha "Gerar"
+ * (só em escola sem estudo: com estudo, o backend recusa e o botão some).
  */
 export default function ExplorarDocumento({ painelLateral = null, acoesDaCelulaVazia } = {}) {
   const { docId = '' } = useParams()
@@ -54,6 +60,28 @@ export default function ExplorarDocumento({ painelLateral = null, acoesDaCelulaV
   const [selecionada, setSelecionada] = useState(null)
   const [mapaAberto, setMapaAberto] = useState(false)
   const [comEstudo, setComEstudo] = useState(null)
+  const [avisoIa, setAvisoIa] = useState('')
+  const { profile } = useProfile()
+  const comIa = iaLigada(profile)
+  const painel = painelLateral ?? (comIa ? <PerguntarAoDocumento docId={docId} /> : null)
+  const acoes =
+    acoesDaCelulaVazia ??
+    (comIa && comEstudo === false
+      ? (h, dificuldade) => (
+          <GerarParaCelula
+            docId={docId}
+            habilidade={h.codigo}
+            dificuldade={dificuldade}
+            onConcluida={(g, resumo) => {
+              setAvisoIa(`${h.codigo}: ${resumo}`)
+              if (g.criadas > 0) {
+                setExemplos(null)
+                setTentativa(n => n + 1)
+              }
+            }}
+          />
+        )
+      : undefined)
 
   useEffect(() => {
     let cancelado = false
@@ -162,6 +190,12 @@ export default function ExplorarDocumento({ painelLateral = null, acoesDaCelulaV
         />
       )}
 
+      {avisoIa && (
+        <Alert tone="info" style={{ marginBottom: 12 }}>
+          {avisoIa}
+        </Alert>
+      )}
+
       {estado === 'ok' && (
         <Conteudo
           exploracao={exploracao}
@@ -182,8 +216,8 @@ export default function ExplorarDocumento({ painelLateral = null, acoesDaCelulaV
           mapaAberto={mapaAberto}
           setMapaAberto={setMapaAberto}
           comEstudo={comEstudo}
-          painelLateral={painelLateral}
-          acoesDaCelulaVazia={acoesDaCelulaVazia}
+          painelLateral={painel}
+          acoesDaCelulaVazia={acoes}
         />
       )}
     </AppShell>

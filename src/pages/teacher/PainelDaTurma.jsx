@@ -9,8 +9,10 @@ import {
 } from 'react-icons/lu'
 import { listarTurmas, painelDaTurma } from '../../api/turmasApi'
 import { useProfile } from '../../auth/ProfileContext'
-import { habilidadesParaSugerir } from '../../utils/sugestaoDeAtividade'
+import { habilidadesParaSugerir, podeSugerir } from '../../utils/sugestaoDeAtividade'
 import SugestaoDeAtividade from './SugestaoDeAtividade'
+import ComoAplicar from './ComoAplicar'
+import { iaLigada } from '../../utils/iaDoProfessor'
 import { guardarUltimaTurma, lerUltimaTurma, turmaParaAbrir } from '../../utils/orientacaoDaEquipe'
 import { celulaDaMeta, podeMudarMeta } from '../../utils/metaDaEscola'
 import LinkInterno from '../../components/LinkInterno'
@@ -159,6 +161,7 @@ export default function PainelDaTurma() {
 }
 
 function ConteudoDoPainel({ turmaId, estado, painel, erro, tentarDeNovo }) {
+  const { profile } = useProfile()
   if (estado === 'carregando') return <Loader label="Carregando o painel…" />
   if (estado === 'erro') {
     return (
@@ -315,6 +318,14 @@ function ConteudoDoPainel({ turmaId, estado, painel, erro, tentarDeNovo }) {
             }))}
           />
         </Card>
+      )}
+
+      {iaLigada(profile) && (
+        <ComoAplicar
+          key={turmaId}
+          turmaId={turmaId}
+          habilidades={painel.habilidadesDaTurma.map(h => h.skill).filter(podeSugerir)}
+        />
       )}
 
       <Card>
