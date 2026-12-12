@@ -25,13 +25,14 @@ const HOST_DA_PRODUCAO = /adapt2learn-api/i
  * observador não escolhe por quem pediu.
  * @param {unknown} lista
  * @param {string[]} pedidos
- * @returns {{ achados: { pedido: string, id: string, caminho: string }[], faltando: string[], ambiguos: string[] }}
+ * @returns {{ achados: { pedido: string, id: string, caminho: string, path: string | null }[], faltando: string[], ambiguos: string[] }}
  */
 export function jogosPedidos(lista, pedidos) {
   const jogos = (Array.isArray(lista) ? lista : [])
     .map(g => ({
       id: String(g?.id ?? g?._id ?? ''),
       caminho: typeof g?.caminho === 'string' && g.caminho ? g.caminho : g?.path,
+      path: typeof g?.path === 'string' && g.path ? g.path : null,
     }))
     .filter(g => /^[A-Za-z0-9]{1,64}$/.test(g.id) && typeof g.caminho === 'string')
   const achados = []
@@ -42,9 +43,8 @@ export function jogosPedidos(lista, pedidos) {
     if (!pedido) continue
     const casam = jogos.filter(g => g.id === pedido || g.id.startsWith(pedido))
     const exato = casam.find(g => g.id === pedido)
-    if (exato) achados.push({ pedido, id: exato.id, caminho: exato.caminho })
-    else if (casam.length === 1)
-      achados.push({ pedido, id: casam[0].id, caminho: casam[0].caminho })
+    const achado = exato ?? (casam.length === 1 ? casam[0] : null)
+    if (achado) achados.push({ pedido, id: achado.id, caminho: achado.caminho, path: achado.path })
     else if (casam.length === 0) faltando.push(pedido)
     else ambiguos.push(pedido)
   }
@@ -57,12 +57,12 @@ export function jogosPedidos(lista, pedidos) {
  * `games/<id>`: a oferta da escola sintética não precisa conter o jogo para
  * medir o que ele pede à API. Começo de id fora da lista continua faltando.
  * @param {string[]} faltando
- * @returns {{ pelaLista: false, pedido: string, id: string, caminho: string }[]}
+ * @returns {{ pelaLista: false, pedido: string, id: string, caminho: string, path: string }[]}
  */
 export function pedidosPeloApelido(faltando) {
   return faltando
     .filter(p => /^[A-Za-z0-9]{20}$/.test(p))
-    .map(id => ({ pelaLista: false, pedido: id, id, caminho: `games/${id}` }))
+    .map(id => ({ pelaLista: false, pedido: id, id, caminho: `games/${id}`, path: `games/${id}` }))
 }
 
 /** Teto de uma linha de console no log. */

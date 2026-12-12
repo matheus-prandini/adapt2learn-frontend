@@ -25,11 +25,16 @@ const LISTA = [
 ]
 
 describe('jogosPedidos', () => {
-  it('acha por id inteiro e por começo único, preferindo o caminho versionado', () => {
+  it('acha por id inteiro e por começo único, preferindo o caminho versionado e guardando o apelido', () => {
     const r = jogosPedidos(LISTA, ['AbcDef111', 'Zzz'])
     expect(r.achados).toEqual([
-      { pedido: 'AbcDef111', id: 'AbcDef111', caminho: 'games/AbcDef111/v2' },
-      { pedido: 'Zzz', id: 'Zzz999', caminho: 'games/Zzz999' },
+      {
+        pedido: 'AbcDef111',
+        id: 'AbcDef111',
+        caminho: 'games/AbcDef111/v2',
+        path: 'games/AbcDef111',
+      },
+      { pedido: 'Zzz', id: 'Zzz999', caminho: 'games/Zzz999', path: 'games/Zzz999' },
     ])
     expect(r.faltando).toEqual([])
   })
@@ -54,6 +59,7 @@ describe('pedidosPeloApelido', () => {
         pedido: 'AbcdefghijKLMNOP1234',
         id: 'AbcdefghijKLMNOP1234',
         caminho: 'games/AbcdefghijKLMNOP1234',
+        path: 'games/AbcdefghijKLMNOP1234',
       },
     ])
   })

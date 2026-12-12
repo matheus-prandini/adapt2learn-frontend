@@ -17,6 +17,7 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { entrar } from '../apoio.js'
+import { caminhoParaAbrir } from '../../src/utils/urlDoJogo.js'
 import { rotasDoContrato } from '../../scripts/medir-caminhos-dos-jogos.mjs'
 import {
   agregar,
@@ -167,7 +168,15 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
       subarea: 'Números',
       session_number: '1',
     })
-    await page.goto(`/${jogo.caminho.replace(/\/+$/, '')}/?${qs}`, {
+    // Como a SPA (caminhoParaAbrir): a pasta versionada só se responder; senão,
+    // recua para o apelido. Sem isso, versão não copiada vira 404 e o jogo nem abre.
+    const abrir =
+      (await caminhoParaAbrir({ caminho: jogo.caminho, path: jogo.path ?? null }, async url => {
+        const r = await page.request.head(url, { timeout: 5_000 }).catch(() => null)
+        return Boolean(r?.ok())
+      })) ?? jogo.caminho
+    const recuou = abrir !== jogo.caminho
+    await page.goto(`/${abrir.replace(/\/+$/, '')}/?${qs}`, {
       waitUntil: 'domcontentloaded',
     })
     const canvas = page.locator('canvas').first()
@@ -187,7 +196,9 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
       id:
         jogo.pelaLista === false
           ? `${jogo.id} (fora da lista do aluno, aberto pelo apelido)`
-          : jogo.id,
+          : recuou
+            ? `${jogo.id} (versão sem pasta própria, aberto pelo apelido)`
+            : jogo.id,
       segundos: SEGUNDOS,
       carregou,
       linhas: agregar(registrosDoJogo, rotas),
