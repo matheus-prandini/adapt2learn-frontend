@@ -25,13 +25,14 @@ const HOST_DA_PRODUCAO = /adapt2learn-api/i
  * observador não escolhe por quem pediu.
  * @param {unknown} lista
  * @param {string[]} pedidos
- * @returns {{ achados: { pedido: string, id: string, caminho: string }[], faltando: string[], ambiguos: string[] }}
+ * @returns {{ achados: { pedido: string, id: string, caminho: string, path: string | null }[], faltando: string[], ambiguos: string[] }}
  */
 export function jogosPedidos(lista, pedidos) {
   const jogos = (Array.isArray(lista) ? lista : [])
     .map(g => ({
       id: String(g?.id ?? g?._id ?? ''),
       caminho: typeof g?.caminho === 'string' && g.caminho ? g.caminho : g?.path,
+      path: typeof g?.path === 'string' && g.path ? g.path : null,
     }))
     .filter(g => /^[A-Za-z0-9]{1,64}$/.test(g.id) && typeof g.caminho === 'string')
   const achados = []
@@ -42,9 +43,8 @@ export function jogosPedidos(lista, pedidos) {
     if (!pedido) continue
     const casam = jogos.filter(g => g.id === pedido || g.id.startsWith(pedido))
     const exato = casam.find(g => g.id === pedido)
-    if (exato) achados.push({ pedido, id: exato.id, caminho: exato.caminho })
-    else if (casam.length === 1)
-      achados.push({ pedido, id: casam[0].id, caminho: casam[0].caminho })
+    const achado = exato ?? (casam.length === 1 ? casam[0] : null)
+    if (achado) achados.push({ pedido, id: achado.id, caminho: achado.caminho, path: achado.path })
     else if (casam.length === 0) faltando.push(pedido)
     else ambiguos.push(pedido)
   }
@@ -57,12 +57,12 @@ export function jogosPedidos(lista, pedidos) {
  * `games/<id>`: a oferta da escola sintética não precisa conter o jogo para
  * medir o que ele pede à API. Começo de id fora da lista continua faltando.
  * @param {string[]} faltando
- * @returns {{ pelaLista: false, pedido: string, id: string, caminho: string }[]}
+ * @returns {{ pelaLista: false, pedido: string, id: string, caminho: string, path: string }[]}
  */
 export function pedidosPeloApelido(faltando) {
   return faltando
     .filter(p => /^[A-Za-z0-9]{20}$/.test(p))
-    .map(id => ({ pelaLista: false, pedido: id, id, caminho: `games/${id}` }))
+    .map(id => ({ pelaLista: false, pedido: id, id, caminho: `games/${id}`, path: `games/${id}` }))
 }
 
 /** Teto de uma linha de console no log. */
@@ -187,10 +187,77 @@ export function registroDaRequisicao(url, metodo, origemDaHomologacao, sensiveis
   }
 }
 
+/** Nomes em que um jogo pode mandar a escola (query ou corpo). */
+export const CAMPOS_DE_ESCOLA = Object.freeze(['school_id', 'schoolId', 'schoolID', 'escola_id'])
+
+/**
+ * Os valores de escola que vêm num corpo: JSON (objeto, em qualquer nível, ou
+ * lista) ou formulário `a=b&c=d`. Corpo que não é nenhum dos dois não traz.
+ * @param {unknown} corpo
+ * @returns {string[]}
+ */
+function escolasDoCorpo(corpo) {
+  if (typeof corpo !== 'string' || !corpo) return []
+  const achadas = []
+  const visitar = (v, nivel) => {
+    if (nivel > 6 || v === null || typeof v !== 'object') return
+    if (Array.isArray(v)) return v.forEach(x => visitar(x, nivel + 1))
+    for (const [k, x] of Object.entries(v)) {
+      if (CAMPOS_DE_ESCOLA.includes(k) && (typeof x === 'string' || typeof x === 'number'))
+        achadas.push(String(x))
+      else visitar(x, nivel + 1)
+    }
+  }
+  try {
+    visitar(JSON.parse(corpo), 0)
+    return achadas
+  } catch {
+    // não é JSON: tenta formulário
+  }
+  if (!/^[^\s{[]*=/.test(corpo)) return []
+  const form = new URLSearchParams(corpo)
+  for (const campo of CAMPOS_DE_ESCOLA) achadas.push(...form.getAll(campo))
+  return achadas
+}
+
+/**
+ * A escola que uma chamada do jogo manda, comparada com a escola da conta do
+ * aluno (adapt2learn#118): só a **categoria**, nunca o valor.
+ *
+ * - `diferente`: algum `school_id` (query ou corpo) não é a escola do aluno;
+ * - `vazia`: mandou o campo sem valor;
+ * - `igual`: mandou, e é a escola do aluno;
+ * - `null`: não mandou escola nenhuma.
+ *
+ * `diferente` vence `vazia`, que vence `igual`. É o que o backend contaria
+ * como `escola_divergente` e o passo 2 da #118 recusaria (a comparação do
+ * backend também é por igualdade exata do texto).
+ * @param {string} url
+ * @param {unknown} corpo o `postData()` da requisição, quando há
+ * @param {string} escolaDoAluno
+ * @returns {'igual' | 'diferente' | 'vazia' | null}
+ */
+export function escolaDaRequisicao(url, corpo, escolaDoAluno) {
+  let u
+  try {
+    u = new URL(url)
+  } catch {
+    return null
+  }
+  const valores = []
+  for (const campo of CAMPOS_DE_ESCOLA) valores.push(...u.searchParams.getAll(campo))
+  valores.push(...escolasDoCorpo(corpo))
+  if (valores.length === 0) return null
+  const aluno = String(escolaDoAluno ?? '')
+  if (valores.some(v => v !== '' && v !== aluno)) return 'diferente'
+  if (valores.some(v => v === '')) return 'vazia'
+  return 'igual'
+}
+
 /**
  * Junta os registros de um jogo: uma linha por método e caminho, com quantas
  * vezes, os status vistos e a conferência com o contrato.
- * @param {{ metodo: string, caminho: string, via: string, status?: number | string }[]} registros
+ * @param {{ metodo: string, caminho: string, via: string, status?: number | string, escola?: string | null }[]} registros
  * @param {string[][]} rotas `rotasDoContrato(openapi)`
  */
 export function agregar(registros, rotas = []) {
@@ -204,8 +271,10 @@ export function agregar(registros, rotas = []) {
       via: r.via,
       vezes: 0,
       status: new Set(),
+      escola: {},
     }
     item.vezes += 1
+    if (r.escola) item.escola[r.escola] = (item.escola[r.escola] ?? 0) + 1
     item.status.add(r.status === undefined ? 'sem resposta' : String(r.status))
     porChave.set(chave, item)
   }
@@ -219,6 +288,7 @@ export function agregar(registros, rotas = []) {
       via: i.via,
       vezes: i.vezes,
       status: [...i.status].sort(),
+      escola: i.escola,
       contrato: conferirComContrato(i.caminho, rotas).contrato,
     }))
 }
@@ -231,15 +301,49 @@ export function ehProcurado(caminho) {
   return PROCURADOS.some(p => caminho === p || caminho.startsWith(`${p}/`))
 }
 
+/** Ordem fixa das categorias de escola no resumo. */
+const ORDEM_DA_ESCOLA = ['diferente', 'vazia', 'igual']
+
+/** `diferente 2, igual 5`, ou `—` quando a linha não mandou escola. */
+export function textoDaEscola(escola) {
+  const partes = ORDEM_DA_ESCOLA.filter(c => escola?.[c]).map(c => `${c} ${escola[c]}`)
+  return partes.length ? partes.join(', ') : '—'
+}
+
+/**
+ * Soma das categorias de escola das linhas de um ou mais jogos.
+ * @param {{ escola?: Record<string, number> }[]} linhas
+ */
+export function somaDaEscola(linhas) {
+  const soma = { diferente: 0, vazia: 0, igual: 0 }
+  for (const l of linhas) for (const c of ORDEM_DA_ESCOLA) soma[c] += l.escola?.[c] ?? 0
+  return soma
+}
+
 /**
  * O resumo em Markdown (resumo do run, log público): id do jogo, método,
- * caminho, via, vezes, status e contrato. Nada de dado de aluno.
+ * caminho, via, vezes, status, escola (só a categoria) e contrato. Nada de
+ * dado de aluno.
  * @param {{ id: string, segundos: number, carregou: boolean, linhas: ReturnType<typeof agregar> }[]} jogos
  */
 export function relatorio(jogos) {
-  const saida = ['## Rede dos jogos na homologação (adapt2learn#401)', '']
+  const saida = ['## Rede dos jogos na homologação (adapt2learn#401, #118)', '']
   saida.push(
-    'Só método, caminho normalizado e status. Ausência de chamada num tempo de observação **não prova** código morto: a chamada pode depender de uma fase ou de um botão que o observador não alcança.',
+    'Só método, caminho normalizado, status e, na coluna escola, se o `school_id` que o jogo mandou (query ou corpo) é **igual** à escola da conta do aluno, **diferente**, **vazia**, ou não veio (—). Nunca o valor. Ausência de chamada num tempo de observação **não prova** código morto: a chamada pode depender de uma fase ou de um botão que o observador não alcança.',
+    ''
+  )
+  const todas = jogos.flatMap(j => j.linhas)
+  const total = somaDaEscola(todas)
+  const comDiferente = jogos.filter(j => somaDaEscola(j.linhas).diferente > 0).map(j => j.id)
+  saida.push(
+    '### Escola enviada pelos jogos (adapt2learn#118)',
+    '',
+    `${jogos.length} jogo(s), ${jogos.filter(j => j.carregou).length} com canvas, ` +
+      `${jogos.filter(j => j.linhas.length > 0).length} com alguma chamada à API. ` +
+      `Chamadas com escola: diferente ${total.diferente}, vazia ${total.vazia}, igual ${total.igual}.`,
+    comDiferente.length
+      ? `**Jogos com escola diferente da do aluno: ${comDiferente.join(', ')}.**`
+      : 'Nenhum jogo mandou escola diferente da do aluno.',
     ''
   )
   for (const j of jogos) {
@@ -257,12 +361,12 @@ export function relatorio(jogos) {
       continue
     }
     saida.push(
-      '| método | caminho | via | vezes | status | contrato |',
-      '| --- | --- | --- | --- | --- | --- |'
+      '| método | caminho | via | vezes | status | escola | contrato |',
+      '| --- | --- | --- | --- | --- | --- | --- |'
     )
     for (const l of j.linhas) {
       saida.push(
-        `| ${l.metodo} | \`${l.caminho}\` | ${l.via} | ${l.vezes} | ${l.status.join(', ')} | ${l.contrato} |`
+        `| ${l.metodo} | \`${l.caminho}\` | ${l.via} | ${l.vezes} | ${l.status.join(', ')} | ${textoDaEscola(l.escola)} | ${l.contrato} |`
       )
     }
     saida.push('')

@@ -4,7 +4,9 @@ name: Observar rede dos jogos (homologação)
 # serve (ex.: /api/logs, /api/rankings), ou é código morto no binário? Abre os
 # jogos pedidos na HOMOLOGAÇÃO como o aluno sintético da semente e escreve no
 # resumo do run o que cada um pediu à API: método, caminho normalizado e
-# status. Sem corpo, sem query, sem uid. Chamada a /api/ fora da homologação,
+# status. Sem corpo, sem query, sem uid. Desde a adapt2learn#118, também se a
+# escola que o jogo mandou (query ou corpo) é igual, diferente ou vazia em
+# relação à da conta do aluno: só a categoria, nunca o valor. Chamada a /api/ fora da homologação,
 # ou a host da produção, é bloqueada antes de sair.
 #
 # Só manual e só homologação. Não tem veredito: o run fica verde depois de

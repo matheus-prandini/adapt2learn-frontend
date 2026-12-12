@@ -35,6 +35,10 @@ import {
   leituraDoUserId,
   relatorioDoUserId,
   semComentarios,
+  escolaDoTexto,
+  origemDaEscola,
+  ORIGEM_DA_ESCOLA,
+  relatorioDaEscola,
 } from './medir-caminhos-dos-jogos.mjs'
 
 // Bundles sintéticos, no formato do template padrão do Unity WebGL.
@@ -764,5 +768,87 @@ describe('medirJogo + relatorioDoUserId (#203)', () => {
     const texto = relatorio(medirTodos(raiz))
     expect(texto).toContain('| jogoA | lê |')
     expect(texto).not.toContain('valorSintetico123')
+  })
+})
+
+describe('escolaDoTexto e origemDaEscola (adapt2learn#118)', () => {
+  it('texto: lê da URL pelo URLSearchParams, como o template dos jogos', () => {
+    const html =
+      "const ps = new URLSearchParams(window.location.search);\nconst schoolId = String(ps.get('school_id') || '');"
+    expect(escolaDoTexto(html)).toEqual({ manda: true, le: true })
+    expect(escolaDoTexto('const q = params["school_id"]')).toEqual({ manda: true, le: true })
+  })
+
+  it('texto: cita a escola sem ler da URL', () => {
+    expect(escolaDoTexto('enviar({ school_id: "ValorFixoSintetico" })')).toEqual({
+      manda: true,
+      le: false,
+    })
+  })
+
+  it('texto: comentário não conta, e palavra inteira', () => {
+    expect(escolaDoTexto('// get("school_id")\nvar x = 1')).toEqual({ manda: false, le: false })
+    expect(escolaDoTexto('var my_school_identity = 1')).toEqual({ manda: false, le: false })
+  })
+
+  it('binário: escola perto de leitura de query ou de outro parâmetro da plataforma', () => {
+    const b = (...t) => t.join('\u0000\u0007')
+    expect(escolaDoTexto(b('absoluteURL', 'school_id='), { binario: true })).toEqual({
+      manda: true,
+      le: true,
+    })
+    expect(escolaDoTexto(b('SchoolId', 'Discipline', 'subarea'), { binario: true })).toEqual({
+      manda: true,
+      le: true,
+    })
+    expect(escolaDoTexto(b('schoolId', 'Score'), { binario: true })).toEqual({
+      manda: true,
+      le: false,
+    })
+    expect(escolaDoTexto(b('Score', 'Lives'), { binario: true })).toEqual({
+      manda: false,
+      le: false,
+    })
+  })
+
+  it('a classe do jogo junta os arquivos', () => {
+    expect(origemDaEscola([])).toBe('nao-manda')
+    expect(origemDaEscola([{ manda: false, le: false }])).toBe('nao-manda')
+    expect(
+      origemDaEscola([
+        { manda: true, le: false },
+        { manda: true, le: true },
+      ])
+    ).toBe('da-url')
+    expect(origemDaEscola([{ manda: true, le: false }])).toBe('manda-sem-url')
+  })
+})
+
+describe('medirJogo + relatorioDaEscola (adapt2learn#118)', () => {
+  it('uma linha por jogo e o agregado, sem valor de escola', () => {
+    const raiz = pastaTemp()
+    jogo(raiz, 'jogoA', {
+      'index.html':
+        "<script>const ps = new URLSearchParams(location.search); const s = ps.get('school_id') || 'escolaSinteticaPadrao'</script>",
+      'Build/jogo.data': bin('SchoolId', 'GameId', 'school_id='),
+    })
+    jogo(raiz, 'jogoB', { 'Build/jogo.data': bin('school_id=', 'EscolaFixaSintetica') })
+    jogo(raiz, 'jogoC', { 'index.html': INDEX_RELATIVO })
+    const resultados = medirTodos(raiz)
+    expect(resultados.map(r => [r.id, r.escola])).toEqual([
+      ['jogoA', 'da-url'],
+      ['jogoB', 'manda-sem-url'],
+      ['jogoC', 'nao-manda'],
+    ])
+    const texto = relatorioDaEscola(resultados)
+    expect(texto).toContain(`| jogoA | ${ORIGEM_DA_ESCOLA['da-url']} |`)
+    expect(texto).toContain(`| jogoB | ${ORIGEM_DA_ESCOLA['manda-sem-url']} |`)
+    expect(texto).toContain(`| jogoC | ${ORIGEM_DA_ESCOLA['nao-manda']} |`)
+    expect(texto).toContain('Da URL da plataforma: 1 de 3. Mandam sem leitura da URL achada: 1')
+    expect(texto).toContain('Não mandam: 1.')
+    const tudo = relatorio(resultados)
+    expect(tudo).toContain('## De onde os jogos tiram o school_id (adapt2learn#118)')
+    expect(tudo).not.toContain('escolaSinteticaPadrao')
+    expect(tudo).not.toContain('EscolaFixaSintetica')
   })
 })

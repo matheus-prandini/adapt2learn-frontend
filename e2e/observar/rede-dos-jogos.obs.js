@@ -5,20 +5,24 @@
 //
 // O aluno sintético entra, a lista de GET /api/games dá o caminho de cada jogo
 // pedido, e o jogo abre com os seis parâmetros do contrato. Durante a
-// observação o canvas recebe um clique e Enter a cada 10 s, para passar de
+// observação o canvas recebe cliques (centro e faixa de baixo) e Enter a cada 10 s, para passar de
 // tela de título. Cada requisição a /api/ vira método + caminho normalizado +
-// status (regras em scripts/e2e/rede-dos-jogos.mjs). Nada de corpo, de query
-// nem de uid sai no log ou no resumo.
+// status (regras em scripts/e2e/rede-dos-jogos.mjs), mais a categoria da
+// escola que o jogo mandou (adapt2learn#118: igual, diferente ou vazia em
+// relação à escola da conta). Nada de corpo, de query, de escola nem de uid
+// sai no log ou no resumo.
 //
 // Requisição a /api/ fora da homologação (o site e a API dela, E2E_API_URL), ou
 // a host da produção, é abortada antes de sair e anotada como "bloqueada".
 import { appendFileSync, readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { entrar } from '../apoio.js'
+import { caminhoParaAbrir } from '../../src/utils/urlDoJogo.js'
 import { rotasDoContrato } from '../../scripts/medir-caminhos-dos-jogos.mjs'
 import {
   agregar,
   deveBloquear,
+  escolaDaRequisicao,
   jogosPedidos,
   listaDoInput,
   pedidosPeloApelido,
@@ -28,6 +32,14 @@ import {
 } from '../../scripts/e2e/rede-dos-jogos.mjs'
 
 const PEDIDOS = listaDoInput(process.env.OBSERVAR_JOGOS)
+/** Onde clicar no canvas a cada 10 s, em fração da largura e da altura. */
+const PONTOS_DE_CLIQUE = [
+  [0.5, 0.5],
+  [0.5, 0.65],
+  [0.5, 0.8],
+  [0.3, 0.75],
+  [0.7, 0.75],
+]
 const SEGUNDOS = Math.min(Math.max(Number(process.env.OBSERVAR_SEGUNDOS) || 90, 15), 300)
 
 test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) => {
@@ -98,6 +110,15 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
     if (!registrosDoJogo) return
     const r = registroDaRequisicao(req.url(), req.method(), origem, sensiveis)
     if (!r) return
+    // #118: só a categoria (igual, diferente, vazia ou nada) da escola que o
+    // jogo mandou, comparada com a da conta. O valor nunca sai daqui.
+    let corpo = null
+    try {
+      corpo = req.postData()
+    } catch {
+      // corpo binário ou ilegível: conta só a query
+    }
+    r.escola = escolaDaRequisicao(req.url(), corpo, String(perfil?.school_id ?? ''))
     registrosDoJogo.push(r)
     porRequisicao.set(req, r)
   })
@@ -155,7 +176,15 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
       subarea: 'Números',
       session_number: '1',
     })
-    await page.goto(`/${jogo.caminho.replace(/\/+$/, '')}/?${qs}`, {
+    // Como a SPA (caminhoParaAbrir): a pasta versionada só se responder; senão,
+    // recua para o apelido. Sem isso, versão não copiada vira 404 e o jogo nem abre.
+    const abrir =
+      (await caminhoParaAbrir({ caminho: jogo.caminho, path: jogo.path ?? null }, async url => {
+        const r = await page.request.head(url, { timeout: 5_000 }).catch(() => null)
+        return Boolean(r?.ok())
+      })) ?? jogo.caminho
+    const recuou = abrir !== jogo.caminho
+    await page.goto(`/${abrir.replace(/\/+$/, '')}/?${qs}`, {
       waitUntil: 'domcontentloaded',
     })
     const canvas = page.locator('canvas').first()
@@ -167,7 +196,16 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
     while (Date.now() < fim) {
       await page.waitForTimeout(Math.min(10_000, Math.max(0, fim - Date.now())))
       if (carregou && Date.now() < fim) {
-        await canvas.click({ timeout: 5_000 }).catch(() => {})
+        // Centro e a faixa de baixo, onde os botões de "jogar" e de resposta
+        // costumam ficar: alcança mais telas do que só o centro (#118).
+        const caixa = await canvas.boundingBox().catch(() => null)
+        const pontos = caixa
+          ? PONTOS_DE_CLIQUE.map(([x, y]) => ({ x: caixa.width * x, y: caixa.height * y }))
+          : [undefined]
+        for (const position of pontos) {
+          await canvas.click({ timeout: 5_000, position }).catch(() => {})
+          await page.waitForTimeout(400)
+        }
         await page.keyboard.press('Enter').catch(() => {})
       }
     }
@@ -175,7 +213,9 @@ test('rede dos jogos pedidos, como aluno sintético', async ({ page, baseURL }) 
       id:
         jogo.pelaLista === false
           ? `${jogo.id} (fora da lista do aluno, aberto pelo apelido)`
-          : jogo.id,
+          : recuou
+            ? `${jogo.id} (versão sem pasta própria, aberto pelo apelido)`
+            : jogo.id,
       segundos: SEGUNDOS,
       carregou,
       linhas: agregar(registrosDoJogo, rotas),

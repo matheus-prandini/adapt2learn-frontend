@@ -3,6 +3,7 @@ import {
   agregar,
   deveBloquear,
   ehProcurado,
+  escolaDaRequisicao,
   jogosPedidos,
   listaDoInput,
   origensDaHomologacao,
@@ -11,6 +12,8 @@ import {
   TETO_DA_LINHA,
   registroDaRequisicao,
   relatorio,
+  somaDaEscola,
+  textoDaEscola,
 } from './rede-dos-jogos.mjs'
 
 const ORIGEM = 'https://homolog-sintetica.web.app'
@@ -22,11 +25,16 @@ const LISTA = [
 ]
 
 describe('jogosPedidos', () => {
-  it('acha por id inteiro e por começo único, preferindo o caminho versionado', () => {
+  it('acha por id inteiro e por começo único, preferindo o caminho versionado e guardando o apelido', () => {
     const r = jogosPedidos(LISTA, ['AbcDef111', 'Zzz'])
     expect(r.achados).toEqual([
-      { pedido: 'AbcDef111', id: 'AbcDef111', caminho: 'games/AbcDef111/v2' },
-      { pedido: 'Zzz', id: 'Zzz999', caminho: 'games/Zzz999' },
+      {
+        pedido: 'AbcDef111',
+        id: 'AbcDef111',
+        caminho: 'games/AbcDef111/v2',
+        path: 'games/AbcDef111',
+      },
+      { pedido: 'Zzz', id: 'Zzz999', caminho: 'games/Zzz999', path: 'games/Zzz999' },
     ])
     expect(r.faltando).toEqual([])
   })
@@ -51,6 +59,7 @@ describe('pedidosPeloApelido', () => {
         pedido: 'AbcdefghijKLMNOP1234',
         id: 'AbcdefghijKLMNOP1234',
         caminho: 'games/AbcdefghijKLMNOP1234',
+        path: 'games/AbcdefghijKLMNOP1234',
       },
     ])
   })
@@ -172,6 +181,7 @@ describe('agregar e relatorio', () => {
         via: 'homologacao',
         vezes: 2,
         status: ['200'],
+        escola: {},
         contrato: 'confere',
       },
       {
@@ -180,6 +190,7 @@ describe('agregar e relatorio', () => {
         via: 'bloqueada',
         vezes: 1,
         status: ['sem resposta'],
+        escola: {},
         contrato: 'fora',
       },
       {
@@ -188,6 +199,7 @@ describe('agregar e relatorio', () => {
         via: 'homologacao',
         vezes: 1,
         status: ['404'],
+        escola: {},
         contrato: 'fora',
       },
     ])
@@ -199,7 +211,7 @@ describe('agregar e relatorio', () => {
       { id: 'J2', segundos: 60, carregou: false, linhas: [] },
     ])
     expect(md).toContain('**Chamou /api/logs, /api/rankings.**')
-    expect(md).toContain('| POST | `/api/rankings` | homologacao | 1 | 404 | fora |')
+    expect(md).toContain('| POST | `/api/rankings` | homologacao | 1 | 404 | — | fora |')
     expect(md).toContain('Canvas do jogo **não apareceu**')
     expect(md).toContain('Nenhuma chamada à API.')
     expect(md).toContain('não prova')
@@ -209,5 +221,106 @@ describe('agregar e relatorio', () => {
     expect(ehProcurado('/api/users/{param}')).toBe(true)
     expect(ehProcurado('/api/logsx')).toBe(false)
     expect(ehProcurado('/api/games')).toBe(false)
+  })
+})
+
+describe('escola enviada pelo jogo (#118)', () => {
+  const ESCOLA = 'escola-sintetica-a'
+  const API = `${ORIGEM}/api/study/session-plan`
+
+  it('sem school_id na query nem no corpo: null', () => {
+    expect(escolaDaRequisicao(`${API}?user_id=u1`, null, ESCOLA)).toBeNull()
+    expect(escolaDaRequisicao(`${API}`, '{"resposta":3}', ESCOLA)).toBeNull()
+  })
+
+  it('query igual, diferente e vazia', () => {
+    expect(escolaDaRequisicao(`${API}?school_id=${ESCOLA}`, null, ESCOLA)).toBe('igual')
+    expect(escolaDaRequisicao(`${API}?school_id=outra`, null, ESCOLA)).toBe('diferente')
+    expect(escolaDaRequisicao(`${API}?school_id=`, null, ESCOLA)).toBe('vazia')
+    expect(escolaDaRequisicao(`${API}?schoolId=outra`, null, ESCOLA)).toBe('diferente')
+  })
+
+  it('a comparação é exata, como no backend (caixa e espaço contam)', () => {
+    expect(escolaDaRequisicao(`${API}?school_id=Escola-Sintetica-A`, null, ESCOLA)).toBe(
+      'diferente'
+    )
+    expect(escolaDaRequisicao(`${API}?school_id=%20${ESCOLA}`, null, ESCOLA)).toBe('diferente')
+  })
+
+  it('corpo JSON, em qualquer nível e em lista, e formulário', () => {
+    const url = `${ORIGEM}/api/user_responses`
+    expect(escolaDaRequisicao(url, JSON.stringify({ school_id: ESCOLA }), ESCOLA)).toBe('igual')
+    expect(
+      escolaDaRequisicao(url, JSON.stringify([{ dados: { school_id: 'outra' } }]), ESCOLA)
+    ).toBe('diferente')
+    expect(escolaDaRequisicao(url, JSON.stringify({ school_id: 42 }), ESCOLA)).toBe('diferente')
+    expect(escolaDaRequisicao(url, `school_id=${ESCOLA}&x=1`, ESCOLA)).toBe('igual')
+    expect(escolaDaRequisicao(url, 'school_id=outra', ESCOLA)).toBe('diferente')
+    expect(escolaDaRequisicao(url, 'texto qualquer', ESCOLA)).toBeNull()
+  })
+
+  it('diferente vence vazia, que vence igual', () => {
+    expect(escolaDaRequisicao(`${API}?school_id=${ESCOLA}`, '{"school_id":"outra"}', ESCOLA)).toBe(
+      'diferente'
+    )
+    expect(escolaDaRequisicao(`${API}?school_id=${ESCOLA}`, '{"school_id":""}', ESCOLA)).toBe(
+      'vazia'
+    )
+  })
+
+  it('aluno sem escola: qualquer escola enviada é diferente', () => {
+    expect(escolaDaRequisicao(`${API}?school_id=x`, null, '')).toBe('diferente')
+  })
+
+  it('URL inválida não quebra', () => {
+    expect(escolaDaRequisicao('nao e url', '{"school_id":"x"}', ESCOLA)).toBeNull()
+  })
+
+  const linhas = agregar([
+    {
+      metodo: 'GET',
+      caminho: '/api/study/session-plan',
+      via: 'homologacao',
+      status: 200,
+      escola: 'igual',
+    },
+    {
+      metodo: 'GET',
+      caminho: '/api/study/session-plan',
+      via: 'homologacao',
+      status: 200,
+      escola: 'diferente',
+    },
+    { metodo: 'GET', caminho: '/api/games', via: 'homologacao', status: 200, escola: null },
+  ])
+
+  it('agregar conta as categorias por linha, sem guardar valor', () => {
+    expect(linhas.find(l => l.caminho === '/api/study/session-plan').escola).toEqual({
+      igual: 1,
+      diferente: 1,
+    })
+    expect(linhas.find(l => l.caminho === '/api/games').escola).toEqual({})
+    expect(somaDaEscola(linhas)).toEqual({ diferente: 1, vazia: 0, igual: 1 })
+    expect(textoDaEscola({ igual: 3, diferente: 1 })).toBe('diferente 1, igual 3')
+    expect(textoDaEscola({})).toBe('—')
+  })
+
+  it('o resumo diz quais jogos mandaram escola diferente, e o total', () => {
+    const md = relatorio([
+      { id: 'J1', segundos: 60, carregou: true, linhas },
+      { id: 'J2', segundos: 60, carregou: true, linhas: [] },
+    ])
+    expect(md).toContain('**Jogos com escola diferente da do aluno: J1.**')
+    expect(md).toContain('Chamadas com escola: diferente 1, vazia 0, igual 1.')
+    expect(md).toContain('2 jogo(s), 2 com canvas, 1 com alguma chamada à API.')
+    expect(md).toContain(
+      '| GET | `/api/study/session-plan` | homologacao | 2 | 200 | diferente 1, igual 1 |'
+    )
+    expect(md).not.toContain(ESCOLA)
+  })
+
+  it('sem divergência, o resumo diz que nenhum jogo mandou', () => {
+    const md = relatorio([{ id: 'J2', segundos: 60, carregou: true, linhas: [] }])
+    expect(md).toContain('Nenhum jogo mandou escola diferente da do aluno.')
   })
 })

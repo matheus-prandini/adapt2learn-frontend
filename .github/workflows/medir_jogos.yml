@@ -18,6 +18,10 @@ name: Medir caminhos dos jogos
 # Desde a front #203 (ADR 0016 do backend, passo 1), diz também quais jogos
 # leem user_id da URL (lê / citado / não achado) e quantos de N. Só a decisão:
 # nenhum valor de query sai no resumo.
+#
+# Desde a adapt2learn#118, diz também de onde cada jogo tira o school_id que
+# manda à API: da URL da plataforma, sem leitura da URL achada (o que o 403 do
+# passo 2 quebraria) ou não manda. Só a classe, nunca valor.
 
 on:
   workflow_dispatch:

@@ -443,6 +443,9 @@ passe.
   **homologação** como o aluno sintético e escreve no resumo o que cada um
   pediu à API (método, caminho normalizado, status; sem corpo, query nem uid),
   bloqueando `/api/` fora da homologação e host da produção (adapt2learn#401).
+  Diz também, por chamada, se o `school_id` enviado é igual, diferente ou
+  vazio em relação à escola da conta (adapt2learn#118), sem o valor; abre a
+  pasta versionada só se ela responder, como a SPA.
   Só manual, sem veredito; config própria (`playwright.observar.config.js`,
   `e2e/observar/*.obs.js`), fora do E2E do lote. Ausência de chamada não prova
   código morto.
