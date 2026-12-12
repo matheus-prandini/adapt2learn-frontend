@@ -323,13 +323,15 @@ describe('deploy_homologacao.yml: job e2e (homologação)', () => {
     expect(aquece).toBeLessThan(job.indexOf('npx playwright test'))
   })
 
-  test('devolve a semente antes do Playwright, com os scripts do backend (#195)', () => {
+  test('devolve a semente antes do Playwright, com os scripts do backend (#195, #225)', () => {
     const reset = job.indexOf('Aluno sem escola e escola de piloto de volta à semente')
     expect(reset).toBeGreaterThan(job.indexOf('Conferir o alvo'))
     expect(reset).toBeLessThan(job.indexOf('npx playwright test'))
     const script = scriptDoPasso(job, 'Aluno sem escola e escola de piloto de volta à semente')
     expect(script).toContain('python -m scripts.resetar_aluno_sem_escola')
     expect(script).toContain('python -m scripts.resetar_escola_piloto')
+    // #225: a mesa do professor e as 8 semanas das turmas, contadas de agora.
+    expect(script).toContain('python -m scripts.preparar_mesa_do_professor')
     // Recusa a produção antes de instalar e rodar qualquer coisa.
     expect(script).toMatch(/''\|adapt2learn-api\)[^\n]*exit 1/)
     expect(script.indexOf('adapt2learn-api')).toBeLessThan(script.indexOf('uv venv'))

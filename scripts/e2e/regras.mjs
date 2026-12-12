@@ -269,3 +269,59 @@ export function problemasDaPartida({ estado, chamadas, alternativas, marcouNaoNu
   }
   return problemas
 }
+
+// --- Mesa do professor (front #225, adapt2learn#575) -------------------------
+
+/**
+ * O que a semente grava para a mesa do professor (scripts/homologacao_sintetica.py
+ * do backend): o documento classificado, com grafo, e a turma do 6º ano, cujos
+ * códigos BNCC casam com os do documento. O job do E2E regrava os dois antes do
+ * Playwright (scripts/preparar_mesa_do_professor.py).
+ */
+export const MESA_DA_SEMENTE = Object.freeze({
+  documento: 'Números do 6º ano (sintético).txt',
+  documentoId: 'sint-documento-mesa',
+  turma: '6º A Sintético',
+  // EF06MA01 tem as três dificuldades; EF06MA13, só a fácil; EF06MA03, nenhuma.
+  habilidadeCheia: 'EF06MA01',
+  habilidadeComBuraco: 'EF06MA13',
+  habilidadeSemQuestao: 'EF06MA03',
+  buracos: 5,
+})
+
+/** Marca que o E2E põe e tira do enunciado ao corrigir a questão. */
+export const MARCA_DA_CORRECAO = ' (revisada)'
+
+/** O enunciado com a marca alternada: tira se tem, põe se não tem. */
+export function enunciadoAlternado(atual) {
+  const texto = String(atual ?? '').trimEnd()
+  return texto.endsWith(MARCA_DA_CORRECAO.trim())
+    ? texto.slice(0, -MARCA_DA_CORRECAO.trim().length).trimEnd()
+    : `${texto}${MARCA_DA_CORRECAO}`
+}
+
+/** O nível de Bloom alternado entre dois valores válidos (o valor do <select>). */
+export function bloomAlternado(atual) {
+  return atual === 'apply' ? 'understand' : 'apply'
+}
+
+/**
+ * Se uma resposta da IA do professor deve PULAR o teste, e por quê; `null`
+ * quando o teste deve seguir (2xx) ou falhar (outro status). A IA é externa e
+ * gasta crédito: provedor fora (502/503/504), cota do professor (429) ou
+ * orçamento da escola (409 `orcamento_esgotado`) não são defeito da
+ * plataforma, e um teste que dependesse deles quebraria o lote à toa.
+ * @param {number} status
+ * @param {any} [corpo] o JSON da resposta, se houver
+ */
+export function motivoParaPularIa(status, corpo) {
+  const motivo = corpo?.detail?.motivo
+  if (status === 502 || status === 503 || status === 504) {
+    return `a IA externa não respondeu (HTTP ${status}); o pedido não foi contado`
+  }
+  if (status === 429) return 'a cota de IA do professor sintético acabou hoje (HTTP 429)'
+  if (status === 409 && motivo === 'orcamento_esgotado') {
+    return 'o orçamento de IA da escola sintética está esgotado no mês (HTTP 409)'
+  }
+  return null
+}

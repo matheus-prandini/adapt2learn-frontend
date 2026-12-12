@@ -16,6 +16,11 @@ import {
   problemasDaListaPelaOferta,
   JOGO_DA_PARTIDA,
   problemasDaPartida,
+  MESA_DA_SEMENTE,
+  MARCA_DA_CORRECAO,
+  enunciadoAlternado,
+  bloomAlternado,
+  motivoParaPularIa,
 } from './regras.mjs'
 
 const BASE = 'https://homologacao.exemplo.org'
@@ -287,5 +292,47 @@ describe('partida no jogo de mentira (#202)', () => {
     expect(
       jogoParaOFluxo([{ id: JOGO_DA_PARTIDA, name: 'J', path: 'p' }], JOGO_DA_PARTIDA)
     ).toEqual({ id: JOGO_DA_PARTIDA, nome: 'J' })
+  })
+})
+
+describe('mesa do professor (front #225)', () => {
+  it('alterna a marca da correção no enunciado, sem acumular', () => {
+    const base = 'Qual é o maior: 305 ou 350?'
+    const um = enunciadoAlternado(base)
+    expect(um).toBe(`${base}${MARCA_DA_CORRECAO}`)
+    expect(enunciadoAlternado(um)).toBe(base)
+    expect(enunciadoAlternado(`${um}  `)).toBe(base)
+    expect(enunciadoAlternado(enunciadoAlternado(um))).toBe(um)
+  })
+
+  it('alterna o Bloom entre dois valores válidos', () => {
+    expect(bloomAlternado('apply')).toBe('understand')
+    expect(bloomAlternado('remember')).toBe('apply')
+    expect(bloomAlternado('')).toBe('apply')
+  })
+
+  test.each([
+    [502, undefined, /IA externa/],
+    [503, { detail: { motivo: 'ia_indisponivel' } }, /IA externa/],
+    [504, undefined, /IA externa/],
+    [429, { detail: { motivo: 'cota' } }, /cota/],
+    [409, { detail: { motivo: 'orcamento_esgotado' } }, /orçamento/],
+  ])('pula com motivo: HTTP %i', (status, corpo, motivo) => {
+    expect(motivoParaPularIa(status, corpo)).toMatch(motivo)
+  })
+
+  test.each([
+    [200, {}],
+    [404, { detail: { motivo: 'recurso_desligado' } }],
+    [409, { detail: { motivo: 'sem_texto' } }],
+    [403, undefined],
+    [500, undefined],
+  ])('não pula: HTTP %i segue ou falha', (status, corpo) => {
+    expect(motivoParaPularIa(status, corpo)).toBeNull()
+  })
+
+  it('a mesa da semente aponta para a turma e o documento do backend', () => {
+    expect(MESA_DA_SEMENTE.documentoId).toBe('sint-documento-mesa')
+    expect(MESA_DA_SEMENTE.buracos).toBe(5)
   })
 })
