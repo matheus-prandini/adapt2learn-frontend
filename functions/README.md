@@ -84,13 +84,30 @@ como antes. Regra pura: `porUrlAssinada` em `caminho.js`.
 
 3. Ligar a variável. Na homologação, a variable de repositório
    `STAGING_SERVEGAME_URL_ASSINADA=on`, que o `deploy_homologacao.yml` passa à
-   function no próximo lote. Em produção, o `deploy_servegame.yml` não mexe
-   nas variáveis da function: `gcloud functions deploy serveGame --gen2
-   --region us-central1 --update-env-vars ARQUIVO_GRANDE_POR_URL_ASSINADA=on`
-   (ou pelo console), depois dos passos 1 e 2 no projeto de produção.
+   function no próximo lote. Em produção, a variable de repositório
+   `SERVEGAME_URL_ASSINADA=on`, que o `deploy_servegame.yml` passa à function
+   por `--update-env-vars` (as outras variáveis dela ficam como estão; vazia =
+   não mexe, `off` = desliga), depois dos passos 1 e 2 no projeto de produção
+   (fe#234).
 
 A prova é o `observar_rede_dos_jogos.yml` nos jogos grandes: canvas sem
-`CompileError`.
+`CompileError`. E duas travas conferem o 302 sozinhas (fe#234): o smoke do
+`deploy_servegame.yml` e a trava do `sync_deploy.yml`
+(`scripts/trava-dos-jogos.mjs`) fazem um GET, sem seguir redirecionamento, no
+maior arquivo acima de 30 MiB de cada versão copiada, e só passam com 302 para
+`https://storage.googleapis.com/`. Sem a URL assinada, o `sync_deploy` não
+publica um Hosting sem jogos.
+
+**Produção, na ordem** (Gael principal, `build.wasm` acima de 32 MiB, fe#234):
+
+1. Passo 1 acima com `PROJETO=adapt2learn-api`.
+2. Passo 2 acima com `BUCKET=adapt2learn-api.firebasestorage.app` e as origens
+   `https://adapt2learn-api.web.app` e `https://adapt2learn-api.firebaseapp.com`
+   (conferir o CORS que já existe antes de substituir).
+3. Variable de repositório `SERVEGAME_URL_ASSINADA=on`.
+4. Run workflow do `deploy_servegame.yml`. O passo "Smoke de arquivo grande
+   pelo site" tem de dar OK (302 para o Storage).
+5. `sync_deploy.yml` de novo, com a tag.
 
 Os `.br` e `.gz` do Unity saem com `Content-Encoding` e o tipo da extensão de
 dentro (`x.wasm.br` é `application/wasm`).

@@ -12,7 +12,10 @@
 # - o build roda como servegame-build@ (log, código-fonte e imagem), e não
 #   como a conta padrão do Cloud Build, que neste projeto é a SA do Compute;
 # - não passa --allow-unauthenticated nem --set-env-vars: a function já existe,
-#   e o invoker público e as variáveis dela ficam como estão;
+#   e o invoker público e as variáveis dela ficam como estão. A única variável
+#   que ele mexe é ARQUIVO_GRANDE_POR_URL_ASSINADA, por --update-env-vars (que
+#   não apaga as outras), e só quando a variable SERVEGAME_URL_ASSINADA está
+#   definida (fe#234). Vazia: como antes;
 # - confere o hash do index.js antes, porque o README de functions/ é a prova
 #   de que o código versionado é o que está no ar.
 #
@@ -46,6 +49,10 @@ jobs:
       HASH_DO_AR: 449f4cfdb4bdd18bf5c7ca51a7e5dce88ce1086b6cd5e41a77f5b0bd3d163a9d
       HASH_DO_CAMINHO: 55af6b233a6ba5d73c457c6a412682f950248243591037ac031eba409f428390
       SITE: https://adapt2learn-api.web.app
+      BUCKET: adapt2learn-api.firebasestorage.app
+      # on = arquivo acima de 30 MiB vira 302 para URL assinada (#191, #196). Antes
+      # de ligar: os passos 1 e 2 de functions/README.md no projeto de produção.
+      URL_ASSINADA: ${{ vars.SERVEGAME_URL_ASSINADA }}
 
     steps:
       - uses: actions/checkout@v7
@@ -79,12 +86,20 @@ jobs:
 
       - name: Deploy serveGame (produção, como servegame@)
         run: |
+          extra=()
+          if [ -n "$URL_ASSINADA" ]; then
+            case "$URL_ASSINADA" in
+              on|off) extra=(--update-env-vars "ARQUIVO_GRANDE_POR_URL_ASSINADA=${URL_ASSINADA}") ;;
+              *) echo "::error::SERVEGAME_URL_ASSINADA tem de ser on ou off"; exit 1 ;;
+            esac
+          fi
           gcloud functions deploy serveGame \
             --project "$PROJECT_ID" --region "$REGIAO" --gen2 \
             --runtime nodejs22 --memory 256Mi \
             --source functions --entry-point serveGame --trigger-http \
             --service-account "servegame@${PROJECT_ID}.iam.gserviceaccount.com" \
             --build-service-account "projects/${PROJECT_ID}/serviceAccounts/servegame-build@${PROJECT_ID}.iam.gserviceaccount.com" \
+            "${extra[@]}" \
             --quiet
 
       - name: Conferir a conta
@@ -93,6 +108,9 @@ jobs:
             --format='value(serviceConfig.serviceAccountEmail)')"
           echo "Conta agora: ${conta}"
           [ "$conta" = "servegame@${PROJECT_ID}.iam.gserviceaccount.com" ]
+          url="$(gcloud functions describe serveGame --gen2 --project "$PROJECT_ID" --region "$REGIAO" \
+            --format='value(serviceConfig.environmentVariables.ARQUIVO_GRANDE_POR_URL_ASSINADA)')"
+          echo "ARQUIVO_GRANDE_POR_URL_ASSINADA agora: ${url:-não definida}"
 
       # Um caminho que não existe no build nem no bucket passa pelo Hosting, cai
       # na function, que consulta o bucket e responde 404 "Not found". Se a
@@ -112,6 +130,18 @@ jobs:
           done
           echo "::error::serveGame não respondeu como esperado."
           exit 1
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.x'
+
+      # O 404 acima não prova que jogo grande abre: a resposta da function tem
+      # teto de 32 MiB, e um build.wasm maior chega cortado, com 200 (fe#234,
+      # a mesma falha da #191). Para cada versão publicada com arquivo acima de
+      # 30 MiB, um GET sem seguir redirecionamento tem de dar 302 para o Storage.
+      # Sem URL assinada ligada, falha avisando. Lógica: scripts/trava-dos-jogos.mjs.
+      - name: Smoke de arquivo grande pelo site
+        run: node scripts/trava-dos-jogos.mjs --bucket "$BUCKET" --site "$SITE" --so-arquivos-grandes
 
       - name: Como voltar
         if: always()
