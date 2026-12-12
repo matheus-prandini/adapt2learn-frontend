@@ -337,6 +337,16 @@ describe('deploy_homologacao.yml: job e2e (homologação)', () => {
     expect(script.indexOf('adapt2learn-api')).toBeLessThan(script.indexOf('uv venv'))
   })
 
+  test('o checkout do backend traz o que os scripts da semente leem fora de scripts/ (#227)', () => {
+    // perfil_da_semente monta o plano inteiro, que lê data/simulacao/itens.json:
+    // sem a pasta, o reset morre com FileNotFoundError e o E2E nem começa.
+    const checkout = job.slice(job.indexOf('repository: matheus-prandini/adapt2learn'))
+    const pastas = /sparse-checkout: \|\n((?:\s+[\w/.-]+\n)+)/.exec(checkout)
+    expect(pastas, 'sparse-checkout do backend').not.toBeNull()
+    const lista = pastas[1].trim().split(/\s+/)
+    expect(lista).toEqual(expect.arrayContaining(['scripts', 'app/core', 'data/simulacao']))
+  })
+
   test('o token do backend entra só no checkout, sem ficar no git (#195)', () => {
     const usos = job.match(/secrets\.BACKEND_LEITURA_TOKEN/g) ?? []
     // Um no checkout; o outro só diz se o secret existe.
