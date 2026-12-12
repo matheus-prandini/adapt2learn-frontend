@@ -439,6 +439,17 @@
             "title": "Probe Total",
             "type": "integer"
           },
+          "replanejar_apos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replanejar Apos"
+          },
           "session_number": {
             "title": "Session Number",
             "type": "integer"
@@ -1320,6 +1331,25 @@
                 }
               ],
               "title": "Session Number"
+            }
+          },
+          {
+            "description": "Opcional (ADR 0021): 'bloco' se o jogo pede o plano de novo a cada replanejar_apos itens. Ausente ou 'offline': o plano de sempre.",
+            "in": "query",
+            "name": "atualizacao",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(offline|bloco)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opcional (ADR 0021): 'bloco' se o jogo pede o plano de novo a cada replanejar_apos itens. Ausente ou 'offline': o plano de sempre.",
+              "title": "Atualizacao"
             }
           }
         ],

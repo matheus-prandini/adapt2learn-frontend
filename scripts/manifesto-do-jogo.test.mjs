@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   alternativasDoManifesto,
   avisoDasAlternativas,
+  avisoDaAdaptacao,
+  ROTA_DO_PLANO,
   lerAlternativasAceitas,
   conferirManifesto,
   operacoesDoRecorte,
@@ -266,5 +268,61 @@ describe('tipo de alternativa: manifesto x cadastro (#183)', () => {
         aceitas: ['numerica', 'texto'],
       })
     ).toBeNull()
+  })
+})
+
+describe('adaptação por bloco sem a rota do plano (front #242, ADR 0021 passo 4)', () => {
+  const comBloco = (operacoes = valido().operacoes) => ({
+    ...valido(),
+    adaptacao: ['offline', 'bloco'],
+    operacoes,
+  })
+
+  it('bloco sem a operação: avisa', () => {
+    expect(avisoDaAdaptacao({ manifesto: comBloco() })).toMatch(
+      /adaptacao "bloco".*GET \/api\/study\/session-plan/
+    )
+    expect(avisoDaAdaptacao({ manifesto: { adaptacao: ['bloco'] } })).not.toBeNull()
+  })
+  it('bloco com a operação: sem aviso', () => {
+    const m = comBloco([...valido().operacoes, ROTA_DO_PLANO])
+    expect(avisoDaAdaptacao({ manifesto: m })).toBeNull()
+  })
+  it('sem adaptacao (vale offline) ou só offline: sem aviso', () => {
+    expect(avisoDaAdaptacao({ manifesto: valido() })).toBeNull()
+    expect(avisoDaAdaptacao({ manifesto: { ...valido(), adaptacao: ['offline'] } })).toBeNull()
+  })
+  it('a rota do aviso é a que o recorte e o esquema aceitam', () => {
+    expect(operacoesDoRecorte(recorte)).toContain(ROTA_DO_PLANO)
+    expect(conferir(comBloco([...valido().operacoes, ROTA_DO_PLANO])).situacao).toBe('valido')
+  })
+  it('adaptacao fora de offline/bloco, vazia ou repetida: o esquema recusa', () => {
+    for (const adaptacao of [['online'], [], ['bloco', 'bloco'], 'bloco']) {
+      const r = conferir({ ...valido(), adaptacao })
+      expect(r.situacao, JSON.stringify(adaptacao)).toBe('invalido')
+      expect(r.erros.join('\n')).toMatch(/adaptacao/)
+    }
+  })
+  it('linha de comando: avisa e publica (0); com a rota, sem aviso', () => {
+    const script = new URL('./manifesto-do-jogo.mjs', import.meta.url).pathname
+    const rodar = manifesto => {
+      const pasta = mkdtempSync(join(tmpdir(), 'manifesto-'))
+      try {
+        writeFileSync(join(pasta, 'index.html'), '<p/>')
+        writeFileSync(join(pasta, 'game.json'), JSON.stringify(manifesto))
+        return spawnSync(process.execPath, [script, pasta, '--id', ID, '--versao', VERSAO], {
+          encoding: 'utf8',
+          env: { ...process.env, GITHUB_STEP_SUMMARY: '' },
+        })
+      } finally {
+        rmSync(pasta, { recursive: true, force: true })
+      }
+    }
+    const sem = rodar(comBloco())
+    expect(sem.status).toBe(0)
+    expect(sem.stdout).toMatch(/::warning title=Adaptação por bloco::/)
+    const com = rodar(comBloco([...valido().operacoes, ROTA_DO_PLANO]))
+    expect(com.status).toBe(0)
+    expect(com.stdout).not.toMatch(/Adaptação por bloco/)
   })
 })
