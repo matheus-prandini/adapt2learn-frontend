@@ -355,7 +355,11 @@ passe.
   Matheus** (adapt2learn#275); com a variable `PRODUCAO_AGENDADA=on` volta o
   agendamento de 07:17 BRT (repescagem 07:47), que pega a tag mais nova e só
   publica se o site ainda não serve aquele sha. Agente nenhum dispara
-  produção. **Trava dos jogos** (#184 passo 4): antes do build, o
+  produção. **Paridade** (adapt2learn#589): o job `paridade` compara as
+  variables (`scripts/paridade-de-ambientes.mjs`) e o GCP dos dois projetos
+  (script do backend) e para o build se faltar na produção algo que a
+  homologação tem; "não lida" não bloqueia, e o input `seguir_sem_paridade`
+  segue mesmo assim (no `deploy_servegame`, só as variables). **Trava dos jogos** (#184 passo 4): antes do build, o
   `scripts/trava-dos-jogos.mjs` bloqueia o deploy se algum jogo não tem a
   versão ativa copiada (`.publicada`) ou se ela não abre pelo site (a
   `serveGame` versionada não está no ar). O build não leva mais os jogos.

@@ -5,12 +5,14 @@
 // arquivos grandes (#191) estava ligada só na homologação
 // (STAGING_SERVEGAME_URL_ASSINADA=on, SERVEGAME_URL_ASSINADA sem valor).
 //
-// Roda antes de todo disparo de produção (job `tag` do sync_deploy e
-// deploy_servegame), lendo VARS_JSON (`${{ toJSON(vars) }}`), sem job novo.
+// Roda antes de todo disparo de produção (job `paridade` do sync_deploy e
+// deploy_servegame), lendo VARS_JSON (`${{ toJSON(vars) }}`). Com --estrito
+// (adapt2learn#589), falta na produção sai 1 e o disparo para, salvo
+// SEGUIR_SEM_PARIDADE=true (o input `seguir_sem_paridade`), que vira aviso.
 // Toda vars.STAGING_* citada num workflow tem de estar em PARES ou em
 // SO_HOMOLOGACAO com o motivo: scripts/paridade-de-ambientes.test.mjs reprova a
-// que não estiver. O GCP (CORS, tokenCreator, env da serveGame) é conferido
-// pelo workflow manual paridade-de-ambientes.yml do backend.
+// que não estiver. O GCP (CORS, tokenCreator, env da serveGame) é conferido no
+// mesmo job pelo scripts/paridade_de_ambientes.py do backend.
 import { appendFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -71,14 +73,36 @@ export function resumo(achados) {
   return linhas.join('\n') + '\n'
 }
 
+/** Código de saída e linhas finais do resumo (o mesmo critério do backend). */
+export function decidirSaida(achados, { estrito, seguir, quem = 'quem disparou' }) {
+  if (achados.length === 0 || !estrito) return { codigo: 0, fim: '' }
+  if (seguir)
+    return {
+      codigo: 0,
+      fim: `\n**Seguiu mesmo assim:** \`seguir_sem_paridade\` marcado por ${quem}.\n`,
+    }
+  return {
+    codigo: 1,
+    fim:
+      '\n**Disparo parado:** falta na produção o que a homologação tem.\n' +
+      'Para publicar mesmo assim: Run workflow de novo com `seguir_sem_paridade` marcado. ' +
+      'Diferença de propósito entra em `SO_HOMOLOGACAO` (scripts/paridade-de-ambientes.mjs), com o motivo.\n',
+  }
+}
+
 function main() {
   const achados = compararVariaveis(lerVariaveis(process.env.VARS_JSON))
   for (const a of achados)
     console.log(`::warning title=paridade homologação × produção::${a.peca}: ${a.texto}`)
-  const texto = resumo(achados)
+  const { codigo, fim } = decidirSaida(achados, {
+    estrito: process.argv.includes('--estrito'),
+    seguir: (process.env.SEGUIR_SEM_PARIDADE ?? '').trim().toLowerCase() === 'true',
+    quem: process.env.GITHUB_ACTOR || undefined,
+  })
+  const texto = resumo(achados) + fim
   console.log(texto)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, texto)
-  if (process.argv.includes('--estrito') && achados.length) process.exitCode = 1
+  process.exitCode = codigo
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main()
