@@ -33,6 +33,16 @@ on:
         required: false
         type: boolean
         default: false
+      do_apelido:
+        description: 'Só homologação: sem ZIP que bata, publicar o próprio apelido como versão'
+        required: false
+        type: boolean
+        default: false
+      jogo:
+        description: 'Só este jogo (id); vazio = todos'
+        required: false
+        type: string
+        default: ''
 
 concurrency:
   group: copiar-versoes-ativas
@@ -49,6 +59,8 @@ jobs:
       AMBIENTE: ${{ github.event.inputs.ambiente }}
       APLICAR: ${{ github.event.inputs.aplicar }}
       RECOMPRIMIR: ${{ github.event.inputs.recomprimir }}
+      DO_APELIDO: ${{ github.event.inputs.do_apelido }}
+      JOGO: ${{ github.event.inputs.jogo }}
       BUCKET_HOMOLOGACAO: ${{ vars.STAGING_STORAGE_BUCKET }}
       PROJETO_HOMOLOGACAO: ${{ vars.STAGING_GCP_PROJECT }}
       # fe#236: a cópia grava em gzip com a variable do ambiente em on.
@@ -86,6 +98,20 @@ jobs:
             modo="$modo --recomprimir --site $site"
           elif [ "$comprimir" = "on" ]; then
             modo="$modo --comprimir --site $site"
+          fi
+          # A homologação recebeu os jogos só pelo apelido, sem ZIP: --do-apelido
+          # publica o apelido como versão. Na produção a versão sai do ZIP.
+          if [ "$DO_APELIDO" = "true" ]; then
+            if [ "$AMBIENTE" != "homologacao" ]; then
+              echo "::error::do_apelido é só da homologação."; exit 1
+            fi
+            modo="$modo --do-apelido"
+          fi
+          if [ -n "$JOGO" ]; then
+            if ! [[ "$JOGO" =~ ^[A-Za-z0-9]{1,64}$ ]]; then
+              echo "::error::jogo inválido (só letras e números)."; exit 1
+            fi
+            modo="$modo --jogo $JOGO"
           fi
           echo "BUCKET=$bucket" >> "$GITHUB_ENV"
           echo "MODO=$modo" >> "$GITHUB_ENV"

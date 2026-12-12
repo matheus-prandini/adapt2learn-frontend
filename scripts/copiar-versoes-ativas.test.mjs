@@ -20,6 +20,7 @@ import {
   tirarLixoDeSistema,
   planoDeRecompressao,
   recomprimirJogo,
+  versaoDaData,
 } from './copiar-versoes-ativas.mjs'
 
 const ID = 'Jogo1'
@@ -589,5 +590,87 @@ describe('versão gravada em gzip (fe#236)', () => {
       recomprimirArquivo,
     })
     expect(semCopia.situacao).toBe('sem-versao-que-bata')
+  })
+})
+
+describe('versão a partir do apelido, só homologação (sem ZIP)', () => {
+  const NOVA = '20261212150000'
+  const comApelido = (extra = {}) => {
+    const f = mundoFalso({ zips: [], ...extra })
+    Object.assign(f.mundo, {
+      doApelido: true,
+      versaoNova: () => NOVA,
+      baixarApelido: () => '/tmp/apelido',
+    })
+    f.mundo.manifestoLocal = p => (p === '/tmp/apelido' ? IGUAL_AO_APELIDO : new Map())
+    return f
+  }
+
+  it('sem a opção, segue sem versão (como antes)', () => {
+    const { mundo, escritas } = mundoFalso({ aplicar: true })
+    expect(processarJogo(ID, mundo)).toMatchObject({ situacao: 'sem-versao-que-bata' })
+    expect(escritas).toEqual([])
+  })
+
+  it('ensaio: mede o apelido baixado, não escreve, e limpa', () => {
+    const { mundo, escritas } = comApelido()
+    expect(processarJogo(ID, mundo)).toEqual({
+      id: ID,
+      versao: NOVA,
+      situacao: 'copiaria',
+      detalhe: 'do apelido',
+    })
+    expect(mundo.medir).toHaveBeenCalledWith('/tmp/apelido')
+    expect(escritas).toEqual([])
+    expect(mundo.limpar).toHaveBeenCalledWith('/tmp/apelido')
+  })
+
+  it('aplicar: publica o apelido na versão nova', () => {
+    const { mundo, escritas } = comApelido({ aplicar: true })
+    expect(processarJogo(ID, mundo)).toMatchObject({ situacao: 'copiada', versao: NOVA })
+    expect(escritas).toEqual([{ p: '/tmp/apelido', id: ID, v: NOVA }])
+  })
+
+  it('o portão recusa (chave ou dado pessoal): não publica', () => {
+    const { mundo, escritas } = comApelido({
+      aplicar: true,
+      medida: { publica: false, motivo: 'chave em StreamingAssets/x.json' },
+    })
+    expect(processarJogo(ID, mundo)).toMatchObject({ situacao: 'recusada', versao: NOVA })
+    expect(escritas).toEqual([])
+  })
+
+  it('o que baixou não bate com o bucket: não publica', () => {
+    const { mundo, escritas } = comApelido({ aplicar: true })
+    mundo.manifestoLocal = () => OUTRO
+    expect(processarJogo(ID, mundo)).toMatchObject({
+      situacao: 'sem-versao-que-bata',
+      detalhe: 'o apelido baixado não bate com o bucket',
+    })
+    expect(mundo.medir).not.toHaveBeenCalled()
+    expect(escritas).toEqual([])
+  })
+
+  it('um ZIP que bate ainda tem prioridade sobre o apelido', () => {
+    const { mundo, escritas } = comApelido({
+      aplicar: true,
+      zips: [V2],
+      conteudo: { [V2]: IGUAL_AO_APELIDO },
+    })
+    mundo.manifestoLocal = p => (p === `/tmp/${V2}` ? IGUAL_AO_APELIDO : new Map())
+    expect(processarJogo(ID, mundo)).toMatchObject({ situacao: 'copiada', versao: V2 })
+    expect(escritas).toEqual([{ p: `/tmp/${V2}`, id: ID, v: V2 }])
+  })
+
+  it('a versão nova é data e hora UTC em 14 dígitos', () => {
+    expect(versaoDaData(new Date('2026-12-12T15:04:05.678Z'))).toBe('20261212150405')
+  })
+
+  it('o script recusa --do-apelido no bucket de produção e com --recomprimir', () => {
+    const fonte = readFileSync(new URL('./copiar-versoes-ativas.mjs', import.meta.url), 'utf8')
+    expect(fonte).toContain(
+      "if (doApelido && (bucket.includes('adapt2learn-api') || recomprimir)) {"
+    )
+    expect(fonte).toMatch(/'rsync', '-r', '-x', '\^\[0-9\]\{14\}\/'/)
   })
 })

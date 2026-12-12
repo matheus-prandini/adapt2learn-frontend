@@ -445,6 +445,15 @@ describe('copiar_versoes_ativas.yml', () => {
     expect(yaml).not.toMatch(/gsutil|gcloud storage (cp|rsync|rm)/)
     expect(yaml).toContain('node scripts/copiar-versoes-ativas.mjs --bucket "$BUCKET" $MODO')
   })
+  test('do_apelido: desligado por padrão, só na homologação, jogo só com letras e números', () => {
+    expect(yaml).toMatch(/do_apelido:[\s\S]*?type: boolean\s+default: false/)
+    expect(yaml).toContain('if [ "$AMBIENTE" != "homologacao" ]; then')
+    expect(yaml).toContain('modo="$modo --do-apelido"')
+    expect(yaml).toContain('[[ "$JOGO" =~ ^[A-Za-z0-9]{1,64}$ ]]')
+    // o id vem por env, nunca interpolado direto no script
+    expect(yaml).toContain('JOGO: ${{ github.event.inputs.jogo }}')
+    expect(yaml).not.toMatch(/run:[\s\S]*\$\{\{ github\.event\.inputs\.jogo \}\}/)
+  })
 })
 
 describe('sync_deploy.yml: trava dos jogos (#184 passo 4)', () => {
