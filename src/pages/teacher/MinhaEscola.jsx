@@ -24,6 +24,8 @@ import OfertaDaCoordenacao from './OfertaDaCoordenacao'
 import MetaDaEscola from './MetaDaEscola'
 import VersaoDosJogos from './VersaoDosJogos'
 import IaDosJogosDaEscola from './IaDosJogosDaEscola'
+import CotaDaIaDoProfessor from './CotaDaIaDoProfessor'
+import { veCotaDaEscola } from '../../utils/cotaDaIaDoProfessor'
 import { veIaDaEscola } from '../../utils/iaDosJogos'
 import { recursoLigado } from '../../utils/recursos'
 import { modoDaSecao } from '../../utils/ofertaDaCoordenacao'
@@ -84,6 +86,11 @@ export default function MinhaEscola() {
           {veIaDaEscola(profile, recursoLigado) && (
             <Card style={{ marginBottom: 20 }}>
               <IaDosJogosDaEscola />
+            </Card>
+          )}
+          {veCotaDaEscola(profile, recursoLigado) && (
+            <Card style={{ marginBottom: 20 }}>
+              <CotaDaIaDoProfessor />
             </Card>
           )}
         </>

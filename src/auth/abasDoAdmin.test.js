@@ -13,7 +13,12 @@ describe('abasVisiveis (#141)', () => {
   })
   it('marca platform_admin: as nove abas', () => {
     expect(abasVisiveis('sim')).toEqual([...TODAS_AS_ABAS])
-    expect(abasVisiveis('sim')).toHaveLength(11)
+    expect(abasVisiveis('sim')).toHaveLength(12)
+  })
+  it('IA do professor (#221) é aba da plataforma: o professor não a vê', () => {
+    expect(abasVisiveis('sim')).toContain('ia-professor')
+    expect(abasVisiveis('nao')).not.toContain('ia-professor')
+    expect(abaInicial({ pedida: 'ia-professor', marca: 'nao' }).aviso).toBe(AVISO_ABA_DA_PLATAFORMA)
   })
   it('sonda rodando ou falhou: só as abas de todos', () => {
     expect(abasVisiveis(null)).toEqual([...ABAS_DE_TODOS])
