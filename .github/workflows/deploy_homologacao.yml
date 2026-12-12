@@ -279,9 +279,12 @@ jobs:
           token: ${{ secrets.BACKEND_LEITURA_TOKEN }}
           path: backend
           persist-credentials: false
+          # data/simulacao: a semente lê data/simulacao/itens.json ao montar
+          # o perfil do aluno sem escola (resetar_aluno_sem_escola).
           sparse-checkout: |
             scripts
             app/core
+            data/simulacao
 
       - name: Entrar no GCP da homologação (reset da semente)
         if: env.TEM_LEITURA_DO_BACKEND == 'true'
