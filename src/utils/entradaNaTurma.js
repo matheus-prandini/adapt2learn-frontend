@@ -44,8 +44,45 @@ export function mensagemDaEntrada(erro) {
 
 // --- Onde o código aparece (front #136, adapt2learn#354) ---
 
+// Frase curta e com a ação na frente (AL2, front #220): o aluno pode ter
+// dificuldade de leitura, e "fale com o administrador" mandava procurar alguém
+// que ele não conhece. Vale no painel e em /jogos, sempre acima do campo.
 export const EXPLICACAO_SEM_ESCOLA =
-  'Para ver os jogos da sua escola, digite o código que o professor mostrou na lousa.'
+  'Você ainda não tem turma. Peça ao professor o código de 6 dígitos e digite aqui.'
+
+/** Professor sem escola (#220): o caminho real é o convite ou a aprovação da coordenação. */
+export const AVISO_PROFESSOR_SEM_ESCOLA =
+  'Sua conta ainda não está ligada a uma escola. Peça à coordenação da sua escola um ' +
+  'convite por e-mail ou a aprovação do seu cadastro.'
+
+/** Coordenação ou admin sem escola: quem liga a conta a uma escola é a equipe da plataforma. */
+export const AVISO_EQUIPE_SEM_ESCOLA =
+  'Sua conta ainda não está ligada a uma escola. Peça à equipe Adapt2Learn para ligar ' +
+  'sua conta à escola.'
+
+/** Sem perfil carregado (o /me falhou): não é falta de escola, é tentar de novo. */
+export const AVISO_PERFIL_NAO_CARREGOU =
+  'Não deu para carregar seu perfil. Volte ao painel e tente de novo.'
+
+const PAPEIS_DE_PROFESSOR = new Set(['teacher', 'teacher_pending'])
+
+/**
+ * O que a tela mostra a quem não tem escola no perfil (#220, atrito AL2), ou
+ * `null` quando há escola:
+ * - `codigo`: aluno. O campo do código da turma, com `texto` acima dele.
+ * - `aviso`: equipe ou perfil que não carregou. Só o `texto`, sem campo (o
+ *   backend recusa o código para quem não é aluno).
+ * @param {unknown} perfil
+ * @returns {{ tipo: 'codigo' | 'aviso', texto: string } | null}
+ */
+export function orientacaoSemEscola(perfil) {
+  const p = /** @type {any} */ (perfil)
+  if (!p || typeof p !== 'object') return { tipo: 'aviso', texto: AVISO_PERFIL_NAO_CARREGOU }
+  if (typeof p.school_id === 'string' && p.school_id.trim() !== '') return null
+  if (p.role === 'student') return { tipo: 'codigo', texto: EXPLICACAO_SEM_ESCOLA }
+  if (PAPEIS_DE_PROFESSOR.has(p.role)) return { tipo: 'aviso', texto: AVISO_PROFESSOR_SEM_ESCOLA }
+  return { tipo: 'aviso', texto: AVISO_EQUIPE_SEM_ESCOLA }
+}
 
 /**
  * A turma do aluno no /me (`turma: { class_id, nome } | null`, adapt2learn#354).

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { LuFolderOpen, LuType, LuPencilRuler } from 'react-icons/lu'
 import { apiJson } from '../api/httpClient'
 import { useProfile } from '../auth/ProfileContext'
+import { orientacaoSemEscola } from '../utils/entradaNaTurma'
 import { listWordChallengesForSchool } from '../api/wordChallengesApi'
 import { buildContentCatalog, grafiaDoCatalogo } from '../utils/contentOptions'
 import { lerItensDoJogoPorTipo } from '../api/itensPorTipoApi'
@@ -144,12 +145,12 @@ export default function TeacherCreation() {
     return <Loader label="Carregando a área do professor…" />
   }
 
-  if (!schoolId) {
+  const semEscola = orientacaoSemEscola(profile)
+  if (semEscola) {
+    // #220 (AL2): o texto diz o caminho real (convite ou aprovação da coordenação).
     return (
       <AppShell width="md" back="/">
-        <Alert tone="error">
-          Seu perfil não tem uma escola vinculada. Fale com o administrador.
-        </Alert>
+        <Alert tone="info">{semEscola.texto}</Alert>
       </AppShell>
     )
   }
