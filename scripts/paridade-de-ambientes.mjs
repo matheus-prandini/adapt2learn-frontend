@@ -20,6 +20,9 @@ export const PARES = {
   STAGING_WIF_PROVIDER: ['GCP_WIF_PROVIDER', 'presenca'],
   STAGING_DEPLOY_SA: ['GCP_DEPLOY_SA', 'presenca'],
   STAGING_SERVEGAME_URL_ASSINADA: ['SERVEGAME_URL_ASSINADA', 'flag'],
+  // fe#236: gravar os jogos em gzip. Liga primeiro na homologação; a produção
+  // segue depois de conferida (o aviso diz que falta).
+  STAGING_JOGOS_COMPRIMIDOS: ['JOGOS_COMPRIMIDOS', 'flag'],
 }
 
 export const SO_HOMOLOGACAO = {
