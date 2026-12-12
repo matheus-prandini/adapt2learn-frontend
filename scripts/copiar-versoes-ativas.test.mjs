@@ -18,6 +18,8 @@ import {
   medirPasta,
   ehLixoDeSistema,
   tirarLixoDeSistema,
+  planoDeRecompressao,
+  recomprimirJogo,
 } from './copiar-versoes-ativas.mjs'
 
 const ID = 'Jogo1'
@@ -63,8 +65,14 @@ describe('lerObjetos', () => {
         { storage_url: 'gs://b/public/games/J/', size: 0 },
       ])
     ).toEqual([
-      { nome: 'public/games/J/index.html', tamanho: 12, md5: 'x' },
-      { nome: 'public/games/J/a.js', tamanho: 3, md5: 'y' },
+      {
+        nome: 'public/games/J/index.html',
+        tamanho: 12,
+        md5: 'x',
+        armazenado: 12,
+        codificacao: null,
+      },
+      { nome: 'public/games/J/a.js', tamanho: 3, md5: 'y', armazenado: 3, codificacao: null },
     ])
   })
   it('composto sem md5 fica null; lixo vira lista vazia', () => {
@@ -287,10 +295,14 @@ describe('o código que escreve no bucket', () => {
     expect(fonte).toMatch(/'unzip', \[[^\]]*'-d', tmp\]/)
     expect(fonte).not.toMatch(/'rm'|storage', 'rm'|'delete'/)
   })
-  it('o rsync é -r e o marcador sobe depois dele', () => {
-    const i = fonte.indexOf("'rsync', '-r'")
+  it('o rsync é -r e o marcador sobe depois dele (scripts/publicar-versao.mjs)', () => {
+    const pub = readFileSync(new URL('./publicar-versao.mjs', import.meta.url), 'utf8')
+    const i = pub.search(/'rsync',\s*'-r'/)
     expect(i).toBeGreaterThan(-1)
-    expect(i).toBeLessThan(fonte.indexOf('`${destino}/${MARCADOR}`'))
+    expect(pub).not.toMatch(/'rsync'[^\]]*'-d'/)
+    expect(pub).not.toMatch(/'rm'|storage', 'rm'|'delete'/)
+    expect(i).toBeLessThan(pub.indexOf('`${destino}/${MARCADOR}`'))
+    expect(fonte).toContain('publicarVersao({ pasta, destino, versao, comprimir, rodar })')
   })
   it('só escreve com --aplicar', () => {
     expect(fonte).toMatch(/const aplicar = argv\.includes\('--aplicar'\)/)
@@ -441,13 +453,141 @@ describe('lixo de sistema no ZIP (front #232)', () => {
 
   it('a cópia tira o lixo antes do rsync, e os portões olham a pasta inteira', () => {
     const fonte = readFileSync(new URL('./copiar-versoes-ativas.mjs', import.meta.url), 'utf8')
-    const copiar = fonte.slice(fonte.indexOf('copiar: (pasta, id, versao)'))
-    expect(copiar.indexOf('tirarLixoDeSistema(pasta)')).toBeGreaterThan(-1)
-    expect(copiar.indexOf('tirarLixoDeSistema(pasta)')).toBeLessThan(copiar.indexOf("'rsync'"))
+    const pub = readFileSync(new URL('./publicar-versao.mjs', import.meta.url), 'utf8')
+    const corpo = pub.slice(pub.indexOf('export function publicarVersao'))
+    expect(corpo.indexOf('tirarLixoDeSistema(pasta)')).toBeGreaterThan(-1)
+    expect(corpo.indexOf('tirarLixoDeSistema(pasta)')).toBeLessThan(corpo.indexOf("'rsync'"))
     // medir não passa pelo filtro: chave num JSON servido continua recusando
     expect(fonte).toMatch(/medir: medirPasta,/)
     expect(
       fonte.slice(fonte.indexOf('export function medirPasta'), fonte.indexOf('// --- o caminho'))
     ).not.toMatch(/Lixo/)
+  })
+})
+
+// fe#236: versão gravada em gzip na publicação. A comparação com o apelido usa
+// o md5 e o tamanho do arquivo original, gravados em metadado.
+describe('versão gravada em gzip (fe#236)', () => {
+  const b64 = conteudo => createHash('md5').update(conteudo).digest('base64')
+  const hex = conteudo => createHash('md5').update(conteudo).digest('hex')
+  const WASM = 'conteudo do wasm sintetico'
+
+  it('lerObjetos: objeto em gzip vem com o tamanho e o md5 do original (dois formatos do gcloud)', () => {
+    const [a, b] = lerObjetos([
+      {
+        name: `public/games/J/${V2}/Build/b.wasm`,
+        size: '9',
+        md5_hash: 'md5-do-comprimido',
+        content_encoding: 'gzip',
+        custom_fields: {
+          'a2l-original-md5': hex(WASM),
+          'a2l-original-tamanho': String(WASM.length),
+        },
+      },
+      {
+        url: `gs://b/public/games/J/${V2}/Build/c.wasm`,
+        metadata: {
+          size: '9',
+          md5Hash: 'outro',
+          contentEncoding: 'gzip',
+          metadata: { 'a2l-original-md5': hex(WASM), 'a2l-original-tamanho': String(WASM.length) },
+        },
+      },
+    ])
+    for (const o of [a, b]) {
+      expect(o).toMatchObject({
+        tamanho: WASM.length,
+        md5: b64(WASM),
+        armazenado: 9,
+        codificacao: 'gzip',
+      })
+    }
+  })
+
+  it('objeto em gzip sem o metadado não se compara (nunca compara comprimido com cru)', () => {
+    const [o] = lerObjetos([{ name: 'a.wasm', size: 9, md5_hash: 'x', content_encoding: 'gzip' }])
+    expect(o).toMatchObject({ tamanho: -1, md5: null })
+  })
+
+  it('a trava e a cópia: versão em gzip com o metadado bate com o apelido cru (ja-copiada)', () => {
+    const objetos = lerObjetos([
+      { name: `public/games/${ID}/index.html`, size: 3, md5_hash: b64('abc') },
+      { name: `public/games/${ID}/Build/b.wasm`, size: WASM.length, md5_hash: b64(WASM) },
+      { name: `public/games/${ID}/${V2}/index.html`, size: 3, md5_hash: b64('abc') },
+      {
+        name: `public/games/${ID}/${V2}/Build/b.wasm`,
+        size: 9,
+        md5_hash: 'md5-do-comprimido',
+        content_encoding: 'gzip',
+        custom_fields: {
+          'a2l-original-md5': hex(WASM),
+          'a2l-original-tamanho': String(WASM.length),
+        },
+      },
+      { name: `public/games/${ID}/${V2}/.publicada`, size: 15 },
+    ])
+    const { apelido, versoes } = separarPasta(objetos, ID)
+    expect(planoDoJogo({ id: ID, apelido, versoes, zips: [] })).toEqual({
+      situacao: 'ja-copiada',
+      versao: V2,
+    })
+    expect(versoes.get(V2).arquivos.get('Build/b.wasm')).toEqual({
+      tamanho: WASM.length,
+      md5: b64(WASM),
+      armazenado: 9,
+      codificacao: 'gzip',
+    })
+    // controle: com o md5 original de outro conteúdo, não bate
+    objetos[3] = { ...objetos[3], md5: b64('outro build') }
+    const outra = separarPasta(objetos, ID)
+    expect(planoDoJogo({ id: ID, ...outra, zips: [] }).situacao).toBe('procurar')
+  })
+
+  it('planoDeRecompressao: só comprimível ainda cru', () => {
+    const arquivos = new Map([
+      ['index.html', { tamanho: 10, md5: 'a' }],
+      ['Build/b.wasm', { tamanho: 100, md5: 'b' }],
+      ['Build/c.data', { tamanho: 100, md5: 'c', armazenado: 40, codificacao: 'gzip' }],
+      ['Build/d.wasm.br', { tamanho: 100, md5: 'd' }],
+      ['StreamingAssets/m.bank', { tamanho: 100, md5: 'e' }],
+    ])
+    expect(planoDeRecompressao(arquivos)).toEqual([
+      { rel: 'Build/b.wasm', tamanho: 100, md5: 'b' },
+      { rel: 'index.html', tamanho: 10, md5: 'a' },
+    ])
+  })
+
+  it('recomprimirJogo: ensaio lista, aplicar recomprime só a versão ativa já copiada', () => {
+    const pasta = [
+      ...APELIDO,
+      obj(`${V2}/index.html`, 100, 'a'),
+      obj(`${V2}/Build/x.js`, 200, 'b'),
+      obj(`${V2}/.publicada`),
+    ]
+    const recomprimirArquivo = vi.fn((_id, _v, a) => ({ antes: a.tamanho, depois: a.tamanho / 4 }))
+    const ensaio = recomprimirJogo(ID, {
+      aplicar: false,
+      listarPasta: () => pasta,
+      recomprimirArquivo,
+    })
+    expect(ensaio).toMatchObject({ id: ID, versao: V2, situacao: 'recomprimiria' })
+    expect(recomprimirArquivo).not.toHaveBeenCalled()
+    const feito = recomprimirJogo(ID, {
+      aplicar: true,
+      listarPasta: () => pasta,
+      recomprimirArquivo,
+    })
+    expect(feito).toMatchObject({ situacao: 'recomprimida', versao: V2 })
+    expect(recomprimirArquivo.mock.calls.map(c => [c[1], c[2].rel])).toEqual([
+      [V2, 'Build/x.js'],
+      [V2, 'index.html'],
+    ])
+    // sem versão copiada: não mexe em nada
+    const semCopia = recomprimirJogo(ID, {
+      aplicar: true,
+      listarPasta: () => APELIDO,
+      recomprimirArquivo,
+    })
+    expect(semCopia.situacao).toBe('sem-versao-que-bata')
   })
 })

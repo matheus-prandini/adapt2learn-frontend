@@ -28,6 +28,11 @@ on:
         required: true
         type: boolean
         default: false
+      recomprimir:
+        description: 'Recomprimir em gzip a versão ativa já copiada (fe#236), em vez de copiar'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: copiar-versoes-ativas
@@ -43,14 +48,24 @@ jobs:
     env:
       AMBIENTE: ${{ github.event.inputs.ambiente }}
       APLICAR: ${{ github.event.inputs.aplicar }}
+      RECOMPRIMIR: ${{ github.event.inputs.recomprimir }}
       BUCKET_HOMOLOGACAO: ${{ vars.STAGING_STORAGE_BUCKET }}
+      PROJETO_HOMOLOGACAO: ${{ vars.STAGING_GCP_PROJECT }}
+      # fe#236: a cópia grava em gzip com a variable do ambiente em on.
+      COMPRIMIR_PRODUCAO: ${{ vars.JOGOS_COMPRIMIDOS }}
+      COMPRIMIR_HOMOLOGACAO: ${{ vars.STAGING_JOGOS_COMPRIMIDOS }}
     steps:
       - name: Conferir os inputs e escolher o bucket
         shell: bash
         run: |
           case "$AMBIENTE" in
-            producao) bucket="adapt2learn-api.firebasestorage.app" ;;
+            producao)
+              bucket="adapt2learn-api.firebasestorage.app"
+              site="https://adapt2learn-api.web.app"
+              comprimir="$COMPRIMIR_PRODUCAO" ;;
             homologacao)
+              site="https://${PROJETO_HOMOLOGACAO}.web.app"
+              comprimir="$COMPRIMIR_HOMOLOGACAO"
               bucket="$BUCKET_HOMOLOGACAO"
               if [ -z "$bucket" ]; then
                 echo "::error::Falta a variable STAGING_STORAGE_BUCKET."; exit 1
@@ -65,6 +80,13 @@ jobs:
             false) modo="" ;;
             *) echo "::error::aplicar inválido"; exit 1 ;;
           esac
+          # Gravar em gzip (cópia com a variable em on, ou recomprimir) pede o site,
+          # para conferir que a serveGame já serve gzip gravado (fe#236).
+          if [ "$RECOMPRIMIR" = "true" ]; then
+            modo="$modo --recomprimir --site $site"
+          elif [ "$comprimir" = "on" ]; then
+            modo="$modo --comprimir --site $site"
+          fi
           echo "BUCKET=$bucket" >> "$GITHUB_ENV"
           echo "MODO=$modo" >> "$GITHUB_ENV"
 

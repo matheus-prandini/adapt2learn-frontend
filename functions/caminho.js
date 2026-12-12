@@ -168,8 +168,101 @@ function porUrlAssinada({ tamanho, ligado, metodo = "GET", cabecalhos: h = {} })
   return String(ligado ?? "").trim().toLowerCase() === "on";
 }
 
+// URL assinada estável (fe#236): o início é fixo por janela de um dia (UTC), e
+// a URL vale até o fim do dia seguinte. Dentro do dia, o mesmo arquivo recebe a
+// mesma URL, e o navegador reaproveita o que o Storage mandou (com o
+// Cache-Control gravado no objeto na publicação). O objeto já é público pelo
+// site; a assinatura só existe porque o bucket não é público.
+const JANELA_DA_URL_ASSINADA_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Início e fim da URL assinada para o instante `agora`.
+ * @param {number} agora ms desde a época
+ * @returns {{ accessibleAt: number, expires: number }}
+ */
+function janelaDaUrlAssinada(agora) {
+  const inicio = Math.floor(agora / JANELA_DA_URL_ASSINADA_MS) * JANELA_DA_URL_ASSINADA_MS;
+  return { accessibleAt: inicio, expires: inicio + 2 * JANELA_DA_URL_ASSINADA_MS };
+}
+
+/** Se o pedido aceita gzip (`Accept-Encoding`), sem `gzip;q=0`. */
+function aceitaGzip(acceptEncoding) {
+  const partes = String(acceptEncoding ?? "").toLowerCase().split(",");
+  for (const parte of partes) {
+    const [nome, ...params] = parte.trim().split(";").map((x) => x.trim());
+    if (nome !== "gzip" && nome !== "*") continue;
+    const q = params.find((x) => x.startsWith("q="));
+    if (q && Number(q.slice(2)) === 0) return false;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Como um arquivo sai (fe#236). O objeto pode estar gravado em gzip na
+ * publicação (`contentEncoding: gzip`): para quem aceita gzip, os bytes
+ * comprimidos saem crus, com `Content-Encoding: gzip`, e o navegador os
+ * descomprime antes de entregá-los ao jogo (os mesmos bytes do build). Para
+ * quem não aceita, sai descomprimido, de tamanho desconhecido.
+ *
+ * O cache: só uma resposta inteira, com `Content-Length` abaixo do teto, leva
+ * o cache do caminho (um ano na versão). Stream sem tamanho pode ser cortado em
+ * 32 MB pela function, e o CDN guardaria o corte por um ano (12/12/2026): vai
+ * com `no-store`. O 302 também (a URL troca de um dia para o outro).
+ *
+ * @param {{ tamanho: number | string | undefined, codificacaoDoObjeto?: string, aceitaGzip?: boolean,
+ *   metodo?: string, ligado?: string, cabecalhos?: Record<string, string> }} a
+ * @returns {{ modo: "assinada" | "cru" | "descomprimido" | "inteiro" | "stream",
+ *   tamanho: number | null, contentEncoding: string | null, cache: string | null, vary: boolean }}
+ *   `cache` null = o do caminho (`cabecalhos`).
+ */
+function planoDaEntrega({ tamanho, codificacaoDoObjeto, aceitaGzip: aceita = false, metodo = "GET", ligado, cabecalhos: h = {} }) {
+  const n = Number(tamanho);
+  const conhecido = Number.isSafeInteger(n) && n >= 0;
+  const doUnity = Boolean(h["Content-Encoding"]);
+  const gzipGravado = !doUnity && String(codificacaoDoObjeto ?? "").trim().toLowerCase() === "gzip";
+  const assinadaLigada = String(ligado ?? "").trim().toLowerCase() === "on";
+
+  let modo;
+  let bytes;
+  let contentEncoding = doUnity ? h["Content-Encoding"] : null;
+  if (gzipGravado && aceita) {
+    modo = "cru";
+    bytes = conhecido ? n : null;
+    contentEncoding = "gzip";
+  } else if (gzipGravado) {
+    modo = "descomprimido";
+    bytes = null;
+  } else {
+    bytes = conhecido ? n : null;
+    modo = bytes !== null && bytes <= LIMITE_COM_TAMANHO ? "inteiro" : "stream";
+  }
+
+  const cabe = bytes !== null && bytes <= LIMITE_COM_TAMANHO;
+  if (metodo === "HEAD") {
+    return { modo: "head", tamanho: bytes, contentEncoding, cache: null, vary: gzipGravado };
+  }
+  // O 302 não serve para .br/.gz do Unity: a URL assinada não manda o
+  // Content-Encoding que o loader espera. O objeto gravado em gzip, sim: o
+  // Storage manda gzip a quem aceita e descomprime para quem não aceita.
+  if (!cabe && !doUnity && assinadaLigada && metodo === "GET") {
+    return { modo: "assinada", tamanho: null, contentEncoding: null, cache: "no-store", vary: gzipGravado };
+  }
+  return {
+    modo,
+    tamanho: cabe ? bytes : null,
+    contentEncoding,
+    cache: cabe ? null : "no-store",
+    vary: gzipGravado,
+  };
+}
+
 module.exports = {
   resolverCaminho,
+  planoDaEntrega,
+  aceitaGzip,
+  janelaDaUrlAssinada,
+  JANELA_DA_URL_ASSINADA_MS,
   cabecalhos,
   informarTamanho,
   porUrlAssinada,

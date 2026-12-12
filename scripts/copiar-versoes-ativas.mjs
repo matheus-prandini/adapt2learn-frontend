@@ -38,6 +38,7 @@ import {
   renameSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
@@ -45,19 +46,42 @@ import { fileURLToPath } from 'node:url'
 import { medirJogo } from './medir-caminhos-dos-jogos.mjs'
 import { decisaoDaPublicacao } from './recusar-caminho-absoluto.mjs'
 import { motivoCurto, procurarNoQueEServido } from './recusar-chave-no-jogo.mjs'
+import {
+  META_MD5,
+  META_TAMANHO,
+  argsDoComprimido,
+  comprimivel,
+  ehLixoDeSistema,
+  gzipDeterministico,
+  hexParaBase64,
+  md5Hex,
+  publicarVersao,
+  resumoDaCompressao,
+  serveGameServeGzip,
+  tirarLixoDeSistema,
+} from './publicar-versao.mjs'
+
+export { ehLixoDeSistema, tirarLixoDeSistema }
 
 export const ID = /^[A-Za-z0-9]{1,64}$/
 export const VERSAO = /^[0-9]{14}$/
-export const MARCADOR = '.publicada'
+export { MARCADOR } from './publicar-versao.mjs'
+import { MARCADOR } from './publicar-versao.mjs'
 
 // --- regras puras -----------------------------------------------------------
 
 /**
  * Normaliza a saída de `gcloud storage objects list --format=json`. Aceita os
- * dois jeitos de escrever os campos (`md5_hash`/`md5Hash`, `name`/`url`), no
- * topo ou dentro de `metadata`.
+ * dois jeitos de escrever os campos (`md5_hash`/`md5Hash`, `name`/`url`,
+ * `content_encoding`/`contentEncoding`, `custom_fields`/`metadata`), no topo ou
+ * dentro de `metadata`.
+ *
+ * Objeto gravado em gzip na publicação (fe#236): `tamanho` e `md5` são os do
+ * arquivo original (metadado `a2l-original-*`), que é o que se compara com o
+ * apelido; `armazenado` é o tamanho no bucket, que é o que a serveGame manda.
  * @param {unknown} json
- * @returns {{ nome: string, tamanho: number, md5: string | null }[]}
+ * @returns {{ nome: string, tamanho: number, md5: string | null, armazenado: number,
+ *   codificacao: string | null }[]}
  */
 export function lerObjetos(json) {
   const lista = Array.isArray(json) ? json : []
@@ -68,13 +92,30 @@ export function lerObjetos(json) {
       nome = nome.replace(/^gs:\/\/[^/]+\//, '')
       const tamanho = Number(m?.size)
       const md5 = m?.md5_hash ?? m?.md5Hash ?? null
+      const codificacao = m?.content_encoding ?? m?.contentEncoding ?? o?.metadata?.contentEncoding
+      const custom = { ...(o?.metadata?.metadata ?? {}), ...(o?.custom_fields ?? {}) }
+      const armazenado = Number.isFinite(tamanho) ? tamanho : -1
+      const gzip = String(codificacao ?? '').toLowerCase() === 'gzip'
+      const md5Original = gzip ? hexParaBase64(custom[META_MD5]) : null
+      const tamanhoOriginal = gzip ? Number(custom[META_TAMANHO]) : NaN
       return {
         nome,
-        tamanho: Number.isFinite(tamanho) ? tamanho : -1,
-        md5: md5 ? String(md5) : null,
+        tamanho: gzip ? (Number.isSafeInteger(tamanhoOriginal) ? tamanhoOriginal : -1) : armazenado,
+        // Sem o metadado, um objeto em gzip não tem md5 comparável: -1 e null
+        // fazem a comparação recusar, em vez de comparar comprimido com cru.
+        md5: gzip ? md5Original : md5 ? String(md5) : null,
+        armazenado,
+        codificacao: codificacao ? String(codificacao) : null,
       }
     })
     .filter(o => o.nome && !o.nome.endsWith('/'))
+}
+
+function arquivoDe(o) {
+  const a = { tamanho: o.tamanho, md5: o.md5 }
+  if (o.armazenado !== undefined && o.armazenado !== o.tamanho) a.armazenado = o.armazenado
+  if (o.codificacao) a.codificacao = o.codificacao
+  return a
 }
 
 /**
@@ -96,35 +137,13 @@ export function separarPasta(objetos, id) {
       const v = versoes.get(primeiro) ?? { arquivos: new Map(), publicada: false }
       const dentro = resto.join('/')
       if (dentro === MARCADOR) v.publicada = true
-      else v.arquivos.set(dentro, { tamanho: o.tamanho, md5: o.md5 })
+      else v.arquivos.set(dentro, arquivoDe(o))
       versoes.set(primeiro, v)
     } else {
-      apelido.set(rel, { tamanho: o.tamanho, md5: o.md5 })
+      apelido.set(rel, arquivoDe(o))
     }
   }
   return { apelido, versoes }
-}
-
-/**
- * Lixo que o sistema operacional de quem montou o ZIP deixa junto (front #232):
- * `.DS_Store`, os `._*` (AppleDouble) e a pasta `__MACOSX/` do Finder do Mac,
- * `Thumbs.db`, `ehthumbs.db` e `desktop.ini` do Windows. Nenhum jogo lê esses
- * arquivos, e o apelido muitas vezes não os tem. A lista é fechada de
- * propósito: um arquivo do jogo que falte de um lado continua recusando, e é
- * isso que mantém os JohnMagicCoins limpos pela adapt2learn#407 fora da cópia.
- * @param {string} caminho relativo, com `/`
- */
-export function ehLixoDeSistema(caminho) {
-  const partes = String(caminho).split('/')
-  if (partes.slice(0, -1).includes('__MACOSX')) return true
-  const nome = partes[partes.length - 1]
-  return (
-    nome === '.DS_Store' ||
-    nome.startsWith('._') ||
-    nome === 'Thumbs.db' ||
-    nome === 'ehthumbs.db' ||
-    nome === 'desktop.ini'
-  )
 }
 
 const semLixo = mapa => new Map([...mapa].filter(([nome]) => !ehLixoDeSistema(nome)))
@@ -183,13 +202,19 @@ const ROTULO = {
   recusada: 'recusada pelo portão',
   copiaria: 'copiaria (ensaio)',
   copiada: 'copiada',
+  recomprimiria: 'recomprimiria (ensaio)',
+  recomprimida: 'recomprimida',
+  'nada-a-recomprimir': 'nada a recomprimir',
   erro: 'erro',
 }
 
 /** Resumo em Markdown, um jogo por linha. */
-export function resumo(resultados, { aplicar }) {
+export function resumo(resultados, { aplicar, comprimir = false, recomprimir = false }) {
+  const oQue = recomprimir
+    ? 'Recompressão das versões ativas'
+    : `Cópia das versões ativas${comprimir ? ' (em gzip)' : ''}`
   const linhas = [
-    `### Cópia das versões ativas: ${aplicar ? 'APLICADA' : 'ensaio (nada foi escrito)'}`,
+    `### ${oQue}: ${aplicar ? 'APLICADA' : 'ensaio (nada foi escrito)'}`,
     '',
     '| jogo | versão | situação | detalhe |',
     '| --- | --- | --- | --- |',
@@ -300,31 +325,6 @@ export function manifestoLocal(pasta) {
   return mapa
 }
 
-/**
- * Apaga o lixo de sistema de uma pasta local, para ele não subir na cópia.
- * Roda depois dos portões, que olham a pasta inteira, como veio no ZIP.
- * @returns {string[]} o que foi apagado, relativo à pasta
- */
-export function tirarLixoDeSistema(pasta) {
-  const apagados = []
-  const andar = dir => {
-    for (const e of readdirSync(dir, { withFileTypes: true })) {
-      const p = join(dir, e.name)
-      const rel = relative(pasta, p).split('\\').join('/')
-      if (e.isDirectory() && e.name === '__MACOSX') {
-        rmSync(p, { recursive: true, force: true })
-        apagados.push(`${rel}/`)
-      } else if (e.isDirectory()) andar(p)
-      else if (ehLixoDeSistema(rel)) {
-        rmSync(p, { force: true })
-        apagados.push(rel)
-      }
-    }
-  }
-  andar(pasta)
-  return apagados.sort()
-}
-
 /** Igual ao "Unzip and flatten" do deploy_game.yml: a pasta que tem o index.html. */
 export function extrairZip(zip, destino) {
   const tmp = join(destino, 'tmp')
@@ -352,7 +352,49 @@ export function extrairZip(zip, destino) {
   return versao
 }
 
-function mundoReal(bucket, aplicar) {
+/**
+ * O que recomprimir numa versão já publicada (fe#236): os arquivos
+ * comprimíveis que ainda estão crus no bucket. A versão é imutável no
+ * conteúdo, e continua: o objeto em gzip descomprime para os mesmos bytes, e o
+ * md5 é conferido antes de subir.
+ * @param {Map<string, { tamanho: number, md5: string | null, codificacao?: string }>} arquivos
+ * @returns {{ rel: string, tamanho: number, md5: string | null }[]}
+ */
+export function planoDeRecompressao(arquivos) {
+  return [...arquivos]
+    .filter(([rel, a]) => comprimivel(rel) && !a.codificacao)
+    .map(([rel, a]) => ({ rel, tamanho: a.tamanho, md5: a.md5 }))
+    .sort((x, y) => x.rel.localeCompare(y.rel))
+}
+
+/**
+ * Recomprime a versão ativa de um jogo, se ela já estiver copiada.
+ * @param {string} id
+ * @param {{ aplicar: boolean, listarPasta: Function, recomprimirArquivo: (id: string, versao: string, arq: { rel: string, tamanho: number, md5: string | null }) => { antes: number, depois: number } }} mundo
+ */
+export function recomprimirJogo(id, mundo) {
+  const { apelido, versoes } = separarPasta(mundo.listarPasta(id), id)
+  const plano = planoDoJogo({ id, apelido, versoes, zips: [] })
+  if (plano.situacao !== 'ja-copiada') {
+    return { id, situacao: plano.situacao === 'procurar' ? 'sem-versao-que-bata' : plano.situacao }
+  }
+  const { versao } = plano
+  const lista = planoDeRecompressao(versoes.get(versao).arquivos)
+  if (!lista.length) return { id, versao, situacao: 'nada-a-recomprimir' }
+  if (!mundo.aplicar) {
+    const mb = (lista.reduce((t, a) => t + a.tamanho, 0) / 1e6).toFixed(1)
+    return {
+      id,
+      versao,
+      situacao: 'recomprimiria',
+      detalhe: `${lista.length} arquivo(s), ${mb} MB crus`,
+    }
+  }
+  const comprimidos = lista.map(a => ({ rel: a.rel, ...mundo.recomprimirArquivo(id, versao, a) }))
+  return { id, versao, situacao: 'recomprimida', detalhe: resumoDaCompressao(comprimidos) }
+}
+
+function mundoReal(bucket, aplicar, { comprimir = false } = {}) {
   const raiz = `gs://${bucket}`
   return {
     aplicar,
@@ -395,13 +437,38 @@ function mundoReal(bucket, aplicar) {
         return false
       }
     },
+    // O lixo de sistema não sobe (front #232) e, com --comprimir, os arquivos
+    // comprimíveis sobem em gzip (fe#236): scripts/publicar-versao.mjs. Os
+    // portões já viram a pasta inteira, como veio no ZIP.
     copiar: (pasta, id, versao) => {
       const destino = `${raiz}/public/games/${id}/${versao}`
-      // O lixo de sistema não sobe (front #232); os portões já viram a pasta inteira.
-      tirarLixoDeSistema(pasta)
-      // Sem -d: nunca apaga nada no destino.
-      rodar('gsutil', ['-m', '-q', 'rsync', '-r', pasta, destino], { stdio: 'inherit' })
-      rodar('gsutil', ['-q', 'cp', '-', `${destino}/${MARCADOR}`], { input: `${versao}\n` })
+      publicarVersao({ pasta, destino, versao, comprimir, rodar })
+    },
+    recomprimirArquivo: (id, versao, arq) => {
+      const destino = `${raiz}/public/games/${id}/${versao}`
+      const dir = mkdtempSync(join(tmpdir(), `recomprimir-${id}-`))
+      try {
+        const cru = join(dir, 'cru')
+        rodar('gcloud', ['storage', 'cp', `${destino}/${arq.rel}`, cru])
+        const bruto = readFileSync(cru)
+        const md5 = createHash('md5').update(bruto).digest('base64')
+        if (bruto.length !== arq.tamanho || (arq.md5 && md5 !== arq.md5)) {
+          throw new Error(`${arq.rel}: o que baixou não bate com o bucket`)
+        }
+        const gz = gzipDeterministico(bruto)
+        const local = join(dir, 'gz')
+        writeFileSync(local, gz)
+        rodar(
+          'gcloud',
+          argsDoComprimido(local, destino, arq.rel, { md5: md5Hex(bruto), tamanho: bruto.length }),
+          {
+            stdio: 'inherit',
+          }
+        )
+        return { antes: bruto.length, depois: gz.length }
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
     },
     limpar: pasta => rmSync(join(pasta, '..'), { recursive: true, force: true }),
   }
@@ -415,20 +482,36 @@ function idsDoBucket(bucket) {
     .sort()
 }
 
-function principal(argv) {
-  const i = argv.indexOf('--bucket')
-  const bucket = i > -1 ? argv[i + 1] : ''
+async function principal(argv) {
+  const valor = nome => {
+    const i = argv.indexOf(nome)
+    return i > -1 ? (argv[i + 1] ?? '') : ''
+  }
+  const bucket = valor('--bucket')
+  const site = valor('--site')
   const aplicar = argv.includes('--aplicar')
+  const comprimir = argv.includes('--comprimir')
+  const recomprimir = argv.includes('--recomprimir')
   if (!bucket || bucket.startsWith('-') || bucket.includes('/')) {
-    console.error('uso: node scripts/copiar-versoes-ativas.mjs --bucket <bucket> [--aplicar]')
+    console.error(
+      'uso: node scripts/copiar-versoes-ativas.mjs --bucket <bucket> [--aplicar] [--comprimir|--recomprimir --site https://…]'
+    )
     return 2
   }
-  const mundo = mundoReal(bucket, aplicar)
+  // Objeto em gzip só depois de a serveGame do site saber servi-lo (fe#236): a
+  // de antes mandaria o descomprimido com o tamanho do comprimido.
+  if ((comprimir || recomprimir) && aplicar && !(await serveGameServeGzip(site))) {
+    console.error(
+      '::error::A serveGame do site não serve gzip gravado (falta o Run do deploy_servegame, ou --site). Nada foi escrito.'
+    )
+    return 1
+  }
+  const mundo = mundoReal(bucket, aplicar, { comprimir })
   const resultados = []
   for (const id of idsDoBucket(bucket)) {
     let r
     try {
-      r = processarJogo(id, mundo)
+      r = recomprimir ? recomprimirJogo(id, mundo) : processarJogo(id, mundo)
     } catch (err) {
       r = {
         id,
@@ -441,12 +524,20 @@ function principal(argv) {
     console.log(`${r.id}: ${ROTULO[r.situacao] ?? r.situacao}${r.versao ? ` (${r.versao})` : ''}`)
     resultados.push(r)
   }
-  const texto = resumo(resultados, { aplicar })
+  const texto = resumo(resultados, { aplicar, comprimir, recomprimir })
   console.log(`\n${texto}`)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${texto}\n`)
   return resultados.some(r => r.situacao === 'erro') ? 1 : 0
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  process.exitCode = principal(process.argv)
+  principal(process.argv).then(
+    c => {
+      process.exitCode = c
+    },
+    err => {
+      console.error(`::error::${String(err?.message ?? err).split('\n')[0]}`)
+      process.exitCode = 1
+    }
+  )
 }

@@ -5,11 +5,14 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { createRequire } from 'node:module'
 import Module from 'node:module'
 import { Readable, Writable } from 'node:stream'
+import { gzipSync, gunzipSync } from 'node:zlib'
 
 const require = createRequire(import.meta.url)
 const { LIMITE_COM_TAMANHO } = require('./caminho.js')
 
 let objetos = {}
+let codificacoes = {}
+let leituras = []
 let baixouInteiro = false
 let assinar = async () => ['https://storage.example.test/assinada']
 let pedidosDeAssinatura = []
@@ -25,12 +28,21 @@ function carregarHandler() {
           bucket: () => ({
             file: nome => ({
               exists: async () => [nome in objetos],
-              getMetadata: async () => [{ size: String(objetos[nome].length), contentType: '' }],
+              getMetadata: async () => [
+                { size: String(objetos[nome].length), contentType: '', contentEncoding: codificacoes[nome] },
+              ],
               download: async () => {
                 baixouInteiro = true
                 return [objetos[nome]]
               },
-              createReadStream: () => Readable.from([objetos[nome]]),
+              // Como o @google-cloud/storage: objeto em gzip sai descomprimido,
+              // salvo com decompress: false.
+              createReadStream: (opcoes = {}) => {
+                leituras.push({ nome, opcoes })
+                const cru = objetos[nome]
+                const gzip = codificacoes[nome] === 'gzip' && opcoes.decompress !== false
+                return Readable.from([gzip ? gunzipSync(cru) : cru])
+              },
               getSignedUrl: async opcoes => {
                 pedidosDeAssinatura.push({ nome, opcoes })
                 return assinar(nome, opcoes)
@@ -172,7 +184,11 @@ describe('serveGame manda o arquivo grande ao bucket por URL assinada (#191)', (
     const { nome, opcoes } = pedidosDeAssinatura[0]
     expect(nome).toBe(WASM)
     expect(opcoes).toMatchObject({ version: 'v4', action: 'read', responseType: 'application/wasm' })
-    expect(opcoes.expires - Date.now()).toBeLessThanOrEqual(60 * 60 * 1000)
+    // fe#236: início fixo no dia (UTC), para a URL repetir e o navegador guardar.
+    const dia = 24 * 60 * 60 * 1000
+    expect(opcoes.accessibleAt % dia).toBe(0)
+    expect(opcoes.accessibleAt).toBeLessThanOrEqual(Date.now())
+    expect(opcoes.expires - opcoes.accessibleAt).toBe(2 * dia)
     expect(baixouInteiro).toBe(false)
   })
 
@@ -199,5 +215,63 @@ describe('serveGame manda o arquivo grande ao bucket por URL assinada (#191)', (
     delete process.env.ARQUIVO_GRANDE_POR_URL_ASSINADA
     expect((await pedir(carregarHandler(), URL_WASM)).codigo).toBe(200)
     expect(pedidosDeAssinatura).toHaveLength(0)
+  })
+})
+
+// fe#236: objeto gravado em gzip na publicação sai cru para quem aceita gzip.
+describe('serveGame serve o gzip gravado (fe#236)', () => {
+  const WASM = 'public/games/abc123/20250713153206/Build/build.wasm'
+  const URL_WASM = '/games/abc123/20250713153206/Build/build.wasm'
+  const original = Buffer.from('conteudo do build '.repeat(500))
+  beforeEach(() => {
+    objetos = { [WASM]: gzipSync(original, { level: 9 }) }
+    codificacoes = { [WASM]: 'gzip' }
+    leituras = []
+    delete process.env.ARQUIVO_GRANDE_POR_URL_ASSINADA
+  })
+  afterEach(() => {
+    codificacoes = {}
+  })
+
+  it('aceita gzip: bytes comprimidos crus, Content-Encoding, Vary, tamanho do comprimido, cache imutável', async () => {
+    const r = await pedir(carregarHandler(), URL_WASM, 'GET', { 'accept-encoding': 'gzip, deflate, br' })
+    expect(r.codigo).toBe(200)
+    expect(r.cabecalhos['content-encoding']).toBe('gzip')
+    expect(r.cabecalhos.vary).toBe('Accept-Encoding')
+    expect(r.cabecalhos['content-type']).toBe('application/wasm')
+    expect(r.cabecalhos['content-length']).toBe(String(objetos[WASM].length))
+    expect(r.cabecalhos['cache-control']).toBe('public, max-age=31536000, immutable')
+    expect(leituras[0].opcoes).toEqual({ decompress: false })
+    // o que o navegador entrega ao jogo depois de descomprimir: os bytes do build
+    expect(gunzipSync(r.corpo).equals(original)).toBe(true)
+  })
+
+  it('não aceita gzip: sai descomprimido, sem Content-Encoding, sem tamanho e sem cache', async () => {
+    const r = await pedir(carregarHandler(), URL_WASM, 'GET', {})
+    expect(r.codigo).toBe(200)
+    expect(r.cabecalhos['content-encoding']).toBeUndefined()
+    expect(r.cabecalhos['content-length']).toBeUndefined()
+    expect(r.cabecalhos['cache-control']).toBe('no-store')
+    expect(r.corpo.equals(original)).toBe(true)
+  })
+
+  it('toda resposta diz que esta serveGame serve gzip gravado (a cópia confere antes de gravar)', async () => {
+    const serveGame = carregarHandler()
+    for (const [caminho, metodo] of [
+      [URL_WASM, 'GET'],
+      ['/games/smokeservegame/nao-existe.txt', 'HEAD'],
+      ['/games/abc123/', 'POST'],
+    ]) {
+      expect((await pedir(serveGame, caminho, metodo)).cabecalhos['x-servegame-gzip']).toBe('1')
+    }
+  })
+
+  it('arquivo cru acima do teto sem URL assinada: stream sem cache, para o CDN não guardar um corte', async () => {
+    codificacoes = {}
+    objetos = { [WASM]: Buffer.alloc(LIMITE_COM_TAMANHO + 5, 9) }
+    const r = await pedir(carregarHandler(), URL_WASM)
+    expect(r.codigo).toBe(200)
+    expect(r.cabecalhos['cache-control']).toBe('no-store')
+    expect(r.corpo.length).toBe(LIMITE_COM_TAMANHO + 5)
   })
 })
