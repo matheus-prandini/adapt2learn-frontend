@@ -87,13 +87,29 @@ const linhaDa = (page, codigo) =>
  */
 async function escolherTurma(select, turma) {
   await expect(select).toBeEnabled()
-  const opcoes = await select
-    .locator('option')
-    .evaluateAll(os => os.map(o => ({ valor: o.value, texto: o.textContent?.trim() ?? '' })))
-  const alvo = opcoes.find(o => o.valor && (o.texto === turma || o.texto.startsWith(`${turma} (`)))
-  expect(alvo, `a turma "${turma}" da semente não está no select; rode o preparo`).toBeTruthy()
-  await select.selectOption(alvo.valor)
-  return alvo.valor
+  // A lista de turmas chega depois do select (na BNCC ele já nasce com "Sem
+  // turma"): espera a opção aparecer em vez de ler a lista uma vez só.
+  let valor = ''
+  await expect
+    .poll(
+      async () => {
+        const opcoes = await select
+          .locator('option')
+          .evaluateAll(os => os.map(o => ({ valor: o.value, texto: o.textContent?.trim() ?? '' })))
+        const alvo = opcoes.find(
+          o => o.valor && (o.texto === turma || o.texto.startsWith(`${turma} (`))
+        )
+        valor = alvo?.valor ?? ''
+        return Boolean(valor)
+      },
+      {
+        timeout: 20_000,
+        message: `a turma "${turma}" da semente não está no select; rode o preparo`,
+      }
+    )
+    .toBe(true)
+  await select.selectOption(valor)
+  return valor
 }
 
 async function abrirPainelDa(page, turma) {
