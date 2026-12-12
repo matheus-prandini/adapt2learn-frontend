@@ -26,9 +26,29 @@ import {
 
 const caminhoDe = r => new URL(r.url()).pathname
 
+/**
+ * Prazo das chamadas que vão ao modelo (front #246). Medido nos lotes de
+ * 12/12: o teste "perguntar ao documento" inteiro leva de 6 a 8 s quando a IA
+ * responde, e as duas falhas do dia pararam no teto de 20 s do
+ * `actionTimeout` (uma delas numa rota sem IA), o que aponta para instância
+ * fria ou fila no provedor, e não para defeito. O backend não põe prazo
+ * próprio na chamada ao modelo; 90 s dá folga para a instância fria sem
+ * deixar o lote parado minutos numa rota travada.
+ */
+const PRAZO_DA_IA_MS = 90_000
+
 /** Espera a resposta da API que casa com o método e o caminho. */
-function respostaDe(page, metodo, padrao) {
-  return page.waitForResponse(r => r.request().method() === metodo && padrao.test(caminhoDe(r)))
+function respostaDe(page, metodo, padrao, { timeout } = {}) {
+  return page.waitForResponse(
+    r => r.request().method() === metodo && padrao.test(caminhoDe(r)),
+    timeout ? { timeout } : undefined
+  )
+}
+
+/** Como `respostaDe`, com o prazo das chamadas ao modelo, e o teste ganha esse tempo. */
+function respostaDaIa(page, metodo, padrao) {
+  test.setTimeout(test.info().timeout + PRAZO_DA_IA_MS)
+  return respostaDe(page, metodo, padrao, { timeout: PRAZO_DA_IA_MS })
 }
 
 /** Pula o teste se a resposta da IA não é defeito da plataforma; senão confere 2xx. */
@@ -181,7 +201,7 @@ test.describe('mesa do professor', () => {
       .locator('.a2l-card')
       .filter({ has: page.getByRole('heading', { name: 'Como aplicar com a turma' }) })
     await expect(cartao, 'o roteiro por IA não aparece: ia_do_professor desligado?').toBeVisible()
-    const resposta = respostaDe(page, 'POST', /^\/api\/classes\/[^/]+\/como-aplicar$/)
+    const resposta = respostaDaIa(page, 'POST', /^\/api\/classes\/[^/]+\/como-aplicar$/)
     await cartao.getByRole('button', { name: 'Montar roteiro' }).click()
     await conferirIa(await resposta, 'POST /classes/{id}/como-aplicar')
     // O texto é da IA: confere só que o roteiro chegou, com rótulo e blocos.
@@ -291,7 +311,7 @@ test.describe('mesa do professor', () => {
       // Gerar de verdade custa crédito, demora e enche o buraco até o próximo
       // preparo: só com E2E_IA_GERAR=on (o lote não liga).
       if (process.env.E2E_IA_GERAR === 'on') {
-        const resposta = respostaDe(page, 'POST', /^\/api\/documents\/[^/]+\/gerar$/)
+        const resposta = respostaDaIa(page, 'POST', /^\/api\/documents\/[^/]+\/gerar$/)
         await gerar.first().click()
         await conferirIa(await resposta, 'POST /documents/{id}/gerar')
         await expect(page.getByRole('status').first()).toBeVisible()
@@ -305,7 +325,7 @@ test.describe('mesa do professor', () => {
 
     await test.step('perguntar: a resposta chega com o rótulo, sem conferir o texto', async () => {
       await painel.getByLabel('Sua pergunta').fill('Quanto vale o algarismo 4 em 2450?')
-      const resposta = respostaDe(page, 'POST', /^\/api\/documents\/[^/]+\/perguntar$/)
+      const resposta = respostaDaIa(page, 'POST', /^\/api\/documents\/[^/]+\/perguntar$/)
       await painel.getByRole('button', { name: 'Perguntar' }).click()
       await conferirIa(await resposta, 'POST /documents/{id}/perguntar')
       await expect(painel.locator('.a2l-badge').first()).toBeVisible()
