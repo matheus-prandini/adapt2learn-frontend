@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { separarPasta } from './copiar-versoes-ativas.mjs'
 import {
+  LIMITE_DA_RESPOSTA,
+  arquivoGrande,
+  decisaoDosGrandes,
+  grandeSaiPorUrlAssinada,
+  urlDoArquivo,
   TENTATIVAS_DA_SONDA,
   decisaoDaTrava,
   resumoDaTrava,
@@ -163,5 +168,114 @@ describe('versaoAbre', () => {
       .mockRejectedValueOnce(new Error('rede'))
       .mockResolvedValueOnce({ status: 200 })
     expect(await versaoAbre('https://x/', { fetch: f, esperar })).toBe(true)
+  })
+})
+
+// fe#234: em produção, o build.wasm do Gael principal passa de 32 MiB e chegou
+// cortado pela serveGame (sem URL assinada). O HEAD da pasta passava.
+describe('arquivo grande (fe#234)', () => {
+  const MIB = 1024 * 1024
+  const arquivos = lista => new Map(lista.map(([n, t]) => [n, { tamanho: t, md5: 'x' }]))
+  const esperar = () => Promise.resolve()
+  const resposta = (status, location) => ({
+    status,
+    headers: { get: h => (h === 'location' ? (location ?? null) : null) },
+    body: { cancel: vi.fn(async () => {}) },
+  })
+
+  it('arquivoGrande: o maior acima de 30 MiB, fora .br/.gz; nenhum = null', () => {
+    expect(
+      arquivoGrande(
+        arquivos([
+          ['index.html', 2000],
+          ['Build/build.data', 40 * MIB],
+          ['Build/build.wasm', 70 * MIB],
+          ['Build/outro.wasm.br', 90 * MIB],
+          ['Build/outro.data.gz', 90 * MIB],
+        ])
+      )
+    ).toBe('Build/build.wasm')
+    expect(arquivoGrande(arquivos([['Build/x.wasm', LIMITE_DA_RESPOSTA]]))).toBeNull()
+    expect(arquivoGrande(arquivos([['Build/x.wasm', LIMITE_DA_RESPOSTA + 1]]))).toBe('Build/x.wasm')
+    expect(arquivoGrande(new Map())).toBeNull()
+  })
+
+  it('urlDoArquivo: monta dentro da pasta da versão e recusa o que foge do formato', () => {
+    expect(urlDoArquivo('https://s.web.app', 'A1', V1, 'Build/build.wasm')).toBe(
+      `https://s.web.app/games/A1/${V1}/Build/build.wasm`
+    )
+    for (const ruim of ['../x', 'Build/../../x', 'a b', 'Build//x', '']) {
+      expect(urlDoArquivo('https://s.web.app', 'A1', V1, ruim), ruim).toBeNull()
+    }
+    expect(urlDoArquivo('http://s', 'A1', V1, 'x')).toBeNull()
+  })
+
+  it('302 para o Storage: sai por URL assinada, com GET e sem seguir', async () => {
+    const f = vi.fn(async () =>
+      resposta(302, 'https://storage.googleapis.com/b/public/games/A/x?X-Goog-Signature=1')
+    )
+    expect(await grandeSaiPorUrlAssinada('https://x/', { fetch: f, esperar })).toBe(true)
+    expect(f.mock.calls[0][1]).toMatchObject({ method: 'GET', redirect: 'manual' })
+  })
+
+  it('200 em stream (o corte de produção), 302 para outro lugar, 404 e erro: não', async () => {
+    for (const r of [
+      resposta(200),
+      resposta(302, 'https://outro.example/x'),
+      resposta(302),
+      resposta(404),
+    ]) {
+      const f = vi.fn(async () => r)
+      expect(await grandeSaiPorUrlAssinada('https://x/', { fetch: f, esperar })).toBe(false)
+      expect(f).toHaveBeenCalledTimes(TENTATIVAS_DA_SONDA)
+      expect(r.body.cancel).toHaveBeenCalled()
+    }
+    const falha = vi.fn(async () => {
+      throw new Error('rede')
+    })
+    expect(await grandeSaiPorUrlAssinada('https://x/', { fetch: falha, esperar })).toBe(false)
+  })
+
+  it('a trava bloqueia versão que abre mas cujo arquivo grande não redireciona', () => {
+    const d = decisaoDaTrava([
+      { id: 'A', situacao: 'ja-copiada', versao: V1, sonda: true },
+      {
+        id: 'G',
+        situacao: 'ja-copiada',
+        versao: V2,
+        sonda: true,
+        grande: { arquivo: 'Build/build.wasm', ok: false },
+      },
+    ])
+    expect(d.libera).toBe(false)
+    expect(d.prontos).toBe(1)
+    expect(d.bloqueios).toEqual([
+      { id: 'G', motivo: expect.stringContaining('`Build/build.wasm`') },
+    ])
+    expect(d.bloqueios[0].motivo).toContain('SERVEGAME_URL_ASSINADA')
+  })
+
+  it('a trava libera quando o arquivo grande redireciona', () => {
+    const d = decisaoDaTrava([
+      {
+        id: 'G',
+        situacao: 'ja-copiada',
+        versao: V2,
+        sonda: true,
+        grande: { arquivo: 'Build/build.wasm', ok: true },
+      },
+    ])
+    expect(d).toEqual({ libera: true, bloqueios: [], prontos: 1, ignorados: 0 })
+  })
+
+  it('só os grandes (smoke do deploy_servegame): falha se um não redireciona', () => {
+    expect(decisaoDosGrandes([])).toEqual({ libera: true, bloqueios: [], conferidos: 0 })
+    const d = decisaoDosGrandes([
+      { id: 'G', versao: V2, arquivo: 'Build/build.wasm', ok: false },
+      { id: 'H', versao: V1, arquivo: 'Build/build.data', ok: true },
+    ])
+    expect(d.libera).toBe(false)
+    expect(d.conferidos).toBe(2)
+    expect(d.bloqueios.map(b => b.id)).toEqual(['G'])
   })
 })

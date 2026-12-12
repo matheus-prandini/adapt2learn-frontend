@@ -280,6 +280,22 @@ describe('deploy_servegame.yml: o código que vai ao ar é o revisado', () => {
     const m = yaml.match(/\/games\/([^/]+)\/nao-existe\.txt/)
     expect(m?.[1]).toMatch(/^[A-Za-z0-9]{1,64}$/)
   })
+  // fe#234: o build.wasm do Gael passa de 32 MiB e chegou cortado em produção.
+  test('URL assinada por variable, sem apagar as outras variáveis da function', () => {
+    expect(yaml).toContain('URL_ASSINADA: ${{ vars.SERVEGAME_URL_ASSINADA }}')
+    expect(yaml).toContain('--update-env-vars "ARQUIVO_GRANDE_POR_URL_ASSINADA=${URL_ASSINADA}"')
+    const semComentario = yaml.replace(/^\s*#.*$/gm, '')
+    expect(semComentario).not.toMatch(/--set-env-vars|--clear-env-vars|--remove-env-vars/)
+    // vazia: não passa nada; só on/off
+    expect(yaml).toMatch(/if \[ -n "\$URL_ASSINADA" \]/)
+    expect(yaml).toMatch(/on\|off\)/)
+  })
+
+  test('smoke de arquivo grande depois do deploy', () => {
+    const i = yaml.indexOf('--so-arquivos-grandes')
+    expect(i).toBeGreaterThan(yaml.indexOf('Deploy serveGame (produção'))
+    expect(yaml).toContain('node scripts/trava-dos-jogos.mjs --bucket "$BUCKET" --site "$SITE"')
+  })
 })
 
 // front #82: E2E da homologação, depois do deploy, desligado por variable, sem
