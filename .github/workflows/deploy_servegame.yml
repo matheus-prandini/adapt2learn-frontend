@@ -57,6 +57,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # adapt2learn#586: a URL assinada ligada só na homologação quebrou o Gael
+      # em produção (12/12). Só avisa; o CORS e o tokenCreator ficam no workflow
+      # manual paridade-de-ambientes.yml do backend.
+      - name: Paridade das variables (homologação × produção, só avisa)
+        continue-on-error: true
+        env:
+          VARS_JSON: ${{ toJSON(vars) }}
+        run: node scripts/paridade-de-ambientes.mjs
+
       - name: O código é o revisado
         run: |
           printf '%s  functions/index.js\n%s  functions/caminho.js\n' "${HASH_DO_AR}" "${HASH_DO_CAMINHO}" | sha256sum -c -

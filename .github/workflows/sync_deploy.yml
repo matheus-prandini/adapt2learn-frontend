@@ -68,6 +68,12 @@ jobs:
           PRODUCAO_AGENDADA: ${{ vars.PRODUCAO_AGENDADA }}
           SITE: https://adapt2learn-api.web.app
         run: node scripts/promover-por-tag.mjs
+      # adapt2learn#586: o que a homologação tem ligado e a produção não. Só avisa.
+      - name: Paridade das variables (homologação × produção, só avisa)
+        continue-on-error: true
+        env:
+          VARS_JSON: ${{ toJSON(vars) }}
+        run: node scripts/paridade-de-ambientes.mjs
 
   build-deploy:
     needs: [tag]
