@@ -25,6 +25,8 @@ import MetaDaEscola from './MetaDaEscola'
 import VersaoDosJogos from './VersaoDosJogos'
 import IaDosJogosDaEscola from './IaDosJogosDaEscola'
 import CotaDaIaDoProfessor from './CotaDaIaDoProfessor'
+import UsoDaEscola from './UsoDaEscola'
+import { veUsoDaEscola } from '../../utils/painelDaEscola'
 import { veCotaDaEscola } from '../../utils/cotaDaIaDoProfessor'
 import { veIaDaEscola } from '../../utils/iaDosJogos'
 import { recursoLigado } from '../../utils/recursos'
@@ -62,6 +64,8 @@ export default function MinhaEscola() {
         title="Minha escola"
         subtitle="Veja a equipe, aprove professores que se cadastraram e convide professores por e-mail."
       />
+      {/* "Uso da escola" (front #244): só a coordenação, com o recurso ligado. */}
+      {veUsoDaEscola(profile, recursoLigado) && <UsoDaEscola />}
       {coordenacaoVeEquipe(profile) && (
         <Card style={{ marginBottom: 20 }}>
           <EquipeDaCoordenacao

@@ -316,8 +316,11 @@ export interface paths {
          * O professor corrige uma questão gerada do documento
          * @description Corrige enunciado, alternativas, resposta e raciocínio de uma questão (#537).
          *
-         *     Equipe da escola do documento (professor, ``school_admin``; ``admin`` e a
-         *     marca ``platform_admin`` em qualquer escola). Escola com estudo recusa com
+         *     O dono do documento, o ``school_admin`` da escola dele, ou a plataforma
+         *     (``admin`` e a marca ``platform_admin``). Outro professor, da mesma escola
+         *     ou de outra, recebe 404, como no ``GET`` e no ``DELETE`` vizinhos (#562):
+         *     a questão que o professor gerou para os alunos dele não muda sem ele.
+         *     Escola com estudo recusa com
          *     409, sem exceção, e também a questão da subárea do pool do piloto, que
          *     lê questões de qualquer escola (comentário na #537). As regras do conteúdo estão em
          *     :mod:`app.services.edicao_de_questao`.
@@ -623,6 +626,28 @@ export interface paths {
         };
         /** A oferta gravada no cadastro da escola do token (coordenação) */
         get: operations["oferta_configurada_api_escola_oferta_configurada_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/escola/painel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Uso e acerto por turma da escola do token, só agregado (#618)
+         * @description Uma linha por turma ativa (ativos em 7 e 28 dias, minutos, meta, acerto, travas) e o total.
+         *
+         *     404 ``recurso_desligado`` sem o recurso ``painel_da_escola`` na escola.
+         */
+        get: operations["painel_da_escola_api_escola_painel_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1952,6 +1977,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcertoDaSemana
+         * @description Tentativas e acertos de uma semana móvel de 7 dias (as do painel da turma).
+         */
+        AcertoDaSemana: {
+            /** Acertos */
+            acertos: number;
+            /** Tentativas */
+            tentativas: number;
+        };
         /**
          * AcertoDaTurmaNaHabilidade
          * @description O acerto da turma nos últimos 7 dias, somado pelas habilidades do jogo que casam.
@@ -4008,6 +4043,47 @@ export interface components {
              */
             por_minuto?: number;
         };
+        /** LinhaDaTurma */
+        LinhaDaTurma: {
+            /**
+             * Alunos
+             * @description Alunos na turma.
+             */
+            alunos: number;
+            /**
+             * Ativos 28 Dias
+             * @description Alunos com resposta ou sessão nos últimos 28 dias.
+             */
+            ativos_28_dias: number;
+            /**
+             * Ativos 7 Dias
+             * @description Alunos com resposta ou sessão nos últimos 7 dias.
+             */
+            ativos_7_dias: number;
+            /**
+             * Bateram A Meta
+             * @description Alunos que atingiram a meta semanal; null com a meta da escola desligada.
+             */
+            bateram_a_meta?: number | null;
+            /** Class Id */
+            class_id: string;
+            /**
+             * Com Trava
+             * @description Alunos que terminaram a semana errando a mesma habilidade em sequência.
+             */
+            com_trava: number;
+            /**
+             * Minutos Na Semana
+             * @description Tempo respondendo da turma nos últimos 7 dias, em minutos inteiros.
+             */
+            minutos_na_semana: number;
+            /** Nome */
+            nome: string;
+            /** @description Os últimos 7 dias. */
+            semana: components["schemas"]["AcertoDaSemana"];
+            /** @description Os 7 dias antes desses. */
+            semana_anterior: components["schemas"]["AcertoDaSemana"];
+        };
         /**
          * LinhaDoPreCalculo
          * @description Um participante no pré-cálculo. `status`: `dry_run`, `ok` ou `error`.
@@ -4443,6 +4519,27 @@ export interface components {
             corta_em?: number;
         };
         /**
+         * PainelDaEscola
+         * @description `GET /escola/painel`.
+         */
+        PainelDaEscola: {
+            /** Erros Seguidos Para Destaque */
+            erros_seguidos_para_destaque: number;
+            /** Janela Em Dias */
+            janela_em_dias: number;
+            /** Janela Longa Em Dias */
+            janela_longa_em_dias: number;
+            /** Leitura Cortada */
+            leitura_cortada: boolean;
+            /** Meta Semanal Minutos */
+            meta_semanal_minutos?: number | null;
+            /** Semana Desde */
+            semana_desde?: string | null;
+            total: components["schemas"]["TotalDaEscola"];
+            /** Turmas */
+            turmas: components["schemas"]["LinhaDaTurma"][];
+        };
+        /**
          * PainelDaTurma
          * @description `GET /classes/{class_id}/painel`.
          */
@@ -4792,6 +4889,8 @@ export interface components {
             }[] | null;
             /** Probe Total */
             probe_total: number;
+            /** Replanejar Apos */
+            replanejar_apos?: number | null;
             /** Session Number */
             session_number: number;
             /** Skill Ids */
@@ -5692,6 +5791,17 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** TotalDaEscola */
+        TotalDaEscola: {
+            /** Alunos Cadastrados */
+            alunos_cadastrados: number;
+            /** Ativos 28 Dias */
+            ativos_28_dias: number;
+            /** Ativos 7 Dias */
+            ativos_7_dias: number;
+            /** Turmas Sem Uso Na Semana */
+            turmas_sem_uso_na_semana: components["schemas"]["TurmaSemUso"][];
+        };
         /**
          * Travado
          * @description Habilidade em que o aluno terminou a semana errando seguidamente.
@@ -5772,6 +5882,13 @@ export interface components {
          * @description A turma do próprio aluno em ``GET /me`` (#354): só id e nome, nada da equipe.
          */
         TurmaDoAluno: {
+            /** Class Id */
+            class_id: string;
+            /** Nome */
+            nome: string;
+        };
+        /** TurmaSemUso */
+        TurmaSemUso: {
             /** Class Id */
             class_id: string;
             /** Nome */
@@ -7283,6 +7400,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OfertaConfigurada"];
+                };
+            };
+        };
+    };
+    painel_da_escola_api_escola_painel_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PainelDaEscola"];
                 };
             };
         };
@@ -9281,6 +9418,8 @@ export interface operations {
                 discipline: string;
                 subarea: string;
                 session_number?: number | null;
+                /** @description Opcional (ADR 0021): 'bloco' se o jogo pede o plano de novo a cada replanejar_apos itens. Ausente ou 'offline': o plano de sempre. */
+                atualizacao?: string | null;
             };
             header?: never;
             path?: never;
