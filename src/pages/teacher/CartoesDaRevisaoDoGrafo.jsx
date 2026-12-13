@@ -15,7 +15,10 @@ export default function CartoesDaRevisaoDoGrafo({ style }) {
     let cancelado = false
     listarLotesDeRevisao()
       .then(r => {
-        if (!cancelado) setLotes(Array.isArray(r?.lotes) ? r.lotes : [])
+        if (cancelado) return
+        // Quem já viu o grafo do recorte sem fechar o lote não revisa mais às cegas.
+        const todos = Array.isArray(r?.lotes) ? r.lotes : []
+        setLotes(todos.filter(l => l.fechado || !l.viu_o_grafo))
       })
       .catch(() => {})
     return () => {
@@ -32,14 +35,18 @@ export default function CartoesDaRevisaoDoGrafo({ style }) {
             <div style={{ flex: '1 1 220px' }}>
               <strong>Revisão do grafo BNCC: {l.titulo}</strong>
               <div style={{ color: 'var(--a2l-ink-500)', fontSize: 'var(--a2l-text-sm)' }}>
-                {l.respondidas} de {l.total_pares} respondidas
+                {l.fechado ? 'Concluída' : `${l.respondidas} de ${l.total_pares} respondidas`}
               </div>
             </div>
             <LinkInterno
               to={`/grafo-bncc/revisao/${encodeURIComponent(l.lote)}`}
               className="a2l-btn a2l-btn--primary"
             >
-              {l.respondidas > 0 ? 'Continuar a revisão' : 'Começar a revisão'}
+              {l.fechado
+                ? 'Ver o resumo'
+                : l.respondidas > 0
+                  ? 'Continuar a revisão'
+                  : 'Começar a revisão'}
             </LinkInterno>
           </div>
         </Card>

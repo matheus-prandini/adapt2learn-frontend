@@ -5,9 +5,15 @@ import {
   GRAFO,
   MOTIVO_MAX,
   buscarPorAno,
+  TEXTOS_DO_GRAFO,
+  corpoDaResposta,
   decisaoDaTecla,
+  mensagemDoErroDoFechamento,
+  desenhoDoGrafo,
   filtrarPares,
   layoutDoGrafo,
+  marcarExibicao,
+  pararNaDecisao,
   indiceDoPar,
   mensagemDoErroDaResposta,
   mensagemDoErroDeFaltante,
@@ -140,7 +146,37 @@ describe('navegação por par', () => {
   })
 })
 
+describe('corpoDaResposta', () => {
+  it('manda o tempo medido, no teto de 1 hora, e o motivo só quando há', () => {
+    expect(corpoDaResposta('sim', '  ', 1234)).toEqual({ decisao: 'sim', tempo_ms: 1234 })
+    expect(corpoDaResposta('talvez', 'depende', 0)).toEqual({
+      decisao: 'talvez',
+      motivo: 'depende',
+      tempo_ms: 0,
+    })
+    expect(corpoDaResposta('nao', '', 9_999_999).tempo_ms).toBe(3_600_000)
+    expect(corpoDaResposta('nao', '', undefined)).toEqual({ decisao: 'nao' })
+    expect(corpoDaResposta('nao', '', 1.5)).toEqual({ decisao: 'nao' })
+  })
+})
+
 describe('mensagens de erro', () => {
+  it('409 de quem viu o grafo e de lote fechado', () => {
+    const viu = { status: 409, detail: { motivo: 'viu_o_grafo' } }
+    const fechado = { status: 409, detail: { motivo: 'lote_fechado' } }
+    expect(mensagemDoErroDoLote(viu)).toMatch(/já abriu o grafo completo/)
+    expect(mensagemDoErroDaResposta(viu)).toMatch(/já abriu o grafo completo/)
+    expect(mensagemDoErroDaResposta(fechado)).toMatch(/já foi concluída/)
+  })
+  it('do fechamento, com quantas faltam', () => {
+    const faltam = n => ({ status: 409, detail: { motivo: 'faltam_respostas', faltam: n } })
+    expect(mensagemDoErroDoFechamento(faltam(3))).toBe('Ainda faltam 3 ligações para responder.')
+    expect(mensagemDoErroDoFechamento(faltam(1))).toBe('Ainda falta 1 ligação para responder.')
+    expect(mensagemDoErroDoFechamento(faltam(undefined))).toMatch(/Ainda faltam ligações/)
+    expect(mensagemDoErroDoFechamento({ detail: { motivo: 'lote_fechado' } })).toMatch(/concluída/)
+    expect(mensagemDoErroDoFechamento({ detail: { motivo: 'viu_o_grafo' } })).toMatch(/abriu/)
+    expect(mensagemDoErroDoFechamento(new Error('rede'))).toMatch(/Tente de novo/)
+  })
   it('do lote, por status', () => {
     expect(mensagemDoErroDoLote({ status: 403 })).toMatch(/não está ligada/)
     expect(mensagemDoErroDoLote({ status: 404 })).toMatch(/não existe/)
@@ -298,6 +334,39 @@ describe('buscarPorAno', () => {
   })
 })
 
+describe('relógio do tempo_ms', () => {
+  it('começa quando o par aparece e para na primeira decisão', () => {
+    let r = marcarExibicao({}, 'p1', 1000)
+    const parada = pararNaDecisao(r, 'p1', 4500)
+    expect(parada.tempoMs).toBe(3500)
+    r = parada.relogio
+    expect(r.p1).toEqual({ inicio: 1000, decidido: 3500 })
+  })
+  it('voltar ao par não reinicia, e a segunda decisão repete o primeiro tempo', () => {
+    let r = marcarExibicao({}, 'p1', 1000)
+    r = marcarExibicao(r, 'p2', 2000)
+    r = marcarExibicao(r, 'p1', 9000)
+    expect(r.p1.inicio).toBe(1000)
+    r = pararNaDecisao(r, 'p1', 3000).relogio
+    r = marcarExibicao(r, 'p1', 20000)
+    expect(pararNaDecisao(r, 'p1', 30000).tempoMs).toBe(2000)
+  })
+  it('não muda o mapa recebido', () => {
+    const r = marcarExibicao({}, 'p1', 0)
+    const antes = JSON.stringify(r)
+    pararNaDecisao(r, 'p1', 10)
+    marcarExibicao(r, 'p2', 10)
+    expect(JSON.stringify(r)).toBe(antes)
+  })
+  it('par nunca exibido não manda tempo; relógio que volta não dá negativo', () => {
+    expect(pararNaDecisao({}, 'p9', 10).tempoMs).toBeUndefined()
+    expect(pararNaDecisao(null, 'p9', 10).relogio).toEqual({})
+    expect(marcarExibicao(undefined, undefined, 1)).toEqual({})
+    const r = marcarExibicao({}, 'p1', 5000)
+    expect(pararNaDecisao(r, 'p1', 4000).tempoMs).toBe(0)
+  })
+})
+
 describe('layoutDoGrafo', () => {
   it('uma coluna por ano, em ordem de código dentro do ano', () => {
     const { nos, anos, largura, altura } = layoutDoGrafo(HABS)
@@ -322,6 +391,39 @@ describe('layoutDoGrafo', () => {
     expect(vazio.nos).toEqual([])
     expect(vazio.largura).toBe(GRAFO.margem * 2 + GRAFO.raio * 2)
     expect(layoutDoGrafo([{ codigo: 'A', ano: 'x' }, { ano: 1 }]).nos).toEqual([])
+  })
+})
+
+describe('desenhoDoGrafo', () => {
+  it('sem resposta, não há aresta entre A e B: só os dois nós em destaque', () => {
+    const d = desenhoDoGrafo(HABS, [], 'EF01MA01', 'EF01MA02')
+    expect(d.arestas).toEqual([])
+    const papeis = Object.fromEntries(d.nos.map(n => [n.codigo, n.papel]))
+    expect(papeis).toEqual({
+      EF01MA01: 'A',
+      EF01MA02: 'B',
+      EF02MA01: null,
+      EF03MA01: null,
+    })
+  })
+  it('desenha só as aceitas, sem repetir e sem código fora do lote', () => {
+    const r = { p1: { decisao: 'talvez' }, p2: { decisao: 'sim' }, p3: { decisao: 'nao' } }
+    const aceitas = [
+      ...ligacoesAceitas(PARES, r),
+      { de: 'EF01MA02', para: 'EF02MA01' },
+      { de: 'EF01MA01', para: 'EF09MA99' },
+    ]
+    const d = desenhoDoGrafo(HABS, aceitas, 'EF02MA01', 'EF03MA01')
+    expect(d.arestas).toEqual([{ de: 'EF01MA02', para: 'EF02MA01' }])
+    expect(d.arestas.some(l => l.de === 'EF02MA01' && l.para === 'EF03MA01')).toBe(false)
+  })
+  it('a aresta A→B só aparece depois de o revisor dizer sim', () => {
+    const r = { p3: { decisao: 'sim' } }
+    const d = desenhoDoGrafo(HABS, ligacoesAceitas(PARES, r), 'EF02MA01', 'EF03MA01')
+    expect(d.arestas).toEqual([{ de: 'EF02MA01', para: 'EF03MA01' }])
+  })
+  it('nenhum texto do grafo conta respostas', () => {
+    for (const texto of Object.values(TEXTOS_DO_GRAFO)) expect(texto).not.toMatch(/\d/)
   })
 })
 

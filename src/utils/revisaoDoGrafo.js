@@ -90,11 +90,22 @@ export const MENSAGEM_DO_MOTIVO = Object.freeze({
 /** Mensagem para o erro da API ao acrescentar ligação; motivo desconhecido, genérica. */
 export function mensagemDoErroDeFaltante(erro) {
   const motivo = erro?.detail?.motivo ?? erro?.body?.detail?.motivo
+  if (motivo === 'lote_fechado') return MENSAGEM_LOTE_FECHADO
+  if (motivo === 'viu_o_grafo') return MENSAGEM_VIU_O_GRAFO
   return MENSAGEM_DO_MOTIVO[motivo] ?? 'Não deu para acrescentar a ligação. Tente de novo.'
 }
 
+export const MENSAGEM_VIU_O_GRAFO =
+  'Você já abriu o grafo completo deste recorte. A revisão cega é só para quem ainda não viu o grafo.'
+
+export const MENSAGEM_LOTE_FECHADO =
+  'Esta revisão já foi concluída. Os ajustes agora são feitos no grafo da escola.'
+
+const motivoDoErro = erro => erro?.detail?.motivo
+
 /** Por que o lote não abriu, para quem está na tela. */
 export function mensagemDoErroDoLote(erro) {
+  if (motivoDoErro(erro) === 'viu_o_grafo') return MENSAGEM_VIU_O_GRAFO
   if (erro?.status === 403) {
     return 'A revisão do grafo não está ligada para a sua conta. Fale com a administração da plataforma.'
   }
@@ -102,14 +113,42 @@ export function mensagemDoErroDoLote(erro) {
   return 'Não foi possível carregar a revisão. Confira a internet e tente de novo.'
 }
 
-/** Mensagem para o erro ao gravar uma resposta (409 = outra aba gravou antes). */
+/** Mensagem para o erro ao gravar uma resposta ou uma ligação faltante. */
 export function mensagemDoErroDaResposta(erro) {
+  if (motivoDoErro(erro) === 'lote_fechado') return MENSAGEM_LOTE_FECHADO
+  if (motivoDoErro(erro) === 'viu_o_grafo') return MENSAGEM_VIU_O_GRAFO
   if (erro?.status === 409) {
     return 'Outra aba gravou ao mesmo tempo. Recarregue a página para ver a última resposta.'
   }
   if (erro?.status === 404) return 'Esse par não está mais no lote. Recarregue a página.'
   return 'Não deu para gravar a resposta. Tente de novo.'
 }
+
+/** Mensagem para o erro ao concluir a revisão. */
+export function mensagemDoErroDoFechamento(erro) {
+  const motivo = motivoDoErro(erro)
+  if (motivo === 'faltam_respostas') {
+    const n = Number(erro.detail.faltam)
+    return Number.isInteger(n) && n > 0
+      ? `Ainda ${n === 1 ? 'falta 1 ligação' : `faltam ${n} ligações`} para responder.`
+      : 'Ainda faltam ligações para responder.'
+  }
+  if (motivo === 'lote_fechado') return MENSAGEM_LOTE_FECHADO
+  if (motivo === 'viu_o_grafo') return MENSAGEM_VIU_O_GRAFO
+  return 'Não deu para concluir a revisão. Tente de novo.'
+}
+
+/** O corpo do PUT: o tempo só vai quando foi medido. */
+export function corpoDaResposta(decisao, motivo, tempoMs) {
+  const corpo = { decisao }
+  const m = motivoParaEnviar(motivo)
+  if (m) corpo.motivo = m
+  if (Number.isInteger(tempoMs) && tempoMs >= 0) corpo.tempo_ms = Math.min(tempoMs, TEMPO_MAX_MS)
+  return corpo
+}
+
+/** O teto que o backend aceita (1 hora); acima disso o tempo vai no teto. */
+export const TEMPO_MAX_MS = 3_600_000
 
 /** O índice do par na lista, ou -1. */
 export function indiceDoPar(pares, parId) {
@@ -243,6 +282,32 @@ export function buscarPorAno(habilidades, busca = '') {
   }))
 }
 
+/**
+ * O relógio do `tempo_ms` (adapt2learn#652): conta do momento em que o par
+ * aparece pela primeira vez até a primeira decisão. Voltar ao par não
+ * reinicia, e mudar a decisão depois manda o mesmo tempo da primeira.
+ * O estado é um mapa `par_id → { inicio, decidido }`, sempre copiado.
+ */
+export function marcarExibicao(relogio, parId, agora) {
+  const atual = relogio && typeof relogio === 'object' ? relogio : {}
+  if (!parId || atual[parId]) return atual
+  return { ...atual, [parId]: { inicio: agora, decidido: null } }
+}
+
+/**
+ * Para o relógio do par na primeira decisão.
+ * @returns {{ relogio: object, tempoMs: number | undefined }} undefined quando
+ *   o par nunca foi marcado como exibido (aí o tempo não vai)
+ */
+export function pararNaDecisao(relogio, parId, agora) {
+  const atual = relogio && typeof relogio === 'object' ? relogio : {}
+  const r = atual[parId]
+  if (!r || !Number.isFinite(r.inicio)) return { relogio: atual, tempoMs: undefined }
+  if (Number.isFinite(r.decidido)) return { relogio: atual, tempoMs: r.decidido }
+  const tempoMs = Math.max(0, Math.round(agora - r.inicio))
+  return { relogio: { ...atual, [parId]: { ...r, decidido: tempoMs } }, tempoMs }
+}
+
 export const GRAFO = Object.freeze({ coluna: 110, linha: 34, margem: 24, raio: 14 })
 
 /**
@@ -279,6 +344,40 @@ export function layoutDoGrafo(habilidades) {
     altura: GRAFO.margem * 2 + Math.max(maisAlta - 1, 0) * GRAFO.linha + GRAFO.raio * 2,
   }
 }
+
+/**
+ * O que o grafo desenha (adapt2learn#652, conferência da pesquisa): os nós por
+ * ano, com A e B destacados, e só as ligações que o revisor já aceitou. A
+ * ligação do par da vez nunca é desenhada por ser o par da vez: ela só aparece
+ * se o próprio revisor já a aceitou, como qualquer outra.
+ */
+export function desenhoDoGrafo(habilidades, aceitas, a, b) {
+  const base = layoutDoGrafo(habilidades)
+  const codigos = new Set(base.nos.map(n => n.codigo))
+  const vistas = new Set()
+  const arestas = (Array.isArray(aceitas) ? aceitas : []).filter(l => {
+    if (!l || !codigos.has(l.de) || !codigos.has(l.para)) return false
+    const chave = `${l.de}>${l.para}`
+    if (vistas.has(chave)) return false
+    vistas.add(chave)
+    return true
+  })
+  const nos = base.nos.map(n => ({
+    ...n,
+    papel: n.codigo === a ? 'A' : n.codigo === b ? 'B' : null,
+  }))
+  return { ...base, nos, arestas: arestas.map(l => ({ de: l.de, para: l.para })) }
+}
+
+/**
+ * Os textos fixos do grafo. Sem número de propósito: contar as respostas
+ * "sim" sugere uma taxa ao revisor e enviesa a medida.
+ */
+export const TEXTOS_DO_GRAFO = Object.freeze({
+  titulo: 'O que você já ligou',
+  apoio: 'As ligações que você aceitou. A e B, da pergunta da vez, ficam em destaque.',
+  rotulo: 'Grafo das ligações que você aceitou, com as habilidades em colunas por ano.',
+})
 
 /** Rótulo curto do nó: "EF03MA01" vira "03.01". */
 export function rotuloCurto(codigo) {
