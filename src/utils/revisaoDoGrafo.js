@@ -79,6 +79,20 @@ export function filtrarPares(pares, respostas, filtro = 'todas') {
   return lista
 }
 
+/** O detail.motivo do 422 da rota de faltantes, em português. */
+export const MENSAGEM_DO_MOTIVO = Object.freeze({
+  habilidade_fora_do_lote: 'Use só habilidades desta lista.',
+  mesma_habilidade: 'Escolha duas habilidades diferentes.',
+  par_ja_perguntado: 'Essa ligação já está na lista. Responda lá.',
+  faltantes_demais: 'Você chegou ao limite de ligações acrescentadas.',
+})
+
+/** Mensagem para o erro da API ao acrescentar ligação; motivo desconhecido, genérica. */
+export function mensagemDoErroDeFaltante(erro) {
+  const motivo = erro?.detail?.motivo ?? erro?.body?.detail?.motivo
+  return MENSAGEM_DO_MOTIVO[motivo] ?? 'Não deu para acrescentar a ligação. Tente de novo.'
+}
+
 /**
  * Valida a ligação que falta, antes do POST (o backend recusa igual, com 422).
  * @returns {{ ok: true } | { ok: false, erro: string }}
@@ -87,12 +101,12 @@ export function validarFaltante({ de, para } = {}, habilidades, pares, faltantes
   const codigos = new Set((Array.isArray(habilidades) ? habilidades : []).map(h => h?.codigo))
   if (!de || !para) return { ok: false, erro: 'Escolha as duas habilidades.' }
   if (!codigos.has(de) || !codigos.has(para)) {
-    return { ok: false, erro: 'Use só habilidades desta lista.' }
+    return { ok: false, erro: MENSAGEM_DO_MOTIVO.habilidade_fora_do_lote }
   }
-  if (de === para) return { ok: false, erro: 'Escolha duas habilidades diferentes.' }
+  if (de === para) return { ok: false, erro: MENSAGEM_DO_MOTIVO.mesma_habilidade }
   const mesmo = p => p?.de === de && p?.para === para
   if ((Array.isArray(pares) ? pares : []).some(mesmo)) {
-    return { ok: false, erro: 'Essa ligação já é uma das linhas da revisão.' }
+    return { ok: false, erro: MENSAGEM_DO_MOTIVO.par_ja_perguntado }
   }
   if ((Array.isArray(faltantes) ? faltantes : []).some(mesmo)) {
     return { ok: false, erro: 'Você já acrescentou esta ligação.' }

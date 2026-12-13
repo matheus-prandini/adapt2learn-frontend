@@ -8,6 +8,7 @@ import {
   decisaoDaTecla,
   filtrarPares,
   layoutDoGrafo,
+  mensagemDoErroDeFaltante,
   ligacoesAceitas,
   ligacoesQueTocam,
   motivoParaEnviar,
@@ -129,7 +130,7 @@ describe('validarFaltante', () => {
       [{ de: 'EF01MA01' }, 'Escolha as duas habilidades.'],
       [{ de: 'EF01MA01', para: 'EF09MA99' }, 'Use só habilidades desta lista.'],
       [{ de: 'EF01MA01', para: 'EF01MA01' }, 'Escolha duas habilidades diferentes.'],
-      [{ de: 'EF01MA01', para: 'EF01MA02' }, 'Essa ligação já é uma das linhas da revisão.'],
+      [{ de: 'EF01MA01', para: 'EF01MA02' }, 'Essa ligação já está na lista. Responda lá.'],
       [{ de: 'EF01MA02', para: 'EF03MA01' }, 'Você já acrescentou esta ligação.'],
     ]
     const faltantes = [{ id: 'f1', de: 'EF01MA02', para: 'EF03MA01' }]
@@ -142,6 +143,19 @@ describe('validarFaltante', () => {
   })
   it('sem argumento nem listas, recusa', () => {
     expect(validarFaltante(undefined, null, null, null).ok).toBe(false)
+  })
+})
+
+describe('mensagemDoErroDeFaltante', () => {
+  it('traduz cada motivo do 422 e cai na genérica', () => {
+    expect(mensagemDoErroDeFaltante({ detail: { motivo: 'par_ja_perguntado' } })).toBe(
+      'Essa ligação já está na lista. Responda lá.'
+    )
+    expect(mensagemDoErroDeFaltante({ body: { detail: { motivo: 'faltantes_demais' } } })).toMatch(
+      /limite/
+    )
+    expect(mensagemDoErroDeFaltante({ detail: { motivo: 'outro' } })).toMatch(/Tente de novo/)
+    expect(mensagemDoErroDeFaltante(undefined)).toMatch(/Tente de novo/)
   })
 })
 
