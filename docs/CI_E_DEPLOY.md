@@ -8,6 +8,11 @@
   inicial do aluno: entrada **e** modulepreload do `build/index.html`, ver
   `scripts/carga-inicial.mjs`; medir só o chunk de entrada engana). Dispara em **`pull_request`
   (qualquer base)** e manualmente.
+- `.github/workflows/triagem.yml` — na abertura ou reabertura de issue, põe
+  `triagem` quando ela não tem rótulo de fluxo e, na abertura sem a linha
+  `**Valor:**`, comenta pedindo a linha (`scripts/triagem-por-evento.mjs`;
+  #257, par da #667 do backend). Só `issues: write`, sem segredo; nunca
+  imprime o corpo da issue.
 - `.github/workflows/sync_deploy.yml` — testa, builda e publica no Firebase Hosting de **produção**, **só a partir de
   uma tag da homologação conferida** (#181, ADR 0013 do backend, passo 4b).
   O Run workflow pede `tag` (`homolog-AAAA-MM-DD.N`, criada pelo job

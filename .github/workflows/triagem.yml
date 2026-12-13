@@ -1,0 +1,52 @@
+# Triagem por evento (front #257, par de adapt2learn#667; espelho do
+# triagem.yml do backend).
+#
+# Issue aberta ou reaberta sem rótulo de fluxo ganha `triagem`; aberta sem a
+# linha `**Valor:**` ganha um comentário pedindo a linha (não fecha). A decisão
+# fica em scripts/triagem-por-evento.mjs (só texto, com teste). Substitui a
+# rodada de triagem a cada 30 minutos: quem libera entra quando há o que julgar.
+#
+# Nenhum segredo e nenhum checkout de código de terceiro: o evento é de issue,
+# e o script vem da main. Node sem dependência: não precisa de npm ci.
+name: triagem
+
+on:
+  issues:
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  triagem:
+    name: triagem da issue nova
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMERO: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/triagem-por-evento.mjs
+          sparse-checkout-cone-mode: false
+      - name: Decide
+        run: node scripts/triagem-por-evento.mjs --evento "$GITHUB_EVENT_PATH" --saida acoes.json
+      - name: Põe triagem
+        run: |
+          if [ "$(jq -r .por_triagem acoes.json)" = "true" ]; then
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${NUMERO}/labels" \
+              -f 'labels[]=triagem' > /dev/null
+            echo "triagem posto na issue #${NUMERO}."
+          fi
+      - name: Pede a linha de valor
+        run: |
+          if [ "$(jq -r '.comentario != null' acoes.json)" = "true" ]; then
+            jq -r .comentario acoes.json > comentario.md
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${NUMERO}/comments" \
+              -F body=@comentario.md > /dev/null
+            echo "pedida a linha de valor na issue #${NUMERO}."
+          fi

@@ -681,3 +681,15 @@ describe('copiar_versoes_ativas.yml e o lote da homologação: gzip (fe#236)', (
     )
   })
 })
+
+describe('triagem.yml (#257, par de adapt2learn#667)', () => {
+  const TRIAGEM = fs.readFileSync(path.join(PASTA, 'triagem.yml'), 'utf8')
+
+  test('roda na abertura e na reabertura de issue, com o script, sem segredo', () => {
+    expect(TRIAGEM).toContain('types: [opened, reopened]')
+    expect(TRIAGEM).toContain('scripts/triagem-por-evento.mjs')
+    expect(TRIAGEM).toContain('issues: write')
+    expect(TRIAGEM).not.toMatch(/secrets\./)
+    expect(TRIAGEM).not.toMatch(/pull_request/)
+  })
+})
