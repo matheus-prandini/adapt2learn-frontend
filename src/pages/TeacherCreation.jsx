@@ -11,6 +11,8 @@ import { avisoDosItensForaDoTipo } from '../utils/itensForaDoTipo'
 import DocumentsSection from './teacher/DocumentsSection'
 import WordChallengesSection from './teacher/WordChallengesSection'
 import ContentContextFields from './teacher/ContentContextFields'
+import CartoesDaRevisaoDoGrafo from './teacher/CartoesDaRevisaoDoGrafo'
+import { recursoLigado } from '../utils/recursos'
 import { AppShell, Card, Loader, PageHead, Tabs, Alert } from '../components/ui'
 
 const TABS = [
@@ -167,6 +169,10 @@ export default function TeacherCreation() {
         title="Área de criação"
         subtitle="Cadastre conteúdo para os jogos: documentos com questões de matemática ou desafios de palavra + imagem."
       />
+
+      {recursoLigado('revisao_grafo_bncc', profile) && (
+        <CartoesDaRevisaoDoGrafo style={{ marginBottom: 16 }} />
+      )}
 
       <div className="a2l-anim-in a2l-delay-1">
         <ContentContextFields

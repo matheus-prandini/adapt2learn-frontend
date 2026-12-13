@@ -1867,6 +1867,60 @@
         "title": "ConviteDaEscola",
         "type": "object"
       },
+      "CorpoDaFaltante": {
+        "additionalProperties": false,
+        "properties": {
+          "de": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "De",
+            "type": "string"
+          },
+          "motivo": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Motivo",
+            "type": "string"
+          },
+          "para": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Para",
+            "type": "string"
+          }
+        },
+        "required": [
+          "de",
+          "para"
+        ],
+        "title": "CorpoDaFaltante",
+        "type": "object"
+      },
+      "CorpoDaResposta": {
+        "additionalProperties": false,
+        "properties": {
+          "decisao": {
+            "enum": [
+              "sim",
+              "nao",
+              "talvez"
+            ],
+            "title": "Decisao",
+            "type": "string"
+          },
+          "motivo": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Motivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decisao"
+        ],
+        "title": "CorpoDaResposta",
+        "type": "object"
+      },
       "CorrecaoDaQuestao": {
         "additionalProperties": false,
         "description": "O corpo de ``PATCH /documents/{doc_id}/examples/{question_id}`` (#537).",
@@ -3442,6 +3496,52 @@
         "title": "FalaDoPedido",
         "type": "object"
       },
+      "Faltante": {
+        "additionalProperties": false,
+        "properties": {
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "motivo": {
+            "default": "",
+            "title": "Motivo",
+            "type": "string"
+          },
+          "para": {
+            "title": "Para",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "de",
+          "para"
+        ],
+        "title": "Faltante",
+        "type": "object"
+      },
+      "FaltantesDoRevisor": {
+        "additionalProperties": false,
+        "properties": {
+          "faltantes": {
+            "items": {
+              "$ref": "#/components/schemas/Faltante"
+            },
+            "title": "Faltantes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "faltantes"
+        ],
+        "title": "FaltantesDoRevisor",
+        "type": "object"
+      },
       "FeedbackItem": {
         "properties": {
           "answer": {
@@ -3985,6 +4085,31 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Habilidade": {
+        "additionalProperties": false,
+        "properties": {
+          "ano": {
+            "title": "Ano",
+            "type": "integer"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "texto": {
+            "description": "Texto oficial da BNCC.",
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "ano",
+          "texto"
+        ],
+        "title": "Habilidade",
         "type": "object"
       },
       "HabilidadeDaQuestao": {
@@ -5418,6 +5543,23 @@
         "title": "LinhaDoPreCalculo",
         "type": "object"
       },
+      "ListaDeLotes": {
+        "additionalProperties": false,
+        "properties": {
+          "lotes": {
+            "items": {
+              "$ref": "#/components/schemas/ResumoDoLote"
+            },
+            "title": "Lotes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lotes"
+        ],
+        "title": "ListaDeLotes",
+        "type": "object"
+      },
       "LoginsDasMetricas": {
         "additionalProperties": true,
         "properties": {
@@ -5440,6 +5582,72 @@
           "failed_logins"
         ],
         "title": "LoginsDasMetricas",
+        "type": "object"
+      },
+      "LoteDoRevisor": {
+        "additionalProperties": false,
+        "properties": {
+          "definicao": {
+            "title": "Definicao",
+            "type": "string"
+          },
+          "faltantes": {
+            "items": {
+              "$ref": "#/components/schemas/Faltante"
+            },
+            "title": "Faltantes",
+            "type": "array"
+          },
+          "habilidades": {
+            "items": {
+              "$ref": "#/components/schemas/Habilidade"
+            },
+            "title": "Habilidades",
+            "type": "array"
+          },
+          "instrucoes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Instrucoes",
+            "type": "array"
+          },
+          "lote": {
+            "title": "Lote",
+            "type": "string"
+          },
+          "pares": {
+            "description": "Na ordem deste revisor: estável para ele, outra para outro.",
+            "items": {
+              "$ref": "#/components/schemas/Par"
+            },
+            "title": "Pares",
+            "type": "array"
+          },
+          "respostas": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Resposta"
+            },
+            "description": "par_id → a resposta do revisor do token.",
+            "title": "Respostas",
+            "type": "object"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lote",
+          "titulo",
+          "definicao",
+          "instrucoes",
+          "habilidades",
+          "pares",
+          "respostas",
+          "faltantes"
+        ],
+        "title": "LoteDoRevisor",
         "type": "object"
       },
       "MapaDeConceitos": {
@@ -6497,6 +6705,30 @@
           "leitura_cortada"
         ],
         "title": "PainelDaTurma",
+        "type": "object"
+      },
+      "Par": {
+        "additionalProperties": false,
+        "properties": {
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "par_id": {
+            "title": "Par Id",
+            "type": "string"
+          },
+          "para": {
+            "title": "Para",
+            "type": "string"
+          }
+        },
+        "required": [
+          "par_id",
+          "de",
+          "para"
+        ],
+        "title": "Par",
         "type": "object"
       },
       "ParticipanteDoEstudo": {
@@ -7675,6 +7907,42 @@
         "title": "RegistroDeAuditoria",
         "type": "object"
       },
+      "Resposta": {
+        "additionalProperties": false,
+        "properties": {
+          "decisao": {
+            "enum": [
+              "sim",
+              "nao",
+              "talvez"
+            ],
+            "title": "Decisao",
+            "type": "string"
+          },
+          "em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Em"
+          },
+          "motivo": {
+            "default": "",
+            "title": "Motivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decisao"
+        ],
+        "title": "Resposta",
+        "type": "object"
+      },
       "RespostaDaConversa": {
         "additionalProperties": false,
         "properties": {
@@ -7901,6 +8169,29 @@
         "title": "RespostaDePalavraSalva",
         "type": "object"
       },
+      "RespostaGravada": {
+        "additionalProperties": false,
+        "properties": {
+          "par_id": {
+            "title": "Par Id",
+            "type": "string"
+          },
+          "respondidas": {
+            "title": "Respondidas",
+            "type": "integer"
+          },
+          "resposta": {
+            "$ref": "#/components/schemas/Resposta"
+          }
+        },
+        "required": [
+          "par_id",
+          "resposta",
+          "respondidas"
+        ],
+        "title": "RespostaGravada",
+        "type": "object"
+      },
       "RespostaIGPlatoGravada": {
         "additionalProperties": true,
         "description": "`POST /igplato/answer`.",
@@ -8016,6 +8307,122 @@
           "operacao"
         ],
         "title": "ResultadoDaOperacao",
+        "type": "object"
+      },
+      "ResumoDoLote": {
+        "additionalProperties": false,
+        "properties": {
+          "lote": {
+            "title": "Lote",
+            "type": "string"
+          },
+          "respondidas": {
+            "description": "Pares do lote que o revisor do token já respondeu.",
+            "title": "Respondidas",
+            "type": "integer"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "total_pares": {
+            "title": "Total Pares",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lote",
+          "titulo",
+          "total_pares",
+          "respondidas"
+        ],
+        "title": "ResumoDoLote",
+        "type": "object"
+      },
+      "Revisor": {
+        "additionalProperties": false,
+        "properties": {
+          "atualizado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atualizado Em"
+          },
+          "faltantes": {
+            "title": "Faltantes",
+            "type": "integer"
+          },
+          "papel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Papel"
+          },
+          "respondidas": {
+            "title": "Respondidas",
+            "type": "integer"
+          },
+          "revisor": {
+            "description": "Id opaco do revisor (não é o uid).",
+            "title": "Revisor",
+            "type": "string"
+          },
+          "school_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School Id"
+          }
+        },
+        "required": [
+          "revisor",
+          "respondidas",
+          "faltantes"
+        ],
+        "title": "Revisor",
+        "type": "object"
+      },
+      "RevisoresDoLote": {
+        "additionalProperties": false,
+        "properties": {
+          "lote": {
+            "title": "Lote",
+            "type": "string"
+          },
+          "revisores": {
+            "items": {
+              "$ref": "#/components/schemas/Revisor"
+            },
+            "title": "Revisores",
+            "type": "array"
+          },
+          "total_pares": {
+            "title": "Total Pares",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lote",
+          "total_pares",
+          "revisores"
+        ],
+        "title": "RevisoresDoLote",
         "type": "object"
       },
       "RosterDoEstudo": {
@@ -13195,6 +13602,340 @@
           }
         ],
         "summary": "Get Icon Upload Url"
+      }
+    },
+    "/api/grafo-bncc/revisoes": {
+      "get": {
+        "operationId": "listar_lotes_api_grafo_bncc_revisoes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaDeLotes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lotes de revisão do grafo BNCC, com quantos o revisor do token respondeu (#645)"
+      }
+    },
+    "/api/grafo-bncc/revisoes/{lote}": {
+      "get": {
+        "operationId": "ler_lote_api_grafo_bncc_revisoes__lote__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote",
+            "required": true,
+            "schema": {
+              "title": "Lote",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoteDoRevisor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Um lote para revisar: habilidades, pares na ordem do revisor e as respostas dele (#645)"
+      }
+    },
+    "/api/grafo-bncc/revisoes/{lote}/faltantes": {
+      "post": {
+        "operationId": "marcar_faltante_api_grafo_bncc_revisoes__lote__faltantes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote",
+            "required": true,
+            "schema": {
+              "title": "Lote",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorpoDaFaltante"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaltantesDoRevisor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Marca uma ligação que falta (de -> para) que nenhum par pergunta (#645)"
+      }
+    },
+    "/api/grafo-bncc/revisoes/{lote}/faltantes/{faltante_id}": {
+      "delete": {
+        "operationId": "tirar_faltante_api_grafo_bncc_revisoes__lote__faltantes__faltante_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote",
+            "required": true,
+            "schema": {
+              "title": "Lote",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "faltante_id",
+            "required": true,
+            "schema": {
+              "title": "Faltante Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaltantesDoRevisor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Tira uma ligação que falta marcada pelo revisor do token (#645)"
+      }
+    },
+    "/api/grafo-bncc/revisoes/{lote}/pares/{par_id}": {
+      "put": {
+        "operationId": "responder_par_api_grafo_bncc_revisoes__lote__pares__par_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote",
+            "required": true,
+            "schema": {
+              "title": "Lote",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "par_id",
+            "required": true,
+            "schema": {
+              "title": "Par Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorpoDaResposta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaGravada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Grava a decisão do revisor do token num par (sim, nao ou talvez) (#645)"
+      }
+    },
+    "/api/grafo-bncc/revisoes/{lote}/planilha": {
+      "get": {
+        "operationId": "planilha_do_revisor_api_grafo_bncc_revisoes__lote__planilha_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote",
+            "required": true,
+            "schema": {
+              "title": "Lote",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Id opaco do revisor.",
+            "in": "query",
+            "name": "revisor",
+            "required": true,
+            "schema": {
+              "description": "Id opaco do revisor.",
+              "maxLength": 16,
+              "minLength": 16,
+              "title": "Revisor",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "O revisao.csv do revisor."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A planilha de um revisor no formato do revisao.csv (só platform_admin) (#645)"
+      }
+    },
+    "/api/grafo-bncc/revisoes/{lote}/revisores": {
+      "get": {
+        "operationId": "revisores_do_lote_api_grafo_bncc_revisoes__lote__revisores_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote",
+            "required": true,
+            "schema": {
+              "title": "Lote",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisoresDoLote"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quem revisou o lote, pelo id opaco, e quanto (só platform_admin) (#645)"
       }
     },
     "/api/igplato/answer": {

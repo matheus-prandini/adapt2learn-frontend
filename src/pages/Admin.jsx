@@ -34,6 +34,8 @@ import { veCustoDeIa } from '../utils/custoDeIa'
 import { escolaInicial } from './admin/escolaInicial'
 import { useEscolas } from '../hooks/useEscolas'
 import { abaInicial, abasVisiveis } from '../auth/abasDoAdmin'
+import { recursoLigado } from '../utils/recursos'
+import CartoesDaRevisaoDoGrafo from './teacher/CartoesDaRevisaoDoGrafo'
 
 const ADMIN_TABS = [
   { id: 'metrics', label: 'Métricas', icon: <LuChartColumn size={16} /> },
@@ -135,6 +137,10 @@ export default function Admin() {
         title="Painel de administração"
         subtitle="Métricas de uso, alunos, sessões, jogos e configuração do estudo adaptativo."
       />
+
+      {(catalogo.marca === 'sim' || recursoLigado('revisao_grafo_bncc', profile)) && (
+        <CartoesDaRevisaoDoGrafo style={{ marginBottom: 16 }} />
+      )}
 
       {inicio.esperar && !escolhida ? (
         <Loader label="Conferindo o acesso…" />

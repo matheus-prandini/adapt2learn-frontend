@@ -27,6 +27,7 @@ const ExplorarDocumento = lazy(() => import('./pages/teacher/ExplorarDocumento')
 const BnccDoAno = lazy(() => import('./pages/teacher/BnccDoAno'))
 const MinhaEscola = lazy(() => import('./pages/teacher/MinhaEscola'))
 const MinhasTurmas = lazy(() => import('./pages/teacher/MinhasTurmas'))
+const RevisaoDoGrafo = lazy(() => import('./pages/teacher/RevisaoDoGrafo'))
 
 // Toda rota autenticada passa pelo PrivateRoute; as de professor/admin também
 // exigem papel.
@@ -141,6 +142,14 @@ export default function App() {
             <Equipe>
               <MinhasTurmas />
             </Equipe>
+          }
+        />
+        <Route
+          path="/grafo-bncc/revisao/:lote"
+          element={
+            <Staff>
+              <RevisaoDoGrafo />
+            </Staff>
           }
         />
         <Route

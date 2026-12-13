@@ -941,6 +941,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/grafo-bncc/revisoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lotes de revisão do grafo BNCC, com quantos o revisor do token respondeu (#645) */
+        get: operations["listar_lotes_api_grafo_bncc_revisoes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grafo-bncc/revisoes/{lote}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Um lote para revisar: habilidades, pares na ordem do revisor e as respostas dele (#645) */
+        get: operations["ler_lote_api_grafo_bncc_revisoes__lote__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grafo-bncc/revisoes/{lote}/faltantes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marca uma ligação que falta (de -> para) que nenhum par pergunta (#645) */
+        post: operations["marcar_faltante_api_grafo_bncc_revisoes__lote__faltantes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grafo-bncc/revisoes/{lote}/faltantes/{faltante_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Tira uma ligação que falta marcada pelo revisor do token (#645) */
+        delete: operations["tirar_faltante_api_grafo_bncc_revisoes__lote__faltantes__faltante_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grafo-bncc/revisoes/{lote}/pares/{par_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Grava a decisão do revisor do token num par (sim, nao ou talvez) (#645) */
+        put: operations["responder_par_api_grafo_bncc_revisoes__lote__pares__par_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grafo-bncc/revisoes/{lote}/planilha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A planilha de um revisor no formato do revisao.csv (só platform_admin) (#645) */
+        get: operations["planilha_do_revisor_api_grafo_bncc_revisoes__lote__planilha_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grafo-bncc/revisoes/{lote}/revisores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quem revisou o lote, pelo id opaco, e quanto (só platform_admin) (#645) */
+        get: operations["revisores_do_lote_api_grafo_bncc_revisoes__lote__revisores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/igplato/answer": {
         parameters: {
             query?: never;
@@ -2733,6 +2852,31 @@ export interface components {
             /** Valido */
             valido: boolean;
         };
+        /** CorpoDaFaltante */
+        CorpoDaFaltante: {
+            /** De */
+            de: string;
+            /**
+             * Motivo
+             * @default
+             */
+            motivo?: string;
+            /** Para */
+            para: string;
+        };
+        /** CorpoDaResposta */
+        CorpoDaResposta: {
+            /**
+             * Decisao
+             * @enum {string}
+             */
+            decisao: "sim" | "nao" | "talvez";
+            /**
+             * Motivo
+             * @default
+             */
+            motivo?: string;
+        };
         /**
          * CorrecaoDaQuestao
          * @description O corpo de ``PATCH /documents/{doc_id}/examples/{question_id}`` (#537).
@@ -3370,6 +3514,25 @@ export interface components {
             /** Texto */
             texto: string;
         };
+        /** Faltante */
+        Faltante: {
+            /** De */
+            de: string;
+            /** Id */
+            id: string;
+            /**
+             * Motivo
+             * @default
+             */
+            motivo?: string;
+            /** Para */
+            para: string;
+        };
+        /** FaltantesDoRevisor */
+        FaltantesDoRevisor: {
+            /** Faltantes */
+            faltantes: components["schemas"]["Faltante"][];
+        };
         /** FeedbackItem */
         FeedbackItem: {
             /**
@@ -3590,6 +3753,18 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Habilidade */
+        Habilidade: {
+            /** Ano */
+            ano: number;
+            /** Codigo */
+            codigo: string;
+            /**
+             * Texto
+             * @description Texto oficial da BNCC.
+             */
+            texto: string;
         };
         /**
          * HabilidadeDaQuestao
@@ -4119,6 +4294,11 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ListaDeLotes */
+        ListaDeLotes: {
+            /** Lotes */
+            lotes: components["schemas"]["ResumoDoLote"][];
+        };
         /** LoginsDasMetricas */
         LoginsDasMetricas: {
             /** Failed Logins */
@@ -4129,6 +4309,33 @@ export interface components {
             total_logins: number;
         } & {
             [key: string]: unknown;
+        };
+        /** LoteDoRevisor */
+        LoteDoRevisor: {
+            /** Definicao */
+            definicao: string;
+            /** Faltantes */
+            faltantes: components["schemas"]["Faltante"][];
+            /** Habilidades */
+            habilidades: components["schemas"]["Habilidade"][];
+            /** Instrucoes */
+            instrucoes: string[];
+            /** Lote */
+            lote: string;
+            /**
+             * Pares
+             * @description Na ordem deste revisor: estável para ele, outra para outro.
+             */
+            pares: components["schemas"]["Par"][];
+            /**
+             * Respostas
+             * @description par_id → a resposta do revisor do token.
+             */
+            respostas: {
+                [key: string]: components["schemas"]["Resposta"];
+            };
+            /** Titulo */
+            titulo: string;
         };
         /**
          * MapaDeConceitos
@@ -4571,6 +4778,15 @@ export interface components {
             nome: string;
             /** Semana Desde */
             semana_desde?: string | null;
+        };
+        /** Par */
+        Par: {
+            /** De */
+            de: string;
+            /** Par Id */
+            par_id: string;
+            /** Para */
+            para: string;
         };
         /**
          * ParticipanteDoEstudo
@@ -5084,6 +5300,21 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** Resposta */
+        Resposta: {
+            /**
+             * Decisao
+             * @enum {string}
+             */
+            decisao: "sim" | "nao" | "talvez";
+            /** Em */
+            em?: string | null;
+            /**
+             * Motivo
+             * @default
+             */
+            motivo?: string;
+        };
         /** RespostaDaConversa */
         RespostaDaConversa: {
             /**
@@ -5181,6 +5412,14 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** RespostaGravada */
+        RespostaGravada: {
+            /** Par Id */
+            par_id: string;
+            /** Respondidas */
+            respondidas: number;
+            resposta: components["schemas"]["Resposta"];
+        };
         /**
          * RespostaIGPlatoGravada
          * @description `POST /igplato/answer`.
@@ -5255,6 +5494,47 @@ export interface components {
             valor?: unknown;
         } & {
             [key: string]: unknown;
+        };
+        /** ResumoDoLote */
+        ResumoDoLote: {
+            /** Lote */
+            lote: string;
+            /**
+             * Respondidas
+             * @description Pares do lote que o revisor do token já respondeu.
+             */
+            respondidas: number;
+            /** Titulo */
+            titulo: string;
+            /** Total Pares */
+            total_pares: number;
+        };
+        /** Revisor */
+        Revisor: {
+            /** Atualizado Em */
+            atualizado_em?: string | null;
+            /** Faltantes */
+            faltantes: number;
+            /** Papel */
+            papel?: string | null;
+            /** Respondidas */
+            respondidas: number;
+            /**
+             * Revisor
+             * @description Id opaco do revisor (não é o uid).
+             */
+            revisor: string;
+            /** School Id */
+            school_id?: string | null;
+        };
+        /** RevisoresDoLote */
+        RevisoresDoLote: {
+            /** Lote */
+            lote: string;
+            /** Revisores */
+            revisores: components["schemas"]["Revisor"][];
+            /** Total Pares */
+            total_pares: number;
         };
         /**
          * RosterDoEstudo
@@ -8028,6 +8308,225 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IconUploadUrlResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_lotes_api_grafo_bncc_revisoes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaDeLotes"];
+                };
+            };
+        };
+    };
+    ler_lote_api_grafo_bncc_revisoes__lote__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lote: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoteDoRevisor"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    marcar_faltante_api_grafo_bncc_revisoes__lote__faltantes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lote: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorpoDaFaltante"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaltantesDoRevisor"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tirar_faltante_api_grafo_bncc_revisoes__lote__faltantes__faltante_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lote: string;
+                faltante_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaltantesDoRevisor"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    responder_par_api_grafo_bncc_revisoes__lote__pares__par_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lote: string;
+                par_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorpoDaResposta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaGravada"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    planilha_do_revisor_api_grafo_bncc_revisoes__lote__planilha_get: {
+        parameters: {
+            query: {
+                /** @description Id opaco do revisor. */
+                revisor: string;
+            };
+            header?: never;
+            path: {
+                lote: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O revisao.csv do revisor. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revisores_do_lote_api_grafo_bncc_revisoes__lote__revisores_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lote: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisoresDoLote"];
                 };
             };
             /** @description Validation Error */
