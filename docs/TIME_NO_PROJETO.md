@@ -15,11 +15,34 @@ Para gastar máquina onde ela rende sem gastar o recurso escasso, que é a
 
 Daí sai a regra que explica todo o resto: **trabalho autônomo é trabalho
 verificável por máquina.** Se a única forma de saber se a mudança está certa é
-alguém ler o diff com atenção, ela não é trabalho autônomo — é proposta, e
-proposta vira relatório.
+alguém ler o diff com atenção, ela não entra sozinha: vai pelos portões da
+ADR 0005 do backend (autoauditoria do autor, revisão e merge pelo revisor), e o
+que bate um dos quatro gatilhos escala ao Matheus.
 
 O que o time **não** é: não decide produto, não muda comportamento que o aluno
 vê, não mexe no desenho do estudo, não refatora por gosto, não abre PR grande.
+
+## As threads do time
+
+O mesmo retrato do contrato do backend (`docs/TIME_DE_AGENTES.md`), com a
+estrutura aprovada pelo Matheus em 13/12/2026 (adapt2learn#658). Um dono por
+passo:
+
+| thread                | faz                                                                                                                                           | não faz                                          |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| **Coordenador**       | roteia o trabalho, libera issue de código vivo, leva ao Matheus os cards da faixa 3                                                           | implementa ou revisa                             |
+| **Produto**           | escreve a issue com a linha de valor e o critério de aceite (postura de requisitos)                                                           | libera a própria issue                           |
+| **Backend**           | implementa no `adapt2learn`, com autoauditoria                                                                                                | revisa ou libera                                 |
+| **Frontend** (esta)   | implementa aqui, com autoauditoria                                                                                                            | revisa ou libera                                 |
+| **Revisor**           | audita e mergeia a PR, item a item, nos dois repositórios                                                                                     | triagem, CI da `main`                            |
+| **Guardião da linha** | dono do CI da `main`, do smoke e dos alunos simulados na homologação; libera bug e lacuna; com a linha vermelha, trava merges e abre o revert | implementa feature                               |
+| **Arquitetura**       | ADR com número e alternativa recusada, nos dois repositórios                                                                                  | revisa a implementação do próprio desenho        |
+| **Pesquisa** (aberta) | implementa issue de pesquisa na camada de pesquisa do backend                                                                                 | liga variante em escola com estudo sem o Matheus |
+| **Avaliação**         | roda a bateria de alunos simulados e escreve a régua antes do resultado                                                                       | avalia o método que ela mesma escreveu           |
+
+Segurança, acessibilidade e operação viram rotinas semanais, uma por semana,
+com a saída em issue; as posturas abaixo continuam sendo o checklist de cada
+uma.
 
 ## Os dois tipos de mudança
 
@@ -136,7 +159,7 @@ uma por vez e diz qual.
 repositório do backend) — o risco é dos dois lados.
 
 Três posturas do time **não** são carregadas por esta thread, e isso é de
-propósito. Revisor técnico e analista de qualidade vivem na thread de QA porque
+propósito. Revisor técnico e analista de qualidade vivem na thread do revisor porque
 o ponto delas é **não** ter escrito o código. E **arquiteto de soluções** vive
 numa thread de Arquitetura pela mesma regra: ela não revisa a implementação do
 próprio desenho.
@@ -261,8 +284,9 @@ critério de aceite — e transforma pedido vago em especificação. **Deriva, n
 inventa:** requisito que não dá para apontar no código ou na tela vai marcado
 como lacuna, não como fato.
 
-## O que é da thread de QA / revisor, não sua
+## O que é do revisor e do guardião da linha, não seu
 
 **Quem revisa não implementa**, e não revisa diff que escreveu. Revisão técnica
-e caça a bug são da thread de QA, que atende os dois repositórios — justamente
-porque o valor dela está em não ter escrito o código.
+e merge são do revisor, que atende os dois repositórios — justamente porque o
+valor dele está em não ter escrito o código. O CI da `main`, o smoke da
+homologação e a liberação de bug e lacuna são do guardião da linha.
