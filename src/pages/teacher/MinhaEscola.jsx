@@ -26,6 +26,7 @@ import VersaoDosJogos from './VersaoDosJogos'
 import IaDosJogosDaEscola from './IaDosJogosDaEscola'
 import CotaDaIaDoProfessor from './CotaDaIaDoProfessor'
 import UsoDaEscola from './UsoDaEscola'
+import CartoesDoGrafoDaEscola from './CartoesDoGrafoDaEscola'
 import { veUsoDaEscola } from '../../utils/painelDaEscola'
 import { veCotaDaEscola } from '../../utils/cotaDaIaDoProfessor'
 import { veIaDaEscola } from '../../utils/iaDosJogos'
@@ -66,6 +67,9 @@ export default function MinhaEscola() {
       />
       {/* "Uso da escola" (front #244): só a coordenação, com o recurso ligado. */}
       {veUsoDaEscola(profile, recursoLigado) && <UsoDaEscola />}
+      {recursoLigado('grafo_bncc_escola', profile) && (
+        <CartoesDoGrafoDaEscola style={{ marginBottom: 16 }} />
+      )}
       {coordenacaoVeEquipe(profile) && (
         <Card style={{ marginBottom: 20 }}>
           <EquipeDaCoordenacao
