@@ -1,0 +1,124 @@
+# Quem escreveu, quem revisou, quem liberou, e o rótulo merge-autonomo (front
+# #256, par de adapt2learn#659; espelho do linha-thread.yml do backend).
+#
+# Tudo no GitHub sai da mesma conta, então os portões P1 (quem liberou) e P7
+# (revisor diferente do autor) da ADR 0005 só eram conferíveis lendo texto.
+# Quatro jobs, cada um num evento:
+#
+# - `corpo da PR`: a PR tem a linha `Thread: <nome>` (scripts/linha-thread.mjs).
+# - `auditoria`: o comentário que começa com `## Auditoria externa` tem a sua
+#   linha `Thread:`, e ela não é a do autor.
+# - `liberação`: a issue que ganha `pronto-para-implementar` tem comentário de
+#   liberação com `Thread:`, de thread que não abriu a issue. Reprovou: comenta
+#   na issue o que falta (não tira o rótulo; decidir é de gente).
+# - `merge-autonomo`: PR mergeada na main sem `escala-matheus` ganha o rótulo.
+#
+# Nenhum segredo. Os jobs que escrevem (rótulo, comentário) rodam em evento
+# da main (issues, PR fechada) e nunca fazem checkout do código da PR. O script
+# é só Node, sem dependência: não precisa de npm ci.
+name: linha Thread
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened, closed]
+  issue_comment:
+    types: [created, edited]
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linha-thread-${{ github.event_name }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  pr:
+    name: corpo da PR
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # Só leitura e sem segredo: o código da PR pode rodar aqui.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/linha-thread.mjs
+          sparse-checkout-cone-mode: false
+      - name: Linha Thread no corpo
+        run: node scripts/linha-thread.mjs pr --evento "$GITHUB_EVENT_PATH"
+
+  auditoria:
+    name: auditoria
+    if: >-
+      github.event_name == 'issue_comment'
+      && github.event.issue.pull_request
+      && startsWith(github.event.comment.body, '## Auditoria externa')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/linha-thread.mjs
+          sparse-checkout-cone-mode: false
+      - name: Revisor diferente do autor
+        run: node scripts/linha-thread.mjs auditoria --evento "$GITHUB_EVENT_PATH"
+
+  liberacao:
+    name: liberação
+    if: github.event_name == 'issues' && github.event.label.name == 'pronto-para-implementar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMERO: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/linha-thread.mjs
+          sparse-checkout-cone-mode: false
+      # Quem põe o rótulo costuma comentar logo depois: dá esse tempo.
+      - name: Espera o comentário de liberação
+        run: sleep 90
+      - name: Comentários da issue
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/issues/${NUMERO}/comments?per_page=100" > comentarios.json
+      - name: Liberação com Thread, de quem não abriu
+        id: conferir
+        continue-on-error: true
+        run: |
+          node scripts/linha-thread.mjs liberacao --evento "$GITHUB_EVENT_PATH" \
+            --comentarios comentarios.json --saida comentario.md
+      - name: Comenta o que falta
+        if: steps.conferir.outcome == 'failure' && hashFiles('comentario.md') != ''
+        run: |
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${NUMERO}/comments" \
+            -F body=@comentario.md > /dev/null
+          exit 1
+
+  merge-autonomo:
+    name: merge-autonomo
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.action == 'closed'
+      && github.event.pull_request.merged
+      && !contains(github.event.pull_request.labels.*.name, 'escala-matheus')
+      && !contains(github.event.pull_request.labels.*.name, 'merge-autonomo')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMERO: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Põe merge-autonomo
+        run: |
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${NUMERO}/labels" \
+            -f 'labels[]=merge-autonomo' > /dev/null
+          echo "merge-autonomo posto na PR #${NUMERO}."

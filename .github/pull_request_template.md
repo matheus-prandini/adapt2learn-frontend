@@ -4,6 +4,8 @@ sem ela a PR volta sem revisão. Checklist em docs/AUDITORIA_DE_MERGE.md, no bac
 Nenhum dado de aluno aqui: nada de nome, data de nascimento, uid ou e-mail.
 -->
 
+Thread: <nome da thread que escreveu> <!-- obrigatório, fora deste comentário: o check "linha Thread" recusa sem ele (#256) -->
+
 ## O que muda e por quê
 
 **Valor:** <para quem> — <o que a pessoa ganha ou o que isto destrava para ela> <!-- princípio 12 do CLAUDE.md do backend -->
