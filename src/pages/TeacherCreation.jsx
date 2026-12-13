@@ -12,6 +12,7 @@ import DocumentsSection from './teacher/DocumentsSection'
 import WordChallengesSection from './teacher/WordChallengesSection'
 import ContentContextFields from './teacher/ContentContextFields'
 import CartoesDaRevisaoDoGrafo from './teacher/CartoesDaRevisaoDoGrafo'
+import CartoesDoGrafoDaEscola from './teacher/CartoesDoGrafoDaEscola'
 import { recursoLigado } from '../utils/recursos'
 import { AppShell, Card, Loader, PageHead, Tabs, Alert } from '../components/ui'
 
@@ -172,6 +173,9 @@ export default function TeacherCreation() {
 
       {recursoLigado('revisao_grafo_bncc', profile) && (
         <CartoesDaRevisaoDoGrafo style={{ marginBottom: 16 }} />
+      )}
+      {recursoLigado('grafo_bncc_escola', profile) && (
+        <CartoesDoGrafoDaEscola style={{ marginBottom: 16 }} />
       )}
 
       <div className="a2l-anim-in a2l-delay-1">

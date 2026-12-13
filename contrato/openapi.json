@@ -668,6 +668,83 @@
         "title": "AnaliseCustomizada",
         "type": "object"
       },
+      "Aresta": {
+        "additionalProperties": false,
+        "properties": {
+          "camada": {
+            "enum": [
+              "base",
+              "acrescentada_pela_escola",
+              "desligada_pela_escola"
+            ],
+            "title": "Camada",
+            "type": "string"
+          },
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "estado": {
+            "anyOf": [
+              {
+                "enum": [
+                  "revisada",
+                  "sugerida"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Estado no grafo base; ausente na aresta que a escola acrescentou.",
+            "title": "Estado"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O motivo da aresta acrescentada.",
+            "title": "Motivo"
+          },
+          "para": {
+            "title": "Para",
+            "type": "string"
+          }
+        },
+        "required": [
+          "de",
+          "para",
+          "camada"
+        ],
+        "title": "Aresta",
+        "type": "object"
+      },
+      "ArestaGravada": {
+        "additionalProperties": false,
+        "properties": {
+          "ano": {
+            "title": "Ano",
+            "type": "integer"
+          },
+          "ementa_versao": {
+            "description": "A nova versão do documento do ano que mudou.",
+            "title": "Ementa Versao",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ano",
+          "ementa_versao"
+        ],
+        "title": "ArestaGravada",
+        "type": "object"
+      },
       "AtividadeDosUsuarios": {
         "additionalProperties": true,
         "properties": {
@@ -1909,6 +1986,47 @@
         "title": "ConviteDaEscola",
         "type": "object"
       },
+      "CorpoDaAresta": {
+        "additionalProperties": false,
+        "properties": {
+          "acao": {
+            "enum": [
+              "acrescentar",
+              "desligar",
+              "religar",
+              "remover"
+            ],
+            "title": "Acao",
+            "type": "string"
+          },
+          "de": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "De",
+            "type": "string"
+          },
+          "motivo": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Motivo",
+            "type": "string"
+          },
+          "para": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Para",
+            "type": "string"
+          }
+        },
+        "required": [
+          "acao",
+          "de",
+          "para",
+          "motivo"
+        ],
+        "title": "CorpoDaAresta",
+        "type": "object"
+      },
       "CorpoDaFaltante": {
         "additionalProperties": false,
         "properties": {
@@ -1975,6 +2093,34 @@
           "decisao"
         ],
         "title": "CorpoDaResposta",
+        "type": "object"
+      },
+      "CorpoDoVoltar": {
+        "additionalProperties": false,
+        "properties": {
+          "ano": {
+            "title": "Ano",
+            "type": "integer"
+          },
+          "motivo": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Motivo",
+            "type": "string"
+          },
+          "versao": {
+            "description": "A versão para a qual voltar; 0 é sem camada.",
+            "minimum": 0.0,
+            "title": "Versao",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ano",
+          "versao",
+          "motivo"
+        ],
+        "title": "CorpoDoVoltar",
         "type": "object"
       },
       "CorrecaoDaQuestao": {
@@ -4101,6 +4247,56 @@
           "grade_level"
         ],
         "title": "GradeLevelPayload",
+        "type": "object"
+      },
+      "GrafoDaEscola": {
+        "additionalProperties": false,
+        "properties": {
+          "arestas": {
+            "items": {
+              "$ref": "#/components/schemas/Aresta"
+            },
+            "title": "Arestas",
+            "type": "array"
+          },
+          "ementa_versao": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Versão da camada da escola por ano.",
+            "title": "Ementa Versao",
+            "type": "object"
+          },
+          "escola_com_estudo": {
+            "description": "A escola tem estudo: a edição é gravada, mas a geração não a aplica sem decisão do Matheus.",
+            "title": "Escola Com Estudo",
+            "type": "boolean"
+          },
+          "nos": {
+            "items": {
+              "$ref": "#/components/schemas/No"
+            },
+            "title": "Nos",
+            "type": "array"
+          },
+          "recorte": {
+            "title": "Recorte",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recorte",
+          "titulo",
+          "nos",
+          "arestas",
+          "ementa_versao",
+          "escola_com_estudo"
+        ],
+        "title": "GrafoDaEscola",
         "type": "object"
       },
       "GroupPayload": {
@@ -6348,6 +6544,135 @@
           "applied"
         ],
         "title": "MudancaDeBraco",
+        "type": "object"
+      },
+      "MudancaNaTrilha": {
+        "additionalProperties": false,
+        "properties": {
+          "acao": {
+            "enum": [
+              "acrescentar",
+              "desligar",
+              "religar",
+              "remover",
+              "voltar"
+            ],
+            "title": "Acao",
+            "type": "string"
+          },
+          "alterado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alterado Em"
+          },
+          "alterado_por_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alterado Por Nome"
+          },
+          "alterado_por_papel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alterado Por Papel"
+          },
+          "ano": {
+            "title": "Ano",
+            "type": "integer"
+          },
+          "de": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "De"
+          },
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          },
+          "para": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Para"
+          },
+          "para_versao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "No voltar, a versão restaurada.",
+            "title": "Para Versao"
+          },
+          "versao": {
+            "title": "Versao",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ano",
+          "versao",
+          "acao",
+          "motivo"
+        ],
+        "title": "MudancaNaTrilha",
+        "type": "object"
+      },
+      "No": {
+        "additionalProperties": false,
+        "properties": {
+          "ano": {
+            "title": "Ano",
+            "type": "integer"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "texto": {
+            "description": "Texto oficial da BNCC.",
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "ano",
+          "texto"
+        ],
+        "title": "No",
         "type": "object"
       },
       "NotasDaFrase": {
@@ -9847,6 +10172,28 @@
         "title": "TrilhaDoEstudo",
         "type": "object"
       },
+      "TrilhaDoGrafo": {
+        "additionalProperties": false,
+        "properties": {
+          "mudancas": {
+            "items": {
+              "$ref": "#/components/schemas/MudancaNaTrilha"
+            },
+            "title": "Mudancas",
+            "type": "array"
+          },
+          "recorte": {
+            "title": "Recorte",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recorte",
+          "mudancas"
+        ],
+        "title": "TrilhaDoGrafo",
+        "type": "object"
+      },
       "Turma": {
         "properties": {
           "ativa": {
@@ -12251,6 +12598,216 @@
           }
         ],
         "summary": "A coordenação vê a equipe da própria escola: nome, papel e estado, sem e-mail"
+      }
+    },
+    "/api/escola/grafo-bncc/{recorte}": {
+      "get": {
+        "description": "409 ``revisao_cega_aberta`` (com ``lotes``) para quem ainda revisa às cegas.",
+        "operationId": "grafo_da_escola_api_escola_grafo_bncc__recorte__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recorte",
+            "required": true,
+            "schema": {
+              "title": "Recorte",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Abre o grafo mesmo com a revisão cega do recorte aberta, que deixa de contar como medida (#652).",
+            "in": "query",
+            "name": "encerrar_medida",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Abre o grafo mesmo com a revisão cega do recorte aberta, que deixa de contar como medida (#652).",
+              "title": "Encerrar Medida",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrafoDaEscola"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O grafo BNCC do recorte com a camada da escola do token (#653)"
+      }
+    },
+    "/api/escola/grafo-bncc/{recorte}/arestas": {
+      "put": {
+        "operationId": "mudar_aresta_api_escola_grafo_bncc__recorte__arestas_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recorte",
+            "required": true,
+            "schema": {
+              "title": "Recorte",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorpoDaAresta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArestaGravada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Acrescenta, desliga, religa ou remove uma ligação na camada da escola (#653)"
+      }
+    },
+    "/api/escola/grafo-bncc/{recorte}/trilha": {
+      "get": {
+        "operationId": "trilha_api_escola_grafo_bncc__recorte__trilha_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recorte",
+            "required": true,
+            "schema": {
+              "title": "Recorte",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrilhaDoGrafo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quem mudou o quê no grafo da escola, quando e por quê (#653)"
+      }
+    },
+    "/api/escola/grafo-bncc/{recorte}/voltar": {
+      "post": {
+        "description": "404 ``versao_desconhecida`` se a versão não está na trilha do ano.",
+        "operationId": "voltar_api_escola_grafo_bncc__recorte__voltar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recorte",
+            "required": true,
+            "schema": {
+              "title": "Recorte",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorpoDoVoltar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArestaGravada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A coordenação volta um ano do grafo da escola a uma versão anterior (#653)"
       }
     },
     "/api/escola/ia-do-professor": {

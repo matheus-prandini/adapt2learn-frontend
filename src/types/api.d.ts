@@ -510,6 +510,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/escola/grafo-bncc/{recorte}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * O grafo BNCC do recorte com a camada da escola do token (#653)
+         * @description 409 ``revisao_cega_aberta`` (com ``lotes``) para quem ainda revisa às cegas.
+         */
+        get: operations["grafo_da_escola_api_escola_grafo_bncc__recorte__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/escola/grafo-bncc/{recorte}/arestas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Acrescenta, desliga, religa ou remove uma ligação na camada da escola (#653) */
+        put: operations["mudar_aresta_api_escola_grafo_bncc__recorte__arestas_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/escola/grafo-bncc/{recorte}/trilha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quem mudou o quê no grafo da escola, quando e por quê (#653) */
+        get: operations["trilha_api_escola_grafo_bncc__recorte__trilha_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/escola/grafo-bncc/{recorte}/voltar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A coordenação volta um ano do grafo da escola a uma versão anterior (#653)
+         * @description 404 ``versao_desconhecida`` se a versão não está na trilha do ano.
+         */
+        post: operations["voltar_api_escola_grafo_bncc__recorte__voltar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/escola/ia-do-professor": {
         parameters: {
             query?: never;
@@ -2376,6 +2450,38 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** Aresta */
+        Aresta: {
+            /**
+             * Camada
+             * @enum {string}
+             */
+            camada: "base" | "acrescentada_pela_escola" | "desligada_pela_escola";
+            /** De */
+            de: string;
+            /**
+             * Estado
+             * @description Estado no grafo base; ausente na aresta que a escola acrescentou.
+             */
+            estado?: ("revisada" | "sugerida") | null;
+            /**
+             * Motivo
+             * @description O motivo da aresta acrescentada.
+             */
+            motivo?: string | null;
+            /** Para */
+            para: string;
+        };
+        /** ArestaGravada */
+        ArestaGravada: {
+            /** Ano */
+            ano: number;
+            /**
+             * Ementa Versao
+             * @description A nova versão do documento do ano que mudou.
+             */
+            ementa_versao: number;
+        };
         /** AtividadeDosUsuarios */
         AtividadeDosUsuarios: {
             /** Top Active Users */
@@ -2934,6 +3040,20 @@ export interface components {
             /** Valido */
             valido: boolean;
         };
+        /** CorpoDaAresta */
+        CorpoDaAresta: {
+            /**
+             * Acao
+             * @enum {string}
+             */
+            acao: "acrescentar" | "desligar" | "religar" | "remover";
+            /** De */
+            de: string;
+            /** Motivo */
+            motivo: string;
+            /** Para */
+            para: string;
+        };
         /** CorpoDaFaltante */
         CorpoDaFaltante: {
             /** De */
@@ -2963,6 +3083,18 @@ export interface components {
              * @description Do momento em que a linha apareceu até esta decisão. Só a primeira conta.
              */
             tempo_ms?: number | null;
+        };
+        /** CorpoDoVoltar */
+        CorpoDoVoltar: {
+            /** Ano */
+            ano: number;
+            /** Motivo */
+            motivo: string;
+            /**
+             * Versao
+             * @description A versão para a qual voltar; 0 é sem camada.
+             */
+            versao: number;
         };
         /**
          * CorrecaoDaQuestao
@@ -3819,6 +3951,29 @@ export interface components {
              * @description Nova série/ano do aluno
              */
             grade_level: string;
+        };
+        /** GrafoDaEscola */
+        GrafoDaEscola: {
+            /** Arestas */
+            arestas: components["schemas"]["Aresta"][];
+            /**
+             * Ementa Versao
+             * @description Versão da camada da escola por ano.
+             */
+            ementa_versao: {
+                [key: string]: number;
+            };
+            /**
+             * Escola Com Estudo
+             * @description A escola tem estudo: a edição é gravada, mas a geração não a aplica sem decisão do Matheus.
+             */
+            escola_com_estudo: boolean;
+            /** Nos */
+            nos: components["schemas"]["No"][];
+            /** Recorte */
+            recorte: string;
+            /** Titulo */
+            titulo: string;
         };
         /** GroupPayload */
         GroupPayload: {
@@ -4712,6 +4867,47 @@ export interface components {
             uids_to_change: string[];
         } & {
             [key: string]: unknown;
+        };
+        /** MudancaNaTrilha */
+        MudancaNaTrilha: {
+            /**
+             * Acao
+             * @enum {string}
+             */
+            acao: "acrescentar" | "desligar" | "religar" | "remover" | "voltar";
+            /** Alterado Em */
+            alterado_em?: string | null;
+            /** Alterado Por Nome */
+            alterado_por_nome?: string | null;
+            /** Alterado Por Papel */
+            alterado_por_papel?: string | null;
+            /** Ano */
+            ano: number;
+            /** De */
+            de?: string | null;
+            /** Motivo */
+            motivo: string;
+            /** Para */
+            para?: string | null;
+            /**
+             * Para Versao
+             * @description No voltar, a versão restaurada.
+             */
+            para_versao?: number | null;
+            /** Versao */
+            versao: number;
+        };
+        /** No */
+        No: {
+            /** Ano */
+            ano: number;
+            /** Codigo */
+            codigo: string;
+            /**
+             * Texto
+             * @description Texto oficial da BNCC.
+             */
+            texto: string;
         };
         /** NotasDaFrase */
         NotasDaFrase: {
@@ -6270,6 +6466,13 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** TrilhaDoGrafo */
+        TrilhaDoGrafo: {
+            /** Mudancas */
+            mudancas: components["schemas"]["MudancaNaTrilha"][];
+            /** Recorte */
+            recorte: string;
+        };
         /** Turma */
         Turma: {
             /**
@@ -7508,6 +7711,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ColegaDaEquipe"][];
+                };
+            };
+        };
+    };
+    grafo_da_escola_api_escola_grafo_bncc__recorte__get: {
+        parameters: {
+            query?: {
+                /** @description Abre o grafo mesmo com a revisão cega do recorte aberta, que deixa de contar como medida (#652). */
+                encerrar_medida?: boolean;
+            };
+            header?: never;
+            path: {
+                recorte: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrafoDaEscola"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mudar_aresta_api_escola_grafo_bncc__recorte__arestas_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recorte: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorpoDaAresta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArestaGravada"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trilha_api_escola_grafo_bncc__recorte__trilha_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recorte: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrilhaDoGrafo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voltar_api_escola_grafo_bncc__recorte__voltar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recorte: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorpoDoVoltar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArestaGravada"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
