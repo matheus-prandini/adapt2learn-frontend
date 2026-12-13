@@ -4422,6 +4422,11 @@ export interface components {
              */
             pares: components["schemas"]["Par"][];
             /**
+             * Recorte Id
+             * @description O recorte do grafo da escola (#653) a que o lote pertence.
+             */
+            recorte_id: string;
+            /**
              * Respostas
              * @description par_id → a resposta do revisor do token.
              */
@@ -5637,6 +5642,11 @@ export interface components {
             fechado?: boolean;
             /** Lote */
             lote: string;
+            /**
+             * Recorte Id
+             * @description O recorte do grafo da escola (#653) a que o lote pertence.
+             */
+            recorte_id: string;
             /**
              * Respondidas
              * @description Pares do lote que o revisor do token já respondeu.

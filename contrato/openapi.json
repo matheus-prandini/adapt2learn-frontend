@@ -5704,6 +5704,11 @@
             "title": "Pares",
             "type": "array"
           },
+          "recorte_id": {
+            "description": "O recorte do grafo da escola (#653) a que o lote pertence.",
+            "title": "Recorte Id",
+            "type": "string"
+          },
           "respostas": {
             "additionalProperties": {
               "$ref": "#/components/schemas/Resposta"
@@ -5720,6 +5725,7 @@
         "required": [
           "lote",
           "titulo",
+          "recorte_id",
           "definicao",
           "instrucoes",
           "habilidades",
@@ -8478,6 +8484,11 @@
             "title": "Lote",
             "type": "string"
           },
+          "recorte_id": {
+            "description": "O recorte do grafo da escola (#653) a que o lote pertence.",
+            "title": "Recorte Id",
+            "type": "string"
+          },
           "respondidas": {
             "description": "Pares do lote que o revisor do token já respondeu.",
             "title": "Respondidas",
@@ -8501,6 +8512,7 @@
         "required": [
           "lote",
           "titulo",
+          "recorte_id",
           "total_pares",
           "respondidas"
         ],
