@@ -117,6 +117,11 @@
   Só manual, sem veredito; config própria (`playwright.observar.config.js`,
   `e2e/observar/*.obs.js`), fora do E2E do lote. Ausência de chamada não prova
   código morto.
+- `.github/workflows/linha-thread.yml` — confere a linha `Thread:` no corpo
+  da PR, no comentário de auditoria (de outra thread, P7) e no comentário de
+  liberação da issue (de quem não a abriu, P1), e põe `merge-autonomo` na PR
+  mergeada sem `escala-matheus` (#256, par de adapt2learn#659). Lógica em
+  `scripts/linha-thread.mjs`; regras em `docs/TIME_NO_PROJETO.md`.
 - `.github/workflows/copiar_versoes_ativas.yml` — copia a versão ativa de
   **todos** os jogos para `public/games/<id>/<versao>/`, numa execução (#84,
   pré-requisito do passo 4 da adapt2learn#184). Só manual. Os inputs são
