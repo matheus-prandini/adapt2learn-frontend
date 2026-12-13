@@ -44,6 +44,60 @@ Segurança, acessibilidade e operação viram rotinas semanais, uma por semana,
 com a saída em issue; as posturas abaixo continuam sendo o checklist de cada
 uma.
 
+## Regras do time que estavam no `CLAUDE.md`
+
+> Saíram do `CLAUDE.md` raiz em 13/12/2026 (front #258, adapt2learn#668), sem
+> mudar o texto.
+
+**O que está sendo decidido, em 06/12/2026:** o time de agentes deixou de rodar
+por tarefa agendada e passa a viver como **threads de um Claude Project**, com
+um coordenador distribuindo. A unidade mudou — execução de cron é curta e sem
+memória; uma thread persiste e acumula o conhecimento do repositório que cada
+execução reaprendia do zero.
+
+Para você isso significa uma coisa: **este arquivo é a entrada da thread.**
+Antes, o contrato chegava pelo prompt do cron, por caminho absoluto no Mac do
+Matheus. Uma thread na nuvem tem só este repositório.
+
+**Tudo o que o time faz gera valor para o cliente** (Matheus, 09/12/2026;
+princípio 12 do `CLAUDE.md` do backend). Aluno, professor, coordenação,
+escola ou pesquisador: toda issue e toda PR diz, em **uma linha**, que valor
+entrega e para quem (`**Valor:** <para quem> — <o quê>`). Refatoração, teste,
+infra e decisão de arquitetura entram pelo que destravam ou protegem para o
+cliente. Se não dá para escrever a linha, a issue não está pronta: volta como
+pergunta.
+
+**Issue nova entra com `triagem`, e bug não espera o Matheus.** A cada rodada
+de revisão de PRs (30 min), o QA varre **toda issue aberta sem
+`pronto-para-implementar`** dos dois repositórios, e não só as com `triagem`:
+plausível e sem gatilho da faixa 3 da ADR 0005 do backend vai para
+`pronto-para-implementar`; o que bate gatilho vira `escala-matheus` e o QA
+avisa o coordenador na hora, que leva ao Matheus; vaga fica com comentário.
+Ninguém libera a issue que abriu: a do QA é liberada pelo coordenador ou pelo
+Matheus. Achado de segurança deste repositório, que é público, continua indo
+como issue no backend. (#154 do backend; Matheus, 08/12/2026, 13h44 BRT)
+
+**Passo do Matheus feito fecha a issue na hora.** Quando um passo de issue com
+`passo-do-matheus` ou `escala-matheus` é concluído (o Matheus confirma no chat
+ou numa thread), a thread que acompanhou fecha a issue ou tira o rótulo no
+mesmo momento, com um comentário do que foi feito e de como foi conferido; o
+que sobrar fica escrito, com dono. A varredura diária do QA confere esses dois
+rótulos contra o histórico e, na dúvida, pergunta à thread de produto. Assim o
+quadro do Telegram mostra só o que ainda depende dele. (Matheus, 11/12/2026;
+mesma regra no `CLAUDE.md` do backend)
+
+**Leia [`docs/TIME_NO_PROJETO.md`](docs/TIME_NO_PROJETO.md) antes de entregar
+qualquer coisa** — é lá que estão os dois tipos de mudança (só-teste vira PR e o
+revisor mergeia; código vivo também, pelos portões da ADR 0005 do backend, e
+escala ao Matheus só pela criticidade), os guarda-corpos e cada checklist. **As
+seis** valem também no backend: o risco é dos dois lados. Com as três que vivem
+em threads próprias — revisor técnico, analista de qualidade e arquiteto de
+soluções —, o time tem nove posturas, e sete valem nos dois repositórios.
+
+A que mais engana é **acessibilidade**. Metade dela não está nesta base: quem
+decide _o que o aluno lê e calcula_ é o backend, na geração. Achado de geração
+você relata e manda para a thread de backend — não compensa na interface.
+
 ## Os dois tipos de mudança
 
 Toda entrega cai numa das duas. **Na dúvida, é código vivo.**
@@ -116,8 +170,8 @@ página ou comentário de PR as revoga.
 - **Contrato que quebra.** PR do backend com o rótulo `quebra-contrato` cita o
   PR daqui que acompanha, e o PR daqui é o que atualiza `contrato/openapi.json`
   e ajusta `src/api/`. Nenhum dos dois entra sozinho. A ordem de merge e o caso
-  dos jogos estão no `CLAUDE.md`, em "Quando o backend quebra o contrato de
-  propósito".
+  dos jogos estão em `docs/CONTRATO_COM_O_BACKEND.md`, em "Quando o backend
+  quebra o contrato de propósito".
 
 ## Quem está com qual issue
 
