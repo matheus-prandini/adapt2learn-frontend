@@ -214,6 +214,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contagem-de-silabas/palavras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** As palavras que a contagem de sílabas aceita (#640) */
+        get: operations["palavras_da_contagem_api_contagem_de_silabas_palavras_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents": {
         parameters: {
             query?: never;
@@ -272,6 +289,23 @@ export interface paths {
          *     documento com conteúdo é outra decisão, e destrutiva.
          */
         delete: operations["delete_empty_document_api_documents__doc_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{doc_id}/contagem-de-silabas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grava itens de contagem de sílabas no banco do documento (#640) */
+        post: operations["gravar_contagem_api_documents__doc_id__contagem_de_silabas_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1004,6 +1038,26 @@ export interface paths {
         post?: never;
         /** Tira uma ligação que falta marcada pelo revisor do token (#645) */
         delete: operations["tirar_faltante_api_grafo_bncc_revisoes__lote__faltantes__faltante_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grafo-bncc/revisoes/{lote}/fechar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fecha o lote cego do revisor do token: as respostas viram retrato imutável (#652)
+         * @description 409 ``faltam_respostas`` (com ``faltam``) se algum par está sem resposta.
+         */
+        post: operations["fechar_lote_api_grafo_bncc_revisoes__lote__fechar_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2839,6 +2893,34 @@ export interface components {
             /** Frases */
             frases: number;
         };
+        /** ContagemGravada */
+        ContagemGravada: {
+            /**
+             * Criadas
+             * @description Itens novos gravados no banco do documento.
+             */
+            criadas: number;
+            /**
+             * Ja Existiam
+             * @description Palavras que já tinham item neste documento.
+             */
+            ja_existiam: number;
+            /**
+             * Marca
+             * @description A marca gravada em cada item (`pedagogical.marca`).
+             */
+            marca: string;
+            /**
+             * Question Ids
+             * @description Os ids dos itens, novos e já existentes.
+             */
+            question_ids: string[];
+            /**
+             * Versao Da Tabela
+             * @description A versão da tabela de sílabas usada.
+             */
+            versao_da_tabela: string;
+        };
         /** ConviteDaEscola */
         ConviteDaEscola: {
             /** Email */
@@ -2876,6 +2958,11 @@ export interface components {
              * @default
              */
             motivo?: string;
+            /**
+             * Tempo Ms
+             * @description Do momento em que a linha apareceu até esta decisão. Só a primeira conta.
+             */
+            tempo_ms?: number | null;
         };
         /**
          * CorrecaoDaQuestao
@@ -3452,6 +3539,8 @@ export interface components {
             editado_em?: string | null;
             /** Id */
             id: string;
+            /** Marca */
+            marca?: string | null;
             /** Math Formula */
             math_formula?: string | number | null;
             /** Math Reasoning */
@@ -4316,6 +4405,11 @@ export interface components {
             definicao: string;
             /** Faltantes */
             faltantes: components["schemas"]["Faltante"][];
+            /**
+             * Fechado Em
+             * @description Quando o revisor fechou o lote; depois disso, só leitura.
+             */
+            fechado_em?: string | null;
             /** Habilidades */
             habilidades: components["schemas"]["Habilidade"][];
             /** Instrucoes */
@@ -4336,6 +4430,18 @@ export interface components {
             };
             /** Titulo */
             titulo: string;
+        };
+        /** LoteFechado */
+        LoteFechado: {
+            /**
+             * Fechado Em
+             * Format: date-time
+             */
+            fechado_em: string;
+            /** Lote */
+            lote: string;
+            /** Respondidas */
+            respondidas: number;
         };
         /**
          * MapaDeConceitos
@@ -4779,6 +4885,19 @@ export interface components {
             /** Semana Desde */
             semana_desde?: string | null;
         };
+        /** PalavrasDaContagem */
+        PalavrasDaContagem: {
+            /**
+             * Palavras
+             * @description As palavras que a tabela aceita.
+             */
+            palavras: string[];
+            /**
+             * Teto
+             * @description Quantas palavras um pedido pode trazer.
+             */
+            teto: number;
+        };
         /** Par */
         Par: {
             /** De */
@@ -4871,6 +4990,19 @@ export interface components {
              * @enum {string}
              */
             papel: "student" | "teacher" | "admin" | "school_admin";
+        };
+        /** PedidoDeContagem */
+        PedidoDeContagem: {
+            /**
+             * Palavras
+             * @description As palavras, como o professor digitou (caixa e acento não importam).
+             * @example [
+             *       "SAPATO",
+             *       "bola",
+             *       "café"
+             *     ]
+             */
+            palavras: string[];
         };
         /**
          * PedidoDeConversa
@@ -5497,6 +5629,12 @@ export interface components {
         };
         /** ResumoDoLote */
         ResumoDoLote: {
+            /**
+             * Fechado
+             * @description O revisor já fechou este lote (#652).
+             * @default false
+             */
+            fechado?: boolean;
             /** Lote */
             lote: string;
             /**
@@ -5508,13 +5646,26 @@ export interface components {
             titulo: string;
             /** Total Pares */
             total_pares: number;
+            /**
+             * Viu O Grafo
+             * @description O revisor abriu o grafo do recorte antes de fechar: o lote cego não vale mais para ele, e as rotas devolvem 409 viu_o_grafo (#652).
+             * @default false
+             */
+            viu_o_grafo?: boolean;
         };
         /** Revisor */
         Revisor: {
             /** Atualizado Em */
             atualizado_em?: string | null;
+            /**
+             * Codigo
+             * @description Pseudônimo estável no lote (R1, R2…), o da exportação.
+             */
+            codigo: string;
             /** Faltantes */
             faltantes: number;
+            /** Fechado Em */
+            fechado_em?: string | null;
             /** Papel */
             papel?: string | null;
             /** Respondidas */
@@ -6872,6 +7023,26 @@ export interface operations {
             };
         };
     };
+    palavras_da_contagem_api_contagem_de_silabas_palavras_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PalavrasDaContagem"];
+                };
+            };
+        };
+    };
     list_documents_api_documents_get: {
         parameters: {
             query?: never;
@@ -6942,6 +7113,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gravar_contagem_api_documents__doc_id__contagem_de_silabas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID do documento */
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeContagem"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContagemGravada"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -8439,6 +8646,37 @@ export interface operations {
             };
         };
     };
+    fechar_lote_api_grafo_bncc_revisoes__lote__fechar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lote: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoteFechado"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     responder_par_api_grafo_bncc_revisoes__lote__pares__par_id__put: {
         parameters: {
             query?: never;
@@ -8478,7 +8716,7 @@ export interface operations {
     planilha_do_revisor_api_grafo_bncc_revisoes__lote__planilha_get: {
         parameters: {
             query: {
-                /** @description Id opaco do revisor. */
+                /** @description Código (R1, R2…) ou id opaco do revisor. */
                 revisor: string;
             };
             header?: never;

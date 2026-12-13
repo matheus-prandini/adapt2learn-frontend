@@ -1827,6 +1827,48 @@
         "title": "ContagemDoTema",
         "type": "object"
       },
+      "ContagemGravada": {
+        "additionalProperties": false,
+        "properties": {
+          "criadas": {
+            "description": "Itens novos gravados no banco do documento.",
+            "title": "Criadas",
+            "type": "integer"
+          },
+          "ja_existiam": {
+            "description": "Palavras que já tinham item neste documento.",
+            "title": "Ja Existiam",
+            "type": "integer"
+          },
+          "marca": {
+            "description": "A marca gravada em cada item (`pedagogical.marca`).",
+            "title": "Marca",
+            "type": "string"
+          },
+          "question_ids": {
+            "description": "Os ids dos itens, novos e já existentes.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Question Ids",
+            "type": "array"
+          },
+          "versao_da_tabela": {
+            "description": "A versão da tabela de sílabas usada.",
+            "title": "Versao Da Tabela",
+            "type": "string"
+          }
+        },
+        "required": [
+          "criadas",
+          "ja_existiam",
+          "question_ids",
+          "marca",
+          "versao_da_tabela"
+        ],
+        "title": "ContagemGravada",
+        "type": "object"
+      },
       "ConviteDaEscola": {
         "properties": {
           "email": {
@@ -1913,6 +1955,20 @@
             "maxLength": 500,
             "title": "Motivo",
             "type": "string"
+          },
+          "tempo_ms": {
+            "anyOf": [
+              {
+                "maximum": 3600000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Do momento em que a linha apareceu até esta decisão. Só a primeira conta.",
+            "title": "Tempo Ms"
           }
         },
         "required": [
@@ -3285,6 +3341,17 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "marca": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marca"
           },
           "math_formula": {
             "anyOf": [
@@ -5598,6 +5665,19 @@
             "title": "Faltantes",
             "type": "array"
           },
+          "fechado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando o revisor fechou o lote; depois disso, só leitura.",
+            "title": "Fechado Em"
+          },
           "habilidades": {
             "items": {
               "$ref": "#/components/schemas/Habilidade"
@@ -5648,6 +5728,31 @@
           "faltantes"
         ],
         "title": "LoteDoRevisor",
+        "type": "object"
+      },
+      "LoteFechado": {
+        "additionalProperties": false,
+        "properties": {
+          "fechado_em": {
+            "format": "date-time",
+            "title": "Fechado Em",
+            "type": "string"
+          },
+          "lote": {
+            "title": "Lote",
+            "type": "string"
+          },
+          "respondidas": {
+            "title": "Respondidas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lote",
+          "fechado_em",
+          "respondidas"
+        ],
+        "title": "LoteFechado",
         "type": "object"
       },
       "MapaDeConceitos": {
@@ -6707,6 +6812,30 @@
         "title": "PainelDaTurma",
         "type": "object"
       },
+      "PalavrasDaContagem": {
+        "additionalProperties": false,
+        "properties": {
+          "palavras": {
+            "description": "As palavras que a tabela aceita.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Palavras",
+            "type": "array"
+          },
+          "teto": {
+            "description": "Quantas palavras um pedido pode trazer.",
+            "title": "Teto",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "palavras",
+          "teto"
+        ],
+        "title": "PalavrasDaContagem",
+        "type": "object"
+      },
       "Par": {
         "additionalProperties": false,
         "properties": {
@@ -6964,6 +7093,33 @@
           "motivo"
         ],
         "title": "PedidoDeConcessao",
+        "type": "object"
+      },
+      "PedidoDeContagem": {
+        "additionalProperties": false,
+        "properties": {
+          "palavras": {
+            "description": "As palavras, como o professor digitou (caixa e acento não importam).",
+            "examples": [
+              [
+                "SAPATO",
+                "bola",
+                "café"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Palavras",
+            "type": "array"
+          }
+        },
+        "required": [
+          "palavras"
+        ],
+        "title": "PedidoDeContagem",
         "type": "object"
       },
       "PedidoDeConversa": {
@@ -8312,6 +8468,12 @@
       "ResumoDoLote": {
         "additionalProperties": false,
         "properties": {
+          "fechado": {
+            "default": false,
+            "description": "O revisor já fechou este lote (#652).",
+            "title": "Fechado",
+            "type": "boolean"
+          },
           "lote": {
             "title": "Lote",
             "type": "string"
@@ -8328,6 +8490,12 @@
           "total_pares": {
             "title": "Total Pares",
             "type": "integer"
+          },
+          "viu_o_grafo": {
+            "default": false,
+            "description": "O revisor abriu o grafo do recorte antes de fechar: o lote cego não vale mais para ele, e as rotas devolvem 409 viu_o_grafo (#652).",
+            "title": "Viu O Grafo",
+            "type": "boolean"
           }
         },
         "required": [
@@ -8354,9 +8522,26 @@
             ],
             "title": "Atualizado Em"
           },
+          "codigo": {
+            "description": "Pseudônimo estável no lote (R1, R2…), o da exportação.",
+            "title": "Codigo",
+            "type": "string"
+          },
           "faltantes": {
             "title": "Faltantes",
             "type": "integer"
+          },
+          "fechado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fechado Em"
           },
           "papel": {
             "anyOf": [
@@ -8392,6 +8577,7 @@
         },
         "required": [
           "revisor",
+          "codigo",
           "respondidas",
           "faltantes"
         ],
@@ -11275,6 +11461,29 @@
         "summary": "Ideias de atividade por IA para a habilidade em que a turma travou (#349)"
       }
     },
+    "/api/contagem-de-silabas/palavras": {
+      "get": {
+        "operationId": "palavras_da_contagem_api_contagem_de_silabas_palavras_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PalavrasDaContagem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "As palavras que a contagem de sílabas aceita (#640)"
+      }
+    },
     "/api/documents": {
       "get": {
         "description": "Lista arquivos de texto ou PDF que o usuário carregou.",
@@ -11391,6 +11600,62 @@
           }
         ],
         "summary": "Delete Empty Document"
+      }
+    },
+    "/api/documents/{doc_id}/contagem-de-silabas": {
+      "post": {
+        "operationId": "gravar_contagem_api_documents__doc_id__contagem_de_silabas_post",
+        "parameters": [
+          {
+            "description": "ID do documento",
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "description": "ID do documento",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeContagem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContagemGravada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Grava itens de contagem de sílabas no banco do documento (#640)"
       }
     },
     "/api/documents/{doc_id}/examples": {
@@ -13778,6 +14043,51 @@
         "summary": "Tira uma ligação que falta marcada pelo revisor do token (#645)"
       }
     },
+    "/api/grafo-bncc/revisoes/{lote}/fechar": {
+      "post": {
+        "description": "409 ``faltam_respostas`` (com ``faltam``) se algum par está sem resposta.",
+        "operationId": "fechar_lote_api_grafo_bncc_revisoes__lote__fechar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote",
+            "required": true,
+            "schema": {
+              "title": "Lote",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoteFechado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Fecha o lote cego do revisor do token: as respostas viram retrato imutável (#652)"
+      }
+    },
     "/api/grafo-bncc/revisoes/{lote}/pares/{par_id}": {
       "put": {
         "operationId": "responder_par_api_grafo_bncc_revisoes__lote__pares__par_id__put",
@@ -13855,14 +14165,14 @@
             }
           },
           {
-            "description": "Id opaco do revisor.",
+            "description": "Código (R1, R2…) ou id opaco do revisor.",
             "in": "query",
             "name": "revisor",
             "required": true,
             "schema": {
-              "description": "Id opaco do revisor.",
+              "description": "Código (R1, R2…) ou id opaco do revisor.",
               "maxLength": 16,
-              "minLength": 16,
+              "minLength": 2,
               "title": "Revisor",
               "type": "string"
             }
