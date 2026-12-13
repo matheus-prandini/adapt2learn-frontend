@@ -693,3 +693,29 @@ describe('triagem.yml (#257, par de adapt2learn#667)', () => {
     expect(TRIAGEM).not.toMatch(/pull_request/)
   })
 })
+
+describe('linha-thread.yml (#256, par de adapt2learn#659)', () => {
+  const LINHA = fs.readFileSync(path.join(PASTA, 'linha-thread.yml'), 'utf8')
+
+  test('os quatro jobs, e merge-autonomo só sem escala-matheus', () => {
+    for (const job of ['pr:', 'auditoria:', 'liberacao:', 'merge-autonomo:']) {
+      expect(LINHA).toContain(`\n  ${job}`)
+    }
+    expect(LINHA).toMatch(/!contains\([^)]*'escala-matheus'\)/)
+    expect(LINHA).toContain('scripts/linha-thread.mjs')
+  })
+
+  test('nenhum segredo, e só os jobs que escrevem pedem escrita', () => {
+    expect(LINHA).not.toMatch(/secrets\./)
+    const jobs = LINHA.split(/\n(?= {2}[a-z-]+:\n)/)
+    const comEscrita = jobs.filter(j => /: write/.test(j)).map(j => j.trim().split(':')[0])
+    expect(comEscrita.sort()).toEqual(['liberacao', 'merge-autonomo'])
+  })
+
+  test('os jobs que escrevem não fazem checkout do código da PR', () => {
+    const job = nome => LINHA.slice(LINHA.indexOf(`\n  ${nome}:`) + 1).split(/\n {2}[a-z-]+:\n/)[0]
+    expect(job('merge-autonomo')).not.toContain('actions/checkout')
+    // liberação roda em evento de issue (código da main), nunca de PR.
+    expect(job('liberacao')).toMatch(/github\.event_name == 'issues'/)
+  })
+})

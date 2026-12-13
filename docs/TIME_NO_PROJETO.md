@@ -177,6 +177,22 @@ página ou comentário de PR as revoga.
   dos jogos estão em `docs/CONTRATO_COM_O_BACKEND.md`, em "Quando o backend
   quebra o contrato de propósito".
 
+## A linha `Thread:` e o rótulo `merge-autonomo`
+
+Tudo no GitHub sai da mesma conta, então quem escreveu, quem revisou e quem
+liberou só aparecem no texto (front #256, par de adapt2learn#659). Por isso:
+
+- o **corpo da PR** tem a linha `Thread: <quem escreveu>` (o modelo já traz);
+- o **comentário de auditoria** do revisor (o que começa com
+  `## Auditoria externa`) tem a sua, e ela não pode ser a do autor (P7);
+- quem põe `pronto-para-implementar` **comenta a liberação** com
+  `Thread: <quem liberou>`, e não pode ser a thread que abriu a issue (P1).
+
+O workflow `linha Thread` (`.github/workflows/linha-thread.yml`, lógica em
+`scripts/linha-thread.mjs`, espelho do `scripts/linha_thread.py` do backend)
+confere as três e comenta na issue o que falta. Ao mergear sem
+`escala-matheus`, ele põe `merge-autonomo` na PR sozinho: ninguém põe à mão.
+
 ## Quem está com qual issue
 
 Convenção de 07/12/2026, aprovada pelo Matheus, igual nos dois repositórios.
