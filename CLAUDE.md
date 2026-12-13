@@ -87,13 +87,25 @@ Para você isso significa uma coisa: **este arquivo é a entrada da thread.**
 Antes, o contrato chegava pelo prompt do cron, por caminho absoluto no Mac do
 Matheus. Uma thread na nuvem tem só este repositório.
 
-| thread                      | repositório                       | posturas                                                                                                                          |
-| --------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Frontend** ← esta         | `adapt2learn-frontend`            | testes · software · acessibilidade · segurança · operação · requisitos → **[`docs/TIME_NO_PROJETO.md`](docs/TIME_NO_PROJETO.md)** |
-| **Backend**                 | `adapt2learn`                     | as mesmas seis, na versão de lá (`.claude/agents/`)                                                                               |
-| **QA / revisor**            | os dois                           | revisor técnico · analista de qualidade                                                                                           |
-| **Arquitetura**             | os dois                           | arquiteto de soluções — desenha a forma, não escreve código                                                                       |
-| **Pesquisa** _(antecipada)_ | `adapt2learn`, camada de pesquisa | critério de aceite é resultado de estudo, não CI verde                                                                            |
+O retrato oficial do time (o mesmo do contrato do backend,
+`docs/TIME_DE_AGENTES.md`; estrutura aprovada pelo Matheus em 13/12/2026,
+adapt2learn#658):
+
+| thread                | repositório                       | faz                                                                                                                                           | não faz                                          |
+| --------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| **Coordenador**       | os dois                           | roteia o trabalho, libera issue de código vivo, leva ao Matheus os cards da faixa 3                                                           | implementa ou revisa                             |
+| **Produto**           | os dois                           | escreve a issue com a linha de valor e o critério de aceite (postura de requisitos)                                                           | libera a própria issue                           |
+| **Backend**           | `adapt2learn`                     | implementa com autoauditoria                                                                                                                  | revisa ou libera                                 |
+| **Frontend** ← esta   | `adapt2learn-frontend`            | implementa com autoauditoria → **[`docs/TIME_NO_PROJETO.md`](docs/TIME_NO_PROJETO.md)**                                                       | revisa ou libera                                 |
+| **Revisor**           | os dois                           | audita e mergeia a PR, item a item                                                                                                            | triagem, CI da `main`                            |
+| **Guardião da linha** | os dois                           | dono do CI da `main`, do smoke e dos alunos simulados na homologação; libera bug e lacuna; com a linha vermelha, trava merges e abre o revert | implementa feature                               |
+| **Arquitetura**       | os dois                           | ADR com número e alternativa recusada; desenha a forma, não escreve código                                                                    | revisa a implementação do próprio desenho        |
+| **Pesquisa** (aberta) | `adapt2learn`, camada de pesquisa | implementa issue de pesquisa; o critério de aceite é resultado de estudo, não CI verde                                                        | liga variante em escola com estudo sem o Matheus |
+| **Avaliação**         | `adapt2learn`                     | roda a bateria de alunos simulados e escreve a régua antes do resultado                                                                       | avalia o método que ela mesma escreveu           |
+
+Segurança, acessibilidade e operação deixam de ser posturas que a thread
+aciona quando lembra: viram rotinas semanais, uma por semana, com a saída em
+issue.
 
 **Tudo o que o time faz gera valor para o cliente** (Matheus, 09/12/2026;
 princípio 12 do `CLAUDE.md` do backend). Aluno, professor, coordenação,
