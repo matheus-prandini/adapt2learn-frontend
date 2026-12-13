@@ -1,0 +1,221 @@
+// Revisão do grafo BNCC (front #248; adapt2learn#645). Regras puras da tela,
+// testadas sem DOM: progresso, próximo par sem resposta, filtro, validação da
+// ligação faltante, teclas e o desenho do grafo por ano.
+//
+// Cegamento (não pode quebrar): nada aqui lê origem, justificativa, estado,
+// marca de controle nem resposta de outro revisor. Os pares ficam na ordem
+// que a rota devolve (embaralhada por revisor), e o grafo só desenha as
+// ligações que o próprio revisor aceitou.
+
+/** As decisões, na ordem dos botões e das teclas 1, 2 e 3. */
+export const DECISOES = Object.freeze(['sim', 'nao', 'talvez'])
+
+export const ROTULO_DA_DECISAO = Object.freeze({ sim: 'Sim', nao: 'Não', talvez: 'Talvez' })
+
+export const FILTROS = Object.freeze(['todas', 'faltam', 'talvez'])
+
+export const MOTIVO_MAX = 500
+
+/** Tecla → decisão: '1' sim, '2' não, '3' talvez; outra tecla, null. */
+export function decisaoDaTecla(tecla) {
+  const i = ['1', '2', '3'].indexOf(String(tecla))
+  return i < 0 ? null : DECISOES[i]
+}
+
+const respostaDe = (respostas, parId) => {
+  const r = respostas && typeof respostas === 'object' ? respostas[parId] : undefined
+  return r && DECISOES.includes(r.decisao) ? r : null
+}
+
+/** "36 de 101 respondidas", com os números à parte. */
+export function progresso(pares, respostas) {
+  const lista = Array.isArray(pares) ? pares : []
+  const respondidas = lista.filter(p => respostaDe(respostas, p?.par_id)).length
+  return {
+    respondidas,
+    total: lista.length,
+    texto: `${respondidas} de ${lista.length} respondidas`,
+  }
+}
+
+const CAMPOS_DE_TEXTO = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
+
+/**
+ * As teclas 1, 2 e 3 só valem fora de campo de texto: quem escreve o motivo
+ * não pode responder sem querer.
+ */
+export function teclaVale(alvo) {
+  if (!alvo) return true
+  if (alvo.isContentEditable) return false
+  return !CAMPOS_DE_TEXTO.has(String(alvo.tagName ?? '').toUpperCase())
+}
+
+/** No "Talvez", o motivo é sugerido, nunca obrigatório. */
+export function motivoSugerido(decisao) {
+  return decisao === 'talvez'
+}
+
+/**
+ * O índice do próximo par sem resposta depois de `atual`, dando a volta; null
+ * quando todos foram respondidos.
+ */
+export function proximoSemResposta(pares, respostas, atual = -1) {
+  const lista = Array.isArray(pares) ? pares : []
+  const n = lista.length
+  for (let passo = 1; passo <= n; passo++) {
+    const i = (((atual + passo) % n) + n) % n
+    if (!respostaDe(respostas, lista[i]?.par_id)) return i
+  }
+  return null
+}
+
+/** Os pares do filtro, na ordem recebida (nunca reordena). */
+export function filtrarPares(pares, respostas, filtro = 'todas') {
+  const lista = Array.isArray(pares) ? pares : []
+  if (filtro === 'faltam') return lista.filter(p => !respostaDe(respostas, p?.par_id))
+  if (filtro === 'talvez') {
+    return lista.filter(p => respostaDe(respostas, p?.par_id)?.decisao === 'talvez')
+  }
+  return lista
+}
+
+/**
+ * Valida a ligação que falta, antes do POST (o backend recusa igual, com 422).
+ * @returns {{ ok: true } | { ok: false, erro: string }}
+ */
+export function validarFaltante({ de, para } = {}, habilidades, pares, faltantes = []) {
+  const codigos = new Set((Array.isArray(habilidades) ? habilidades : []).map(h => h?.codigo))
+  if (!de || !para) return { ok: false, erro: 'Escolha as duas habilidades.' }
+  if (!codigos.has(de) || !codigos.has(para)) {
+    return { ok: false, erro: 'Use só habilidades desta lista.' }
+  }
+  if (de === para) return { ok: false, erro: 'Escolha duas habilidades diferentes.' }
+  const mesmo = p => p?.de === de && p?.para === para
+  if ((Array.isArray(pares) ? pares : []).some(mesmo)) {
+    return { ok: false, erro: 'Essa ligação já é uma das linhas da revisão.' }
+  }
+  if ((Array.isArray(faltantes) ? faltantes : []).some(mesmo)) {
+    return { ok: false, erro: 'Você já acrescentou esta ligação.' }
+  }
+  return { ok: true }
+}
+
+/** O motivo como vai no corpo: sem espaço nas pontas, até 500, vazio some. */
+export function motivoParaEnviar(texto) {
+  const t = String(texto ?? '').trim()
+  return t ? t.slice(0, MOTIVO_MAX) : undefined
+}
+
+/**
+ * As ligações que o próprio revisor aceitou: os pares com "sim" e as
+ * faltantes que ele acrescentou. Nada mais entra no grafo.
+ */
+export function ligacoesAceitas(pares, respostas, faltantes = []) {
+  const doPar = (Array.isArray(pares) ? pares : [])
+    .filter(p => respostaDe(respostas, p?.par_id)?.decisao === 'sim')
+    .map(p => ({ de: p.de, para: p.para }))
+  const acrescentadas = (Array.isArray(faltantes) ? faltantes : [])
+    .filter(f => f?.de && f?.para)
+    .map(f => ({ de: f.de, para: f.para }))
+  return [...doPar, ...acrescentadas]
+}
+
+/**
+ * O resumo da tela de conclusão: só o que o próprio revisor fez. Nunca acerto,
+ * concordância nem comparação com outro revisor.
+ */
+export function resumoDaRevisao(pares, respostas, faltantes = []) {
+  const lista = Array.isArray(pares) ? pares : []
+  const { respondidas, total } = progresso(lista, respostas)
+  const talvez = lista.filter(p => respostaDe(respostas, p?.par_id)?.decisao === 'talvez').length
+  const acrescentadas = (Array.isArray(faltantes) ? faltantes : []).filter(
+    f => f?.de && f?.para
+  ).length
+  return { respondidas, total, talvez, acrescentadas, completa: total > 0 && respondidas === total }
+}
+
+/**
+ * Para o celular (abaixo de 820 px, no lugar do grafo): as ligações aceitas
+ * pelo revisor que tocam A ou B, sem repetir.
+ */
+export function ligacoesQueTocam(ligacoes, a, b) {
+  const vistas = new Set()
+  return (Array.isArray(ligacoes) ? ligacoes : []).filter(l => {
+    if (!l || ![a, b].some(c => c && (l.de === c || l.para === c))) return false
+    const chave = `${l.de}>${l.para}`
+    if (vistas.has(chave)) return false
+    vistas.add(chave)
+    return true
+  })
+}
+
+const semAcento = t =>
+  String(t ?? '')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+
+/**
+ * A busca de "Faltou uma ligação?": habilidades que casam com o texto (código
+ * ou enunciado, sem acento nem caixa), agrupadas por ano crescente.
+ * @returns {{ ano: number, habilidades: object[] }[]}
+ */
+export function buscarPorAno(habilidades, busca = '') {
+  const termo = semAcento(busca).trim()
+  const lista = (Array.isArray(habilidades) ? habilidades : []).filter(
+    h =>
+      typeof h?.codigo === 'string' &&
+      Number.isFinite(Number(h?.ano)) &&
+      (!termo || semAcento(`${h.codigo} ${h.texto ?? ''}`).includes(termo))
+  )
+  const anos = [...new Set(lista.map(h => Number(h.ano)))].sort((a, b) => a - b)
+  return anos.map(ano => ({
+    ano,
+    habilidades: lista
+      .filter(h => Number(h.ano) === ano)
+      .sort((a, b) => a.codigo.localeCompare(b.codigo)),
+  }))
+}
+
+export const GRAFO = Object.freeze({ coluna: 150, linha: 34, margem: 24, raio: 14 })
+
+/**
+ * Posição de cada habilidade: uma coluna por ano (crescente) e, dentro do ano,
+ * em ordem de código. É só a posição dos nós: não depende de par nenhum.
+ * @returns {{ nos: { codigo: string, ano: number, x: number, y: number }[],
+ *   largura: number, altura: number, anos: number[] }}
+ */
+export function layoutDoGrafo(habilidades) {
+  const lista = (Array.isArray(habilidades) ? habilidades : []).filter(
+    h => typeof h?.codigo === 'string' && Number.isFinite(Number(h?.ano))
+  )
+  const anos = [...new Set(lista.map(h => Number(h.ano)))].sort((a, b) => a - b)
+  const nos = []
+  let maisAlta = 0
+  anos.forEach((ano, coluna) => {
+    const doAno = lista
+      .filter(h => Number(h.ano) === ano)
+      .sort((a, b) => a.codigo.localeCompare(b.codigo))
+    maisAlta = Math.max(maisAlta, doAno.length)
+    doAno.forEach((h, linha) =>
+      nos.push({
+        codigo: h.codigo,
+        ano,
+        x: GRAFO.margem + coluna * GRAFO.coluna + GRAFO.raio,
+        y: GRAFO.margem + linha * GRAFO.linha + GRAFO.raio,
+      })
+    )
+  })
+  return {
+    nos,
+    anos,
+    largura: GRAFO.margem * 2 + Math.max(anos.length - 1, 0) * GRAFO.coluna + GRAFO.raio * 2,
+    altura: GRAFO.margem * 2 + Math.max(maisAlta - 1, 0) * GRAFO.linha + GRAFO.raio * 2,
+  }
+}
+
+/** Rótulo curto do nó: "EF03MA01" vira "03.01". */
+export function rotuloCurto(codigo) {
+  const m = /^EF(\d{2})MA(\d{2})$/.exec(String(codigo ?? ''))
+  return m ? `${m[1]}.${m[2]}` : String(codigo ?? '')
+}
