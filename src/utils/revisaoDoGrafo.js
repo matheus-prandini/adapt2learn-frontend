@@ -93,6 +93,58 @@ export function mensagemDoErroDeFaltante(erro) {
   return MENSAGEM_DO_MOTIVO[motivo] ?? 'Não deu para acrescentar a ligação. Tente de novo.'
 }
 
+/** Por que o lote não abriu, para quem está na tela. */
+export function mensagemDoErroDoLote(erro) {
+  if (erro?.status === 403) {
+    return 'A revisão do grafo não está ligada para a sua conta. Fale com a administração da plataforma.'
+  }
+  if (erro?.status === 404) return 'Essa revisão não existe ou já foi encerrada.'
+  return 'Não foi possível carregar a revisão. Confira a internet e tente de novo.'
+}
+
+/** Mensagem para o erro ao gravar uma resposta (409 = outra aba gravou antes). */
+export function mensagemDoErroDaResposta(erro) {
+  if (erro?.status === 409) {
+    return 'Outra aba gravou ao mesmo tempo. Recarregue a página para ver a última resposta.'
+  }
+  if (erro?.status === 404) return 'Esse par não está mais no lote. Recarregue a página.'
+  return 'Não deu para gravar a resposta. Tente de novo.'
+}
+
+/** O índice do par na lista, ou -1. */
+export function indiceDoPar(pares, parId) {
+  return (Array.isArray(pares) ? pares : []).findIndex(p => p?.par_id === parId)
+}
+
+/**
+ * Para onde ir depois de responder `parAtual` (com `respostas` já atualizadas).
+ * No filtro "talvez", o próximo talvez depois dele, na ordem da rota; nos
+ * outros, o próximo sem resposta, dando a volta. null: não há para onde ir.
+ */
+export function proximoDepoisDeResponder(pares, respostas, filtro, parAtual) {
+  const lista = Array.isArray(pares) ? pares : []
+  const i = indiceDoPar(lista, parAtual)
+  if (filtro === 'talvez') {
+    const prox = lista.find(
+      (p, k) => k > i && respostaDe(respostas, p?.par_id)?.decisao === 'talvez'
+    )
+    return prox ? prox.par_id : null
+  }
+  const k = proximoSemResposta(lista, respostas, i)
+  return k === null ? null : lista[k].par_id
+}
+
+/** O par vizinho dentro do filtro (passo -1 ou +1), sem dar a volta; null na ponta. */
+export function vizinhoNoFiltro(pares, respostas, filtro, parAtual, passo) {
+  const lista = Array.isArray(pares) ? pares : []
+  const visiveis = new Set(filtrarPares(lista, respostas, filtro).map(p => p?.par_id))
+  const i = indiceDoPar(lista, parAtual)
+  for (let k = i + passo; k >= 0 && k < lista.length; k += passo) {
+    if (visiveis.has(lista[k]?.par_id)) return lista[k].par_id
+  }
+  return null
+}
+
 /**
  * Valida a ligação que falta, antes do POST (o backend recusa igual, com 422).
  * @returns {{ ok: true } | { ok: false, erro: string }}
@@ -191,7 +243,7 @@ export function buscarPorAno(habilidades, busca = '') {
   }))
 }
 
-export const GRAFO = Object.freeze({ coluna: 150, linha: 34, margem: 24, raio: 14 })
+export const GRAFO = Object.freeze({ coluna: 110, linha: 34, margem: 24, raio: 14 })
 
 /**
  * Posição de cada habilidade: uma coluna por ano (crescente) e, dentro do ano,

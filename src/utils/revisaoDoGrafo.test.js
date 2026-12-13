@@ -8,7 +8,12 @@ import {
   decisaoDaTecla,
   filtrarPares,
   layoutDoGrafo,
+  indiceDoPar,
+  mensagemDoErroDaResposta,
   mensagemDoErroDeFaltante,
+  mensagemDoErroDoLote,
+  proximoDepoisDeResponder,
+  vizinhoNoFiltro,
   ligacoesAceitas,
   ligacoesQueTocam,
   motivoParaEnviar,
@@ -98,6 +103,53 @@ describe('proximoSemResposta', () => {
   })
   it('o próprio atual conta por último', () => {
     expect(proximoSemResposta(PARES, { p1: { decisao: 'sim' }, p2: { decisao: 'sim' } }, 0)).toBe(0)
+  })
+})
+
+describe('navegação por par', () => {
+  it('indiceDoPar acha ou devolve -1', () => {
+    expect(indiceDoPar(PARES, 'p1')).toBe(1)
+    expect(indiceDoPar(PARES, 'zz')).toBe(-1)
+    expect(indiceDoPar(null, 'p1')).toBe(-1)
+  })
+  it('depois de responder: próximo sem resposta, dando a volta', () => {
+    expect(proximoDepoisDeResponder(PARES, { p1: { decisao: 'sim' } }, 'todas', 'p1')).toBe('p2')
+    expect(
+      proximoDepoisDeResponder(
+        PARES,
+        { p2: { decisao: 'sim' }, p3: { decisao: 'nao' } },
+        'faltam',
+        'p2'
+      )
+    ).toBe('p1')
+    const tudo = { p1: { decisao: 'sim' }, p2: { decisao: 'nao' }, p3: { decisao: 'nao' } }
+    expect(proximoDepoisDeResponder(PARES, tudo, 'todas', 'p2')).toBeNull()
+  })
+  it('no filtro talvez: o próximo talvez depois do atual, sem dar a volta', () => {
+    const r = { p3: { decisao: 'talvez' }, p1: { decisao: 'sim' }, p2: { decisao: 'talvez' } }
+    expect(proximoDepoisDeResponder(PARES, r, 'talvez', 'p1')).toBe('p2')
+    expect(proximoDepoisDeResponder(PARES, r, 'talvez', 'p2')).toBeNull()
+  })
+  it('vizinho dentro do filtro, nas duas direções', () => {
+    const r = { p1: { decisao: 'sim' } }
+    expect(vizinhoNoFiltro(PARES, r, 'todas', 'p1', 1)).toBe('p2')
+    expect(vizinhoNoFiltro(PARES, r, 'todas', 'p1', -1)).toBe('p3')
+    expect(vizinhoNoFiltro(PARES, r, 'faltam', 'p3', 1)).toBe('p2')
+    expect(vizinhoNoFiltro(PARES, r, 'faltam', 'p2', 1)).toBeNull()
+    expect(vizinhoNoFiltro(PARES, r, 'talvez', 'p3', 1)).toBeNull()
+  })
+})
+
+describe('mensagens de erro', () => {
+  it('do lote, por status', () => {
+    expect(mensagemDoErroDoLote({ status: 403 })).toMatch(/não está ligada/)
+    expect(mensagemDoErroDoLote({ status: 404 })).toMatch(/não existe/)
+    expect(mensagemDoErroDoLote(new Error('rede'))).toMatch(/tente de novo/)
+  })
+  it('da resposta, por status', () => {
+    expect(mensagemDoErroDaResposta({ status: 409 })).toMatch(/Outra aba/)
+    expect(mensagemDoErroDaResposta({ status: 404 })).toMatch(/Recarregue/)
+    expect(mensagemDoErroDaResposta(undefined)).toMatch(/Tente de novo/)
   })
 })
 
@@ -282,8 +334,13 @@ describe('rotuloCurto', () => {
 })
 
 describe('cegamento', () => {
-  it('as regras não leem origem, controle nem resposta de outro revisor', () => {
-    const fonte = readFileSync(new URL('./revisaoDoGrafo.js', import.meta.url), 'utf8')
+  it.each([
+    './revisaoDoGrafo.js',
+    '../pages/teacher/RevisaoDoGrafo.jsx',
+    '../pages/teacher/CartoesDaRevisaoDoGrafo.jsx',
+    '../api/grafoBnccRevisaoApi.js',
+  ])('%s não lê origem, controle nem resposta de outro revisor', arquivo => {
+    const fonte = readFileSync(new URL(arquivo, import.meta.url), 'utf8')
     const codigo = fonte.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
     for (const proibido of [
       'origem',
