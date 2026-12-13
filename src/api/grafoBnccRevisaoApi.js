@@ -70,3 +70,17 @@ export function removerFaltante(lote, faltanteId) {
     'Não foi possível tirar a ligação.'
   )
 }
+
+/**
+ * Conclui a revisão (adapt2learn#652): só com tudo respondido (409
+ * `faltam_respostas` se não). Depois disso, o PUT de par devolve 409
+ * `lote_fechado`.
+ * @param {string} lote
+ */
+export function fecharLoteDeRevisao(lote) {
+  return apiJson(
+    `/grafo-bncc/revisoes/${seg(lote)}/fechar`,
+    { method: 'POST' },
+    'Não foi possível concluir a revisão.'
+  )
+}

@@ -6,7 +6,9 @@ import {
   MOTIVO_MAX,
   buscarPorAno,
   TEXTOS_DO_GRAFO,
+  corpoDaResposta,
   decisaoDaTecla,
+  mensagemDoErroDoFechamento,
   desenhoDoGrafo,
   filtrarPares,
   layoutDoGrafo,
@@ -144,7 +146,37 @@ describe('navegação por par', () => {
   })
 })
 
+describe('corpoDaResposta', () => {
+  it('manda o tempo medido, no teto de 1 hora, e o motivo só quando há', () => {
+    expect(corpoDaResposta('sim', '  ', 1234)).toEqual({ decisao: 'sim', tempo_ms: 1234 })
+    expect(corpoDaResposta('talvez', 'depende', 0)).toEqual({
+      decisao: 'talvez',
+      motivo: 'depende',
+      tempo_ms: 0,
+    })
+    expect(corpoDaResposta('nao', '', 9_999_999).tempo_ms).toBe(3_600_000)
+    expect(corpoDaResposta('nao', '', undefined)).toEqual({ decisao: 'nao' })
+    expect(corpoDaResposta('nao', '', 1.5)).toEqual({ decisao: 'nao' })
+  })
+})
+
 describe('mensagens de erro', () => {
+  it('409 de quem viu o grafo e de lote fechado', () => {
+    const viu = { status: 409, detail: { motivo: 'viu_o_grafo' } }
+    const fechado = { status: 409, detail: { motivo: 'lote_fechado' } }
+    expect(mensagemDoErroDoLote(viu)).toMatch(/já abriu o grafo completo/)
+    expect(mensagemDoErroDaResposta(viu)).toMatch(/já abriu o grafo completo/)
+    expect(mensagemDoErroDaResposta(fechado)).toMatch(/já foi concluída/)
+  })
+  it('do fechamento, com quantas faltam', () => {
+    const faltam = n => ({ status: 409, detail: { motivo: 'faltam_respostas', faltam: n } })
+    expect(mensagemDoErroDoFechamento(faltam(3))).toBe('Ainda faltam 3 ligações para responder.')
+    expect(mensagemDoErroDoFechamento(faltam(1))).toBe('Ainda falta 1 ligação para responder.')
+    expect(mensagemDoErroDoFechamento(faltam(undefined))).toMatch(/Ainda faltam ligações/)
+    expect(mensagemDoErroDoFechamento({ detail: { motivo: 'lote_fechado' } })).toMatch(/concluída/)
+    expect(mensagemDoErroDoFechamento({ detail: { motivo: 'viu_o_grafo' } })).toMatch(/abriu/)
+    expect(mensagemDoErroDoFechamento(new Error('rede'))).toMatch(/Tente de novo/)
+  })
   it('do lote, por status', () => {
     expect(mensagemDoErroDoLote({ status: 403 })).toMatch(/não está ligada/)
     expect(mensagemDoErroDoLote({ status: 404 })).toMatch(/não existe/)

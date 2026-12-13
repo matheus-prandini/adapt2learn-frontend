@@ -90,11 +90,22 @@ export const MENSAGEM_DO_MOTIVO = Object.freeze({
 /** Mensagem para o erro da API ao acrescentar ligação; motivo desconhecido, genérica. */
 export function mensagemDoErroDeFaltante(erro) {
   const motivo = erro?.detail?.motivo ?? erro?.body?.detail?.motivo
+  if (motivo === 'lote_fechado') return MENSAGEM_LOTE_FECHADO
+  if (motivo === 'viu_o_grafo') return MENSAGEM_VIU_O_GRAFO
   return MENSAGEM_DO_MOTIVO[motivo] ?? 'Não deu para acrescentar a ligação. Tente de novo.'
 }
 
+export const MENSAGEM_VIU_O_GRAFO =
+  'Você já abriu o grafo completo deste recorte. A revisão cega é só para quem ainda não viu o grafo.'
+
+export const MENSAGEM_LOTE_FECHADO =
+  'Esta revisão já foi concluída. Os ajustes agora são feitos no grafo da escola.'
+
+const motivoDoErro = erro => erro?.detail?.motivo
+
 /** Por que o lote não abriu, para quem está na tela. */
 export function mensagemDoErroDoLote(erro) {
+  if (motivoDoErro(erro) === 'viu_o_grafo') return MENSAGEM_VIU_O_GRAFO
   if (erro?.status === 403) {
     return 'A revisão do grafo não está ligada para a sua conta. Fale com a administração da plataforma.'
   }
@@ -102,14 +113,42 @@ export function mensagemDoErroDoLote(erro) {
   return 'Não foi possível carregar a revisão. Confira a internet e tente de novo.'
 }
 
-/** Mensagem para o erro ao gravar uma resposta (409 = outra aba gravou antes). */
+/** Mensagem para o erro ao gravar uma resposta ou uma ligação faltante. */
 export function mensagemDoErroDaResposta(erro) {
+  if (motivoDoErro(erro) === 'lote_fechado') return MENSAGEM_LOTE_FECHADO
+  if (motivoDoErro(erro) === 'viu_o_grafo') return MENSAGEM_VIU_O_GRAFO
   if (erro?.status === 409) {
     return 'Outra aba gravou ao mesmo tempo. Recarregue a página para ver a última resposta.'
   }
   if (erro?.status === 404) return 'Esse par não está mais no lote. Recarregue a página.'
   return 'Não deu para gravar a resposta. Tente de novo.'
 }
+
+/** Mensagem para o erro ao concluir a revisão. */
+export function mensagemDoErroDoFechamento(erro) {
+  const motivo = motivoDoErro(erro)
+  if (motivo === 'faltam_respostas') {
+    const n = Number(erro.detail.faltam)
+    return Number.isInteger(n) && n > 0
+      ? `Ainda ${n === 1 ? 'falta 1 ligação' : `faltam ${n} ligações`} para responder.`
+      : 'Ainda faltam ligações para responder.'
+  }
+  if (motivo === 'lote_fechado') return MENSAGEM_LOTE_FECHADO
+  if (motivo === 'viu_o_grafo') return MENSAGEM_VIU_O_GRAFO
+  return 'Não deu para concluir a revisão. Tente de novo.'
+}
+
+/** O corpo do PUT: o tempo só vai quando foi medido. */
+export function corpoDaResposta(decisao, motivo, tempoMs) {
+  const corpo = { decisao }
+  const m = motivoParaEnviar(motivo)
+  if (m) corpo.motivo = m
+  if (Number.isInteger(tempoMs) && tempoMs >= 0) corpo.tempo_ms = Math.min(tempoMs, TEMPO_MAX_MS)
+  return corpo
+}
+
+/** O teto que o backend aceita (1 hora); acima disso o tempo vai no teto. */
+export const TEMPO_MAX_MS = 3_600_000
 
 /** O índice do par na lista, ou -1. */
 export function indiceDoPar(pares, parId) {

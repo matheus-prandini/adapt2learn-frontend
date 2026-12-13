@@ -1,8 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { LuCheck, LuChevronLeft, LuChevronRight, LuGitBranch, LuPlus, LuX } from 'react-icons/lu'
+import { useProfile } from '../../auth/ProfileContext'
+import LinkInterno from '../../components/LinkInterno'
+import { recursoLigado } from '../../utils/recursos'
 import {
   acrescentarFaltante,
+  fecharLoteDeRevisao,
   lerLoteDeRevisao,
   removerFaltante,
   responderPar,
@@ -13,6 +17,10 @@ import {
   MOTIVO_MAX,
   ROTULO_DA_DECISAO,
   buscarPorAno,
+  corpoDaResposta,
+  marcarExibicao,
+  mensagemDoErroDoFechamento,
+  pararNaDecisao,
   decisaoDaTecla,
   filtrarPares,
   TEXTOS_DO_GRAFO,
@@ -39,6 +47,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   Field,
   Loader,
   PageHead,
@@ -106,6 +115,9 @@ export default function RevisaoDoGrafo() {
   const [erroGravar, setErroGravar] = useState('')
   const [aviso, setAviso] = useState('')
   const [concluida, setConcluida] = useState(false)
+  const [fechadoEm, setFechadoEm] = useState(null)
+  const relogio = useRef({})
+  const { profile } = useProfile()
   const [erro, setErro] = useState(null)
   const [tentativa, setTentativa] = useState(0)
   const largo = useMidia(LARGURA_DO_GRAFO)
@@ -122,7 +134,8 @@ export default function RevisaoDoGrafo() {
         setFaltantes(d.faltantes || [])
         const k = proximoSemResposta(d.pares, r)
         setParAtual(k === null ? (d.pares[0]?.par_id ?? null) : d.pares[k].par_id)
-        setConcluida(k === null && d.pares.length > 0)
+        setFechadoEm(d.fechado_em ?? null)
+        setConcluida(Boolean(d.fechado_em) || (k === null && d.pares.length > 0))
       })
       .catch(e => {
         if (!cancelado) setErro(e)
@@ -141,6 +154,13 @@ export default function RevisaoDoGrafo() {
   const par = pares.find(p => p.par_id === parAtual) ?? null
   const respostaAtual = par ? respostas[par.par_id] : null
 
+  // O relógio do tempo_ms começa na primeira vez que o par aparece.
+  useEffect(() => {
+    if (parAtual && !concluida && !fechadoEm) {
+      relogio.current = marcarExibicao(relogio.current, parAtual, performance.now())
+    }
+  }, [parAtual, concluida, fechadoEm])
+
   // O motivo do campo acompanha o par: o que o revisor já gravou, ou vazio.
   useEffect(() => {
     setMotivo(parAtual ? (respostas[parAtual]?.motivo ?? '') : '')
@@ -151,14 +171,17 @@ export default function RevisaoDoGrafo() {
 
   const responder = useCallback(
     async decisao => {
-      if (!par || gravando) return
+      if (!par || gravando || fechadoEm) return
       setGravando(true)
       setErroGravar('')
+      const parada = pararNaDecisao(relogio.current, par.par_id, performance.now())
+      relogio.current = parada.relogio
       try {
-        const r = await responderPar(lote, par.par_id, {
-          decisao,
-          motivo: motivoParaEnviar(motivo),
-        })
+        const r = await responderPar(
+          lote,
+          par.par_id,
+          corpoDaResposta(decisao, motivo, parada.tempoMs)
+        )
         const novas = { ...respostas, [par.par_id]: r.resposta }
         setRespostas(novas)
         setAviso(`Resposta gravada: ${ROTULO_DA_DECISAO[decisao]}.`)
@@ -171,7 +194,7 @@ export default function RevisaoDoGrafo() {
         setGravando(false)
       }
     },
-    [par, gravando, lote, motivo, respostas, pares, filtro, faltantes]
+    [par, gravando, fechadoEm, lote, motivo, respostas, pares, filtro, faltantes]
   )
 
   // Teclas 1, 2 e 3, fora de campo de texto e sem modificador.
@@ -179,7 +202,7 @@ export default function RevisaoDoGrafo() {
   useEffect(() => {
     responderRef.current = responder
   }, [responder])
-  const ativo = Boolean(par) && !concluida
+  const ativo = Boolean(par) && !concluida && !fechadoEm
   useEffect(() => {
     if (!ativo) return undefined
     function tecla(e) {
@@ -267,7 +290,12 @@ export default function RevisaoDoGrafo() {
 
       {concluida ? (
         <Conclusao
+          lote={lote}
           resumo={resumo}
+          fechadoEm={fechadoEm}
+          recorte={dados.recorte_id}
+          comGrafoDaEscola={recursoLigado('grafo_bncc_escola', profile)}
+          onFechou={setFechadoEm}
           onReverTalvez={reverTalvez}
           onVoltar={() => setConcluida(false)}
         />
@@ -302,7 +330,7 @@ export default function RevisaoDoGrafo() {
                   valueText={prog.texto}
                 />
               </div>
-              {resumo.completa && (
+              {(resumo.completa || fechadoEm) && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -863,12 +891,45 @@ function Faltou({ lote, habilidades, pares, faltantes, onMudou }) {
   )
 }
 
-/** Só o que o revisor fez: nunca acerto nem concordância. */
-function Conclusao({ resumo, onReverTalvez, onVoltar }) {
+/**
+ * Só o que o revisor fez: nunca acerto nem concordância. Com tudo respondido,
+ * "Concluir revisão" fecha o lote (adapt2learn#652); depois disso, os ajustes
+ * são no grafo da escola.
+ */
+function Conclusao({
+  lote,
+  resumo,
+  fechadoEm,
+  recorte,
+  comGrafoDaEscola,
+  onFechou,
+  onReverTalvez,
+  onVoltar,
+}) {
+  const [confirmando, setConfirmando] = useState(false)
+  const [fechando, setFechando] = useState(false)
+  const [erro, setErro] = useState('')
+
+  async function fechar() {
+    setFechando(true)
+    setErro('')
+    try {
+      const r = await fecharLoteDeRevisao(lote)
+      onFechou(r.fechado_em ?? new Date().toISOString())
+      setConfirmando(false)
+    } catch (e) {
+      setErro(mensagemDoErroDoFechamento(e))
+      setConfirmando(false)
+    } finally {
+      setFechando(false)
+    }
+  }
+
   return (
     <Card>
       <h2 style={{ fontSize: 'var(--a2l-text-lg)', margin: '0 0 12px' }}>
-        <LuCheck aria-hidden="true" /> Você respondeu todas as ligações
+        <LuCheck aria-hidden="true" />{' '}
+        {fechadoEm ? 'Revisão concluída' : 'Você respondeu todas as ligações'}
       </h2>
       <ul style={{ margin: '0 0 16px', paddingLeft: 20, lineHeight: 1.8 }}>
         <li>
@@ -885,17 +946,55 @@ function Conclusao({ resumo, onReverTalvez, onVoltar }) {
           acrescentada{resumo.acrescentadas === 1 ? '' : 's'}
         </li>
       </ul>
-      <p style={{ margin: '0 0 16px', color: 'var(--a2l-ink-600)' }}>
-        As respostas já estão gravadas. Você pode voltar e mudar qualquer uma.
-      </p>
+      {fechadoEm ? (
+        <p style={{ margin: '0 0 16px', color: 'var(--a2l-ink-600)' }}>
+          Obrigado. As respostas ficaram gravadas como estão, e os ajustes a partir de agora são
+          feitos no grafo da escola.
+        </p>
+      ) : (
+        <p style={{ margin: '0 0 16px', color: 'var(--a2l-ink-600)' }}>
+          As respostas já estão gravadas. Você pode voltar e mudar qualquer uma antes de concluir.
+        </p>
+      )}
+      {erro && (
+        <Alert tone="error" style={{ marginBottom: 12 }}>
+          {erro}
+        </Alert>
+      )}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <Button disabled={resumo.talvez === 0} onClick={onReverTalvez}>
-          Rever as talvez
-        </Button>
-        <Button variant="secondary" onClick={onVoltar}>
-          Voltar à revisão
-        </Button>
+        {fechadoEm ? (
+          comGrafoDaEscola &&
+          recorte && (
+            <LinkInterno
+              to={`/grafo-bncc/escola/${encodeURIComponent(recorte)}`}
+              className="a2l-btn a2l-btn--primary"
+            >
+              Abrir o grafo da escola
+            </LinkInterno>
+          )
+        ) : (
+          <>
+            <Button onClick={() => setConfirmando(true)} disabled={!resumo.completa}>
+              Concluir revisão
+            </Button>
+            <Button variant="secondary" disabled={resumo.talvez === 0} onClick={onReverTalvez}>
+              Rever as talvez
+            </Button>
+            <Button variant="ghost" onClick={onVoltar}>
+              Voltar à revisão
+            </Button>
+          </>
+        )}
       </div>
+      <ConfirmDialog
+        open={confirmando}
+        title="Concluir a revisão?"
+        message="Depois disso, as respostas não mudam mais aqui: os ajustes são feitos no grafo da escola."
+        confirmLabel="Concluir"
+        busy={fechando}
+        onConfirm={fechar}
+        onCancel={() => setConfirmando(false)}
+      />
     </Card>
   )
 }

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   acrescentarFaltante,
+  fecharLoteDeRevisao,
   lerLoteDeRevisao,
   listarLotesDeRevisao,
   removerFaltante,
@@ -45,6 +46,12 @@ describe('revisão do grafo BNCC', () => {
     })
     expect(apiJsonFalso.mock.calls[1][0]).toBe('/grafo-bncc/revisoes/lote1/faltantes/f%2F1')
     expect(apiJsonFalso.mock.calls[1][1].method).toBe('DELETE')
+  })
+  it('conclui o lote com POST .../fechar, sem corpo', async () => {
+    await fecharLoteDeRevisao('lote1')
+    const [caminho, opcoes] = apiJsonFalso.mock.calls[0]
+    expect(caminho).toBe('/grafo-bncc/revisoes/lote1/fechar')
+    expect(opcoes).toEqual({ method: 'POST' })
   })
   it('nunca chama as rotas da pesquisa', async () => {
     const { readFileSync } = await import('node:fs')
