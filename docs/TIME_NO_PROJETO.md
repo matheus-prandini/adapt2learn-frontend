@@ -67,15 +67,19 @@ infra e decisão de arquitetura entram pelo que destravam ou protegem para o
 cliente. Se não dá para escrever a linha, a issue não está pronta: volta como
 pergunta.
 
-**Issue nova entra com `triagem`, e bug não espera o Matheus.** A cada rodada
-de revisão de PRs (30 min), o QA varre **toda issue aberta sem
-`pronto-para-implementar`** dos dois repositórios, e não só as com `triagem`:
-plausível e sem gatilho da faixa 3 da ADR 0005 do backend vai para
-`pronto-para-implementar`; o que bate gatilho vira `escala-matheus` e o QA
-avisa o coordenador na hora, que leva ao Matheus; vaga fica com comentário.
-Ninguém libera a issue que abriu: a do QA é liberada pelo coordenador ou pelo
-Matheus. Achado de segurança deste repositório, que é público, continua indo
-como issue no backend. (#154 do backend; Matheus, 08/12/2026, 13h44 BRT)
+**Issue nova entra com `triagem`, e bug não espera o Matheus.** Quem põe o
+rótulo é o workflow `triagem.yml`, na hora em que a issue é aberta ou reaberta:
+sem nenhum rótulo de fluxo (`triagem`, `pronto-para-implementar`,
+`escala-matheus`, `em-andamento`, `bloqueada`), ela ganha `triagem`; aberta sem
+a linha `**Valor:**`, ganha também um comentário pedindo a linha
+(`scripts/triagem-por-evento.mjs`, porta do `triagem_por_evento.py` do backend;
+#257 aqui, #667 lá). Não há mais rodada de 30 min. A liberação segue a
+estrutura do time: o coordenador libera código vivo, o guardião da linha libera
+bug e lacuna, o que bate gatilho da faixa 3 da ADR 0005 do backend vira
+`escala-matheus` e vai ao Matheus na hora, e vaga fica com comentário.
+Ninguém libera a issue que abriu, e o comentário de liberação traz a linha
+`Thread:`. Achado de segurança deste repositório, que é público, continua indo
+como issue no backend.
 
 **Passo do Matheus feito fecha a issue na hora.** Quando um passo de issue com
 `passo-do-matheus` ou `escala-matheus` é concluído (o Matheus confirma no chat
