@@ -15,7 +15,8 @@ import {
   buscarPorAno,
   decisaoDaTecla,
   filtrarPares,
-  layoutDoGrafo,
+  TEXTOS_DO_GRAFO,
+  desenhoDoGrafo,
   ligacoesAceitas,
   ligacoesQueTocam,
   mensagemDoErroDaResposta,
@@ -525,9 +526,15 @@ function BotaoDaDecisao({ decisao, tecla, escolhida, desligado, onClick, a, b })
   )
 }
 
-/** Desenha só as ligações aceitas pelo próprio revisor, e o par da vez em destaque. */
+/**
+ * Desenha só as ligações aceitas pelo próprio revisor; A e B ficam em
+ * destaque, sem linha entre eles (adapt2learn#652). Nenhum texto conta os "sim".
+ */
 function Grafo({ habilidades, aceitas, a, b }) {
-  const { nos, anos, largura, altura } = useMemo(() => layoutDoGrafo(habilidades), [habilidades])
+  const { nos, anos, largura, altura, arestas } = useMemo(
+    () => desenhoDoGrafo(habilidades, aceitas, a, b),
+    [habilidades, aceitas, a, b]
+  )
   const pos = useMemo(() => Object.fromEntries(nos.map(n => [n.codigo, n])), [nos])
   const topo = 22
   const caminho = (de, para) => {
@@ -542,17 +549,14 @@ function Grafo({ habilidades, aceitas, a, b }) {
   }
   return (
     <figure style={{ margin: 0 }}>
-      <figcaption style={{ fontWeight: 600, marginBottom: 4 }}>O que você já ligou</figcaption>
+      <figcaption style={{ fontWeight: 600, marginBottom: 4 }}>{TEXTOS_DO_GRAFO.titulo}</figcaption>
       <p style={{ margin: '0 0 8px', color: 'var(--a2l-ink-500)', fontSize: 'var(--a2l-text-xs)' }}>
-        {aceitas.length === 1
-          ? '1 ligação aceita por você.'
-          : `${aceitas.length} ligações aceitas por você.`}{' '}
-        Em destaque, o par da vez.
+        {TEXTOS_DO_GRAFO.apoio}
       </p>
       <div style={{ overflowX: 'auto' }}>
         <svg
           role="img"
-          aria-label={`Grafo das ligações que você aceitou: ${aceitas.length}. Habilidades em colunas por ano.`}
+          aria-label={TEXTOS_DO_GRAFO.rotulo}
           viewBox={`0 0 ${largura + 40} ${altura + topo}`}
           width="100%"
           style={{ minWidth: largura * 0.9, display: 'block' }}
@@ -581,7 +585,7 @@ function Grafo({ habilidades, aceitas, a, b }) {
               {anoDe(ano)}
             </text>
           ))}
-          {aceitas.map(l => {
+          {arestas.map(l => {
             const d = caminho(l.de, l.para)
             return d ? (
               <path
@@ -595,17 +599,8 @@ function Grafo({ habilidades, aceitas, a, b }) {
               />
             ) : null
           })}
-          {a && b && caminho(a, b) && (
-            <path
-              d={caminho(a, b)}
-              fill="none"
-              stroke="var(--a2l-brand-600)"
-              strokeWidth={3}
-              strokeDasharray="6 4"
-            />
-          )}
           {nos.map(n => {
-            const daVez = n.codigo === a || n.codigo === b
+            const daVez = Boolean(n.papel)
             return (
               <g key={n.codigo}>
                 <circle
@@ -626,7 +621,7 @@ function Grafo({ habilidades, aceitas, a, b }) {
                   }}
                 >
                   {rotuloCurto(n.codigo)}
-                  {n.codigo === a ? ' (A)' : n.codigo === b ? ' (B)' : ''}
+                  {n.papel ? ` (${n.papel})` : ''}
                 </text>
               </g>
             )
