@@ -96,6 +96,9 @@ export function normalizarExemplo(bruto) {
     // undefined = backend anterior à #539 (a tela não mostra o bloco);
     // null = a questão não tem classificação (gerador simples).
     classificacao: 'classificacao' in e ? normalizarClassificacao(e.classificacao) : undefined,
+    // Item gravado por uma rota própria, como a contagem de sílabas
+    // (adapt2learn#648, front #250). null = item sem marca, como antes.
+    marca: textoOuNull(e.marca),
   }
 }
 
