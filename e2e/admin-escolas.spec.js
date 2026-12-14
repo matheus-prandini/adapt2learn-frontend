@@ -5,7 +5,7 @@
 // A semente grava a escola de piloto inteira (adapt2learn#353): ela volta a
 // "Piloto" e sem termos a cada execução da semente. Se o teste a achar já
 // ativa ou com termos, falha dizendo isso, sem pular.
-import { expect, test } from '@playwright/test'
+import { expect, test } from './rastreio.js'
 import { entrar } from './apoio.js'
 import { ESCOLA_PILOTO_DA_SEMENTE, ontemNoCampoDeData } from '../scripts/e2e/regras.mjs'
 

@@ -9,7 +9,7 @@
 //
 // O mesmo código serve ao aluno sem escola (front #136), que entra pela
 // primeira vez por ele.
-import { expect, test } from '@playwright/test'
+import { expect, test } from './rastreio.js'
 import { entrar } from './apoio.js'
 import { EXPLICACAO_SEM_ESCOLA } from '../src/utils/entradaNaTurma.js'
 import { codigoDoRotulo, codigoErradoPara, nomeDaTurmaDoE2E } from '../scripts/e2e/regras.mjs'

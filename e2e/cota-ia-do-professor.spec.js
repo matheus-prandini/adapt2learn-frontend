@@ -3,7 +3,7 @@
 // cota da escola em Minha escola e não passa do teto. Nada é gravado: a cota é
 // configuração que vale para todos os testes de IA, e mudar o teto ou a cota
 // da escola sintética no meio do lote mudaria o que os outros testes veem.
-import { expect, test } from '@playwright/test'
+import { expect, test } from './rastreio.js'
 import { entrar } from './apoio.js'
 
 const caminhoDe = r => new URL(r.url()).pathname

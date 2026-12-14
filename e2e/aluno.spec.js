@@ -4,7 +4,7 @@
 // O jogo precisa ter id alfanumérico (o que a serveGame aceita): o da semente
 // tem hífen e daria 404. `E2E_JOGO_ID` fixa um jogo real publicado na
 // homologação; sem ela, vai o primeiro que serve.
-import { expect, test } from '@playwright/test'
+import { expect, test } from './rastreio.js'
 import { abrirJogo, entrar } from './apoio.js'
 import {
   alternativaNumerica,

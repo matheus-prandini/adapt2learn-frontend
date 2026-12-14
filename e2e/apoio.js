@@ -1,7 +1,7 @@
 // Apoio dos testes E2E da homologação (front #82). Só contas sintéticas da
 // semente do backend (scripts/homologacao_sintetica.py); as senhas vêm do
 // ambiente (secrets do environment `homologacao`) e nunca são impressas.
-import { expect, test } from '@playwright/test'
+import { expect, test } from './rastreio.js'
 import { jogoParaOFluxo, motivoDoLoginQueFalhou } from '../scripts/e2e/regras.mjs'
 
 const DOMINIO = 'homologacao.example.com'

@@ -15,7 +15,7 @@
 // rótulo e resposta não vazia), nunca o texto, e pulam com o motivo quando o
 // provedor está fora, a cota acabou ou o orçamento da escola esgotou
 // (motivoParaPularIa). Gerar questões de verdade só com E2E_IA_GERAR=on.
-import { expect, test } from '@playwright/test'
+import { expect, test } from './rastreio.js'
 import { entrar } from './apoio.js'
 import {
   MESA_DA_SEMENTE as MESA,
