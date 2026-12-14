@@ -74,9 +74,18 @@ describe('normalizarExemplo', () => {
       editado: true,
       editadoEm: '2026-12-11T20:00:00Z',
       classificacao: undefined,
+      marca: null,
     })
     expect(normalizarExemplo({ id: 'q2' }).editado).toBe(false)
     expect(normalizarExemplo({ id: 'q3', classificacao: null }).classificacao).toBeNull()
+  })
+
+  test('marca da contagem de sílabas (#250): texto vira marca; ausente ou estranha, null', () => {
+    expect(normalizarExemplo({ id: 'q4', marca: 'contagem_metalinguistica' }).marca).toBe(
+      'contagem_metalinguistica'
+    )
+    expect(normalizarExemplo({ id: 'q5' }).marca).toBeNull()
+    expect(normalizarExemplo({ id: 'q6', marca: 7 }).marca).toBeNull()
   })
 })
 

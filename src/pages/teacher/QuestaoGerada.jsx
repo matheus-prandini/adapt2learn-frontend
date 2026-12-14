@@ -19,6 +19,7 @@ import {
   validarRascunho,
 } from '../../utils/correcaoDaQuestao'
 import { Alert, Badge, Button, Field } from '../../components/ui'
+import { ehItemDaContagem } from '../../utils/contagemDeSilabas'
 
 /**
  * Uma questão gerada do documento do professor, com "Corrigir" (front #212,
@@ -47,6 +48,7 @@ export default function QuestaoGerada({ docId, exemplo, comEstudo, onAtualizada,
               Corrigida por você
             </Badge>
           )}
+          {ehItemDaContagem(exemplo) && <Badge tone="sun">Contagem de sílabas</Badge>}
         </span>
       </summary>
       <div className="a2l-details__body">

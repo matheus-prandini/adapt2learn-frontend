@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import {
   LuUpload,
   LuFileText,
@@ -8,6 +8,7 @@ import {
   LuRefreshCw,
   LuNetwork,
   LuGrid3X3,
+  LuListChecks,
 } from 'react-icons/lu'
 import { useNavigate } from 'react-router'
 import { toast } from 'react-toastify'
@@ -17,6 +18,10 @@ import { listarExemplos as buscarExemplos } from '../../api/questoesDoDocumentoA
 import { lerJogosDaEscola } from '../../api/versaoDosJogosApi'
 import QuestaoGerada from './QuestaoGerada'
 import MapaDeConceitos from './MapaDeConceitos'
+import ContagemDeSilabas from './ContagemDeSilabas'
+import { useProfile } from '../../auth/ProfileContext'
+import { recursoLigado } from '../../utils/recursos'
+import { mostraBotaoDaContagem, RECURSO_DA_CONTAGEM } from '../../utils/contagemDeSilabas'
 import { linhaDaInterrupcao, linhaDoGerador } from '../../utils/geradorDoDocumento'
 import {
   Card,
@@ -63,6 +68,15 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
   // desligados com a explicação. null = não se sabe (erro ou rota ausente):
   // os botões ficam ligados e o 409 do backend explica.
   const [comEstudo, setComEstudo] = useState(null)
+  const { profile } = useProfile()
+  // Contagem de sílabas (front #250): painel aberto, e oculto de vez quando o
+  // backend diz recurso desligado ou escola com estudo.
+  const [contagemAberta, setContagemAberta] = useState(false)
+  const [contagemOculta, setContagemOculta] = useState(false)
+  const ocultarContagem = useCallback(() => {
+    setContagemOculta(true)
+    setContagemAberta(false)
+  }, [])
 
   // Trava de envio duplo: o ref barra o segundo clique antes do re-render.
   const enviandoRef = useRef(false)
@@ -157,7 +171,10 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
       setGerandoEx(false)
       setAvisoEx('')
     }
-    if (selectedDoc?.id !== doc.id) setMapaAberto(false)
+    if (selectedDoc?.id !== doc.id) {
+      setMapaAberto(false)
+      setContagemAberta(false)
+    }
     setSelectedDoc(doc)
     setExamples([])
     setLoadingEx(true)
@@ -278,6 +295,26 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
   if (loading) return <Loader label="Carregando documentos…" />
 
   const contextReady = discipline && subarea
+  const comContagem =
+    !!selectedDoc &&
+    !contagemOculta &&
+    mostraBotaoDaContagem({
+      recursoLigado: recursoLigado(RECURSO_DA_CONTAGEM, profile),
+      comEstudo,
+      disciplina: selectedDoc.discipline,
+    })
+
+  const recarregarExemplos = async () => {
+    if (!selectedDoc) return
+    // Trocar de documento no meio descarta esta resposta (mesmo guarda de loadExamples).
+    const carga = ultimaCargaEx.current
+    try {
+      const lista = await buscarExemplos(selectedDoc.id)
+      if (carga === ultimaCargaEx.current) setExamples(lista)
+    } catch (err) {
+      console.error(err)
+    }
+  }
 
   return (
     <div className="a2l-stack" style={{ gap: 32 }}>
@@ -455,6 +492,17 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
             >
               Mapa de conceitos
             </Button>
+            {comContagem && (
+              <Button
+                variant={contagemAberta ? 'secondary' : 'ghost'}
+                size="sm"
+                icon={<LuListChecks size={14} />}
+                onClick={() => setContagemAberta(v => !v)}
+                aria-expanded={contagemAberta}
+              >
+                Contagem de sílabas
+              </Button>
+            )}
             <Button
               variant="soft"
               size="sm"
@@ -468,6 +516,16 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
 
           {mapaAberto && (
             <MapaDeConceitos doc={selectedDoc} onFechar={() => setMapaAberto(false)} />
+          )}
+
+          {comContagem && contagemAberta && (
+            <ContagemDeSilabas
+              key={selectedDoc.id}
+              docId={selectedDoc.id}
+              onGravado={recarregarExemplos}
+              onOcultar={ocultarContagem}
+              onFechar={() => setContagemAberta(false)}
+            />
           )}
 
           {!!avisoEx && (
