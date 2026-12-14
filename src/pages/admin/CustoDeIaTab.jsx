@@ -13,6 +13,7 @@ import {
   totalDoMes,
 } from '../../utils/custoDeIa'
 import { Alert, Badge, Button, Card, EmptyState, Field, Loader } from '../../components/ui'
+import RastreioDeIa from './RastreioDeIa'
 import SectionTitle from './SectionTitle'
 
 const TOM_DA_VARIACAO = { sobe: 'sun', desce: 'success', igual: 'neutral', novo: 'brand' }
@@ -179,6 +180,7 @@ export default function CustoDeIaTab() {
         </Field>
       </div>
       {corpo}
+      {mesValido(mes) && acesso.tipo !== 'sem-permissao' && <RastreioDeIa mes={mes} />}
     </>
   )
 }

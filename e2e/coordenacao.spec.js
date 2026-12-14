@@ -2,7 +2,7 @@
 // sintético único por execução e remove o convite, para não acumular. O
 // convite removido sai da lista, também depois de recarregar (adapt2learn#303:
 // o backend marca o convite como revogado e não o devolve mais).
-import { expect, test } from '@playwright/test'
+import { expect, test } from './rastreio.js'
 import { entrar } from './apoio.js'
 import { emailDoConviteDoE2E } from '../scripts/e2e/regras.mjs'
 

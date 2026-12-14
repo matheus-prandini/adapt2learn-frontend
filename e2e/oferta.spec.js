@@ -2,7 +2,7 @@
 // da oferta. A semente do backend (adapt2learn#353) grava a escola com a
 // oferta de um jogo e um segundo jogo que fica de fora: sem ele, a lista
 // filtrada e a completa seriam iguais e o teste não veria o filtro.
-import { expect, test } from '@playwright/test'
+import { expect, test } from './rastreio.js'
 import { entrar } from './apoio.js'
 import { jogosPermitidosPelaOferta, problemasDaListaPelaOferta } from '../scripts/e2e/regras.mjs'
 

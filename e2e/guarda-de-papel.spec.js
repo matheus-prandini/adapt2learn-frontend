@@ -1,7 +1,7 @@
 // Guarda de papel (front #82 e #133). O PrivateRoute manda quem não tem o
 // papel para o início, com um aviso neutro (front #150); quem recusa de
 // verdade é a API.
-import { expect, test } from '@playwright/test'
+import { expect, test } from './rastreio.js'
 import { entrar } from './apoio.js'
 
 const AVISO = 'Esta área é de outro perfil. Você voltou ao painel.'

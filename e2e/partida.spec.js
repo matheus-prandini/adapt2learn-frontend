@@ -7,7 +7,7 @@
 //
 // Enquanto a adapt2learn#473 não estiver na homologação (jogo fora da lista ou
 // página sem a marca da partida), o teste é pulado com aviso, sem ficar vermelho.
-import { expect, test } from '@playwright/test'
+import { expect, test } from './rastreio.js'
 import { abrirJogo, entrar } from './apoio.js'
 import {
   JOGO_DA_PARTIDA,

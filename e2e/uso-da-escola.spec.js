@@ -3,7 +3,7 @@
 // aluno na seção (só números). Nada é gravado. Depende do recurso
 // `painel_da_escola`, que a semente liga em toda escola sintética; sem ele, ou
 // sem a rota no backend da homologação, o teste é pulado com aviso.
-import { expect, test } from '@playwright/test'
+import { expect, test } from './rastreio.js'
 import { entrar } from './apoio.js'
 
 const caminhoDe = r => new URL(r.url()).pathname

@@ -1406,6 +1406,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plataforma/custo-ia/rastreio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Custo de IA da homologação por cenário de teste, até a chamada (só platform_admin)
+         * @description Agrupa as linhas de ``ai_calls`` (#687) por ``nivel``, filtradas pelos de cima.
+         *
+         *     A árvore é cenário → rodada → etapa → tarefa → chamada. No nível
+         *     ``chamada``, as chamadas internas de um crew vêm juntas num nó ``kickoff``;
+         *     ``pai=<chave do kickoff>`` as abre. A soma dos itens é o ``total``.
+         *     Só homologação grava ``ai_calls`` (``RASTREIO_DE_IA=on``): em produção a
+         *     lista vem vazia.
+         */
+        get: operations["rastreio_de_ia_api_plataforma_custo_ia_rastreio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plataforma/escolas": {
         parameters: {
             query?: never;
@@ -4909,6 +4935,73 @@ export interface components {
              */
             texto: string;
         };
+        /**
+         * NoDoRastreioDeIA
+         * @description Um nó de um nível do rastreio: grupo, kickoff de crew ou chamada. Sem dado de aluno.
+         */
+        NoDoRastreioDeIA: {
+            /** Chamadas */
+            chamadas: number;
+            /** Chamadas Com Erro */
+            chamadas_com_erro: number;
+            /**
+             * Chamadas Sem Custo
+             * @description Chamadas cujo modelo não tem preço conhecido.
+             */
+            chamadas_sem_custo: number;
+            /**
+             * Chave
+             * @description O valor do nível (cenário, rodada, etapa, tarefa), o id do kickoff ou o id da chamada.
+             */
+            chave: string;
+            /** Custo Usd */
+            custo_usd: number;
+            /**
+             * Em
+             * @description Só em chamada: a hora, em UTC.
+             */
+            em?: string | null;
+            /**
+             * Erro
+             * @description Só em chamada com erro: o tipo.
+             */
+            erro?: string | null;
+            /**
+             * Escola
+             * @description Só em chamada: a escola do token.
+             */
+            escola?: string | null;
+            /** Latencia Media Ms */
+            latencia_media_ms?: number | null;
+            /** Modelos */
+            modelos: string[];
+            /**
+             * Percentual Do Pai
+             * @description 100 * custo_usd / custo do nível de cima; nulo se ele é 0.
+             */
+            percentual_do_pai?: number | null;
+            /**
+             * Sucesso
+             * @description Só em chamada.
+             */
+            sucesso?: boolean | null;
+            /**
+             * Tarefa
+             * @description Só em chamada e kickoff.
+             */
+            tarefa?: string | null;
+            /**
+             * Tipo
+             * @description grupo, kickoff (chamadas internas de um crew) ou chamada.
+             */
+            tipo: string;
+            /** Tokens Cache */
+            tokens_cache: number;
+            /** Tokens Entrada */
+            tokens_entrada: number;
+            /** Tokens Saida */
+            tokens_saida: number;
+        };
         /** NotasDaFrase */
         NotasDaFrase: {
             /**
@@ -5604,6 +5697,38 @@ export interface components {
              * @default
              */
             suggestion?: string;
+        };
+        /** RastreioDeIA */
+        RastreioDeIA: {
+            /**
+             * Filtros
+             * @description Os níveis de cima que filtraram as linhas.
+             */
+            filtros: {
+                [key: string]: string;
+            };
+            /**
+             * Itens
+             * @description Os nós do nível, por custo decrescente.
+             */
+            itens: components["schemas"]["NoDoRastreioDeIA"][];
+            /**
+             * Mes
+             * @description AAAA-MM, no calendário de America/Sao_Paulo.
+             */
+            mes: string;
+            /**
+             * Nivel
+             * @description cenario, rodada, etapa, tarefa ou chamada.
+             */
+            nivel: string;
+            /** @description A soma das linhas filtradas: o nó pai. */
+            total: components["schemas"]["NoDoRastreioDeIA"];
+            /**
+             * Truncado
+             * @description A leitura passou do teto de linhas: os números são de uma parte só.
+             */
+            truncado: boolean;
         };
         /**
          * RegistroDeAuditoria
@@ -9495,6 +9620,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustoDeIA"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rastreio_de_ia_api_plataforma_custo_ia_rastreio_get: {
+        parameters: {
+            query?: {
+                /** @description O nível em que agrupar. */
+                nivel?: "cenario" | "rodada" | "etapa" | "tarefa" | "chamada";
+                /** @description AAAA-MM; padrão, o mês corrente. */
+                mes?: string | null;
+                /** @description Filtra pelo cenário. */
+                cenario?: string | null;
+                /** @description Filtra pela rodada. */
+                rodada?: string | null;
+                /** @description Filtra pela etapa. */
+                etapa?: string | null;
+                /** @description Filtra pela tarefa. */
+                tarefa?: string | null;
+                /** @description Abre um kickoff de crew: só com nivel=chamada. */
+                pai?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RastreioDeIA"];
                 };
             };
             /** @description Validation Error */

@@ -6675,6 +6675,156 @@
         "title": "No",
         "type": "object"
       },
+      "NoDoRastreioDeIA": {
+        "additionalProperties": false,
+        "description": "Um nó de um nível do rastreio: grupo, kickoff de crew ou chamada. Sem dado de aluno.",
+        "properties": {
+          "chamadas": {
+            "title": "Chamadas",
+            "type": "integer"
+          },
+          "chamadas_com_erro": {
+            "title": "Chamadas Com Erro",
+            "type": "integer"
+          },
+          "chamadas_sem_custo": {
+            "description": "Chamadas cujo modelo não tem preço conhecido.",
+            "title": "Chamadas Sem Custo",
+            "type": "integer"
+          },
+          "chave": {
+            "description": "O valor do nível (cenário, rodada, etapa, tarefa), o id do kickoff ou o id da chamada.",
+            "title": "Chave",
+            "type": "string"
+          },
+          "custo_usd": {
+            "title": "Custo Usd",
+            "type": "number"
+          },
+          "em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só em chamada: a hora, em UTC.",
+            "title": "Em"
+          },
+          "erro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só em chamada com erro: o tipo.",
+            "title": "Erro"
+          },
+          "escola": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só em chamada: a escola do token.",
+            "title": "Escola"
+          },
+          "latencia_media_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latencia Media Ms"
+          },
+          "modelos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Modelos",
+            "type": "array"
+          },
+          "percentual_do_pai": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "100 * custo_usd / custo do nível de cima; nulo se ele é 0.",
+            "title": "Percentual Do Pai"
+          },
+          "sucesso": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só em chamada.",
+            "title": "Sucesso"
+          },
+          "tarefa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só em chamada e kickoff.",
+            "title": "Tarefa"
+          },
+          "tipo": {
+            "description": "grupo, kickoff (chamadas internas de um crew) ou chamada.",
+            "title": "Tipo",
+            "type": "string"
+          },
+          "tokens_cache": {
+            "title": "Tokens Cache",
+            "type": "integer"
+          },
+          "tokens_entrada": {
+            "title": "Tokens Entrada",
+            "type": "integer"
+          },
+          "tokens_saida": {
+            "title": "Tokens Saida",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "chave",
+          "tipo",
+          "custo_usd",
+          "chamadas",
+          "chamadas_com_erro",
+          "chamadas_sem_custo",
+          "tokens_entrada",
+          "tokens_cache",
+          "tokens_saida",
+          "modelos"
+        ],
+        "title": "NoDoRastreioDeIA",
+        "type": "object"
+      },
       "NotasDaFrase": {
         "additionalProperties": false,
         "properties": {
@@ -8303,6 +8453,56 @@
           "feedback"
         ],
         "title": "QuestionnairePayload",
+        "type": "object"
+      },
+      "RastreioDeIA": {
+        "additionalProperties": false,
+        "properties": {
+          "filtros": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Os níveis de cima que filtraram as linhas.",
+            "title": "Filtros",
+            "type": "object"
+          },
+          "itens": {
+            "description": "Os nós do nível, por custo decrescente.",
+            "items": {
+              "$ref": "#/components/schemas/NoDoRastreioDeIA"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "mes": {
+            "description": "AAAA-MM, no calendário de America/Sao_Paulo.",
+            "title": "Mes",
+            "type": "string"
+          },
+          "nivel": {
+            "description": "cenario, rodada, etapa, tarefa ou chamada.",
+            "title": "Nivel",
+            "type": "string"
+          },
+          "total": {
+            "$ref": "#/components/schemas/NoDoRastreioDeIA",
+            "description": "A soma das linhas filtradas: o nó pai."
+          },
+          "truncado": {
+            "description": "A leitura passou do teto de linhas: os números são de uma parte só.",
+            "title": "Truncado",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mes",
+          "nivel",
+          "filtros",
+          "total",
+          "itens",
+          "truncado"
+        ],
+        "title": "RastreioDeIA",
         "type": "object"
       },
       "RegistroDeAuditoria": {
@@ -15419,6 +15619,169 @@
           }
         ],
         "summary": "Custo de IA por escola no mês e no anterior (só platform_admin)"
+      }
+    },
+    "/api/plataforma/custo-ia/rastreio": {
+      "get": {
+        "description": "Agrupa as linhas de ``ai_calls`` (#687) por ``nivel``, filtradas pelos de cima.\n\nA árvore é cenário → rodada → etapa → tarefa → chamada. No nível\n``chamada``, as chamadas internas de um crew vêm juntas num nó ``kickoff``;\n``pai=<chave do kickoff>`` as abre. A soma dos itens é o ``total``.\nSó homologação grava ``ai_calls`` (``RASTREIO_DE_IA=on``): em produção a\nlista vem vazia.",
+        "operationId": "rastreio_de_ia_api_plataforma_custo_ia_rastreio_get",
+        "parameters": [
+          {
+            "description": "O nível em que agrupar.",
+            "in": "query",
+            "name": "nivel",
+            "required": false,
+            "schema": {
+              "default": "cenario",
+              "description": "O nível em que agrupar.",
+              "enum": [
+                "cenario",
+                "rodada",
+                "etapa",
+                "tarefa",
+                "chamada"
+              ],
+              "title": "Nivel",
+              "type": "string"
+            }
+          },
+          {
+            "description": "AAAA-MM; padrão, o mês corrente.",
+            "in": "query",
+            "name": "mes",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "AAAA-MM; padrão, o mês corrente.",
+              "title": "Mes"
+            }
+          },
+          {
+            "description": "Filtra pelo cenário.",
+            "in": "query",
+            "name": "cenario",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtra pelo cenário.",
+              "title": "Cenario"
+            }
+          },
+          {
+            "description": "Filtra pela rodada.",
+            "in": "query",
+            "name": "rodada",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtra pela rodada.",
+              "title": "Rodada"
+            }
+          },
+          {
+            "description": "Filtra pela etapa.",
+            "in": "query",
+            "name": "etapa",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtra pela etapa.",
+              "title": "Etapa"
+            }
+          },
+          {
+            "description": "Filtra pela tarefa.",
+            "in": "query",
+            "name": "tarefa",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtra pela tarefa.",
+              "title": "Tarefa"
+            }
+          },
+          {
+            "description": "Abre um kickoff de crew: só com nivel=chamada.",
+            "in": "query",
+            "name": "pai",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Abre um kickoff de crew: só com nivel=chamada.",
+              "title": "Pai"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RastreioDeIA"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Custo de IA da homologação por cenário de teste, até a chamada (só platform_admin)"
       }
     },
     "/api/plataforma/escolas": {

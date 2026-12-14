@@ -1,7 +1,7 @@
 // Fluxo 2 (front #82): o professor sintético abre a área de criação e vê o
 // banco de desafios de palavras da escola sintética. Nada de upload nem de
 // geração com IA.
-import { expect, test } from '@playwright/test'
+import { expect, test } from './rastreio.js'
 import { entrar, escolherOpcao } from './apoio.js'
 
 test.describe('professor', () => {
