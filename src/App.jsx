@@ -29,6 +29,7 @@ const MinhaEscola = lazy(() => import('./pages/teacher/MinhaEscola'))
 const MinhasTurmas = lazy(() => import('./pages/teacher/MinhasTurmas'))
 const RevisaoDoGrafo = lazy(() => import('./pages/teacher/RevisaoDoGrafo'))
 const GrafoDaEscola = lazy(() => import('./pages/teacher/GrafoDaEscola'))
+const GrafoDaPlataforma = lazy(() => import('./pages/admin/GrafoDaPlataforma'))
 
 // Toda rota autenticada passa pelo PrivateRoute; as de professor/admin também
 // exigem papel.
@@ -166,6 +167,14 @@ export default function App() {
           element={
             <Staff>
               <Admin />
+            </Staff>
+          }
+        />
+        <Route
+          path="/admin/grafo-bncc/:recorte"
+          element={
+            <Staff>
+              <GrafoDaPlataforma />
             </Staff>
           }
         />

@@ -3,7 +3,11 @@ import {
   AVISO_DE_ESTUDO,
   ESTADOS,
   LEGENDA,
+  LEGENDA_DA_PLATAFORMA,
   acoesDaAresta,
+  arestaAtiva,
+  legendaDaCamada,
+  rotuloDoEstado,
   arestasAtivas,
   caminhoEntre,
   destaqueDoFoco,
@@ -254,5 +258,108 @@ describe('trilha e versões', () => {
     expect(versoesAnteriores({ 2: 3 }, '2')).toEqual([2, 1, 0])
     expect(versoesAnteriores({}, 1)).toEqual([])
     expect(versoesAnteriores(undefined, 1)).toEqual([])
+  })
+})
+
+// adapt2learn#726: a correção da plataforma, por baixo do ajuste da escola.
+const DA_PLATAFORMA = [
+  {
+    de: 'EF01MA01',
+    para: 'EF01MA02',
+    estado: 'sugerida',
+    camada: 'desligada_pela_plataforma',
+    pela_plataforma: 'desligada',
+    motivo_da_plataforma: 'não prepara',
+  },
+  {
+    de: 'EF01MA02',
+    para: 'EF02MA02',
+    camada: 'acrescentada_pela_plataforma',
+    pela_plataforma: 'acrescentada',
+  },
+  { de: 'EF02MA02', para: 'EF01MA01', camada: 'conflito', motivo: 'usamos' },
+  {
+    de: 'EF02MA01',
+    para: 'EF03MA01',
+    camada: 'desligada_pela_escola',
+    pela_plataforma: 'acrescentada',
+  },
+]
+
+describe('a correção da plataforma no grafo da escola', () => {
+  it('cada camada da plataforma tem estado, legenda e traço próprios', () => {
+    expect(DA_PLATAFORMA.map(a => estadoDaAresta(a))).toEqual([
+      'fora_pela_plataforma',
+      'da_plataforma',
+      'conflito',
+      'desligada',
+    ])
+    expect(new Set(LEGENDA.map(l => l.traco)).size).toBe(LEGENDA.length)
+    expect(rotuloDoEstado('fora_pela_plataforma')).toBe('desligada pela plataforma')
+    expect(rotuloDoEstado('sugerida', 'plataforma')).toBe('sugerida automaticamente')
+  })
+  it('a desligada pela plataforma e a em conflito não valem', () => {
+    expect(arestasAtivas(DA_PLATAFORMA).map(a => `${a.de}>${a.para}`)).toEqual([
+      'EF01MA02>EF02MA02',
+    ])
+    expect(arestaAtiva(DA_PLATAFORMA[1])).toBe(true)
+    expect(arestaAtiva(DA_PLATAFORMA[2])).toBe(false)
+    expect(caminhoEntre(DA_PLATAFORMA, 'EF01MA01', 'EF01MA02')).toBeNull()
+  })
+  it('a escola religa o que a plataforma desligou, desliga o que ela acrescentou e remove o conflito', () => {
+    expect(DA_PLATAFORMA.map(a => acoesDaAresta(a))).toEqual([
+      ['religar'],
+      ['desligar'],
+      ['remover'],
+      ['religar'],
+    ])
+  })
+  it('acrescentar o que a plataforma desligou pede "Religar"', () => {
+    const r = validarAcrescimo({ de: 'EF01MA01', para: 'EF01MA02' }, NOS, DA_PLATAFORMA)
+    expect(r.ok).toBe(false)
+    expect(r.erro).toMatch(/plataforma desligou/)
+    expect(validarAcrescimo({ de: 'EF02MA02', para: 'EF01MA01' }, NOS, DA_PLATAFORMA).erro).toMatch(
+      /ciclo com uma correção da plataforma/
+    )
+    expect(
+      mensagemDoErroDoAjuste({ status: 422, detail: { motivo: 'desligada_pela_plataforma' } })
+    ).toMatch(/Religar/)
+  })
+})
+
+describe('na tela da plataforma, a camada editada é a dela', () => {
+  const NA_PLATAFORMA = [
+    { de: 'EF01MA01', para: 'EF01MA02', estado: 'revisada', camada: 'base' },
+    { de: 'EF01MA02', para: 'EF02MA01', estado: 'sugerida', camada: 'desligada_pela_plataforma' },
+    { de: 'EF01MA01', para: 'EF02MA02', camada: 'acrescentada_pela_plataforma', motivo: 'x' },
+  ]
+  it('acrescentada e desligada são as da plataforma, com a legenda dela', () => {
+    expect(NA_PLATAFORMA.map(a => estadoDaAresta(a, 'plataforma'))).toEqual([
+      'revisada',
+      'desligada',
+      'acrescentada',
+    ])
+    expect(NA_PLATAFORMA.map(a => acoesDaAresta(a, 'plataforma'))).toEqual([
+      ['desligar'],
+      ['religar'],
+      ['remover'],
+    ])
+    expect(LEGENDA_DA_PLATAFORMA.map(l => l.estado)).toEqual([
+      'sugerida',
+      'revisada',
+      'acrescentada',
+      'desligada',
+    ])
+    expect(legendaDaCamada('plataforma')).toBe(LEGENDA_DA_PLATAFORMA)
+    expect(legendaDaCamada()).toBe(LEGENDA)
+    expect(rotuloDoEstado('acrescentada', 'plataforma')).toBe('acrescentada pela plataforma')
+    expect(rotuloDoEstado('acrescentada')).toBe('acrescentada pela escola')
+  })
+  it('vizinhos e validação usam a camada da plataforma', () => {
+    const { depois } = vizinhos(NA_PLATAFORMA, 'EF01MA02', 'plataforma')
+    expect(depois.map(d => d.estado)).toEqual(['desligada'])
+    expect(
+      validarAcrescimo({ de: 'EF01MA02', para: 'EF02MA01' }, NOS, NA_PLATAFORMA, 'plataforma').erro
+    ).toBe('Essa ligação existe e está desligada pela plataforma. Use "Religar".')
   })
 })
