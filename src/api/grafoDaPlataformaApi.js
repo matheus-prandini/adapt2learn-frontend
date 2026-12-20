@@ -23,9 +23,10 @@ const seg = valor => encodeURIComponent(String(valor))
  * @returns {Promise<GrafoDaPlataforma>}
  */
 export function lerGrafoDaPlataforma(recorte, { encerrarMedida = false } = {}) {
-  const query = encerrarMedida ? '?encerrar_medida=true' : ''
+  // A query vai sempre no literal: `${caminho}${query}` o checar_contrato_api.py
+  // do backend lê como caminho órfão.
   return apiJson(
-    `/plataforma/grafo-bncc/${seg(recorte)}${query}`,
+    `/plataforma/grafo-bncc/${seg(recorte)}?encerrar_medida=${encerrarMedida ? 'true' : 'false'}`,
     undefined,
     'Não foi possível carregar o grafo.'
   )

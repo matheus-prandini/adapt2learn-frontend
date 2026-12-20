@@ -17,7 +17,9 @@ describe('grafo da plataforma', () => {
   it('lê o grafo sem encerrar a medida, e só encerra quando pedido', async () => {
     await lerGrafoDaPlataforma('ma_ef/1')
     await lerGrafoDaPlataforma('ma_ef_numeros_1a5', { encerrarMedida: true })
-    expect(apiJsonFalso.mock.calls[0][0]).toBe('/plataforma/grafo-bncc/ma_ef%2F1')
+    expect(apiJsonFalso.mock.calls[0][0]).toBe(
+      '/plataforma/grafo-bncc/ma_ef%2F1?encerrar_medida=false'
+    )
     expect(apiJsonFalso.mock.calls[0][1]).toBeUndefined()
     expect(apiJsonFalso.mock.calls[1][0]).toBe(
       '/plataforma/grafo-bncc/ma_ef_numeros_1a5?encerrar_medida=true'
