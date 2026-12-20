@@ -688,10 +688,14 @@
         "additionalProperties": false,
         "properties": {
           "camada": {
+            "description": "A camada que vale: base → plataforma (#726) → escola. ``conflito`` é a ligação da escola que fecharia ciclo com uma correção da plataforma e fica de fora.",
             "enum": [
               "base",
               "acrescentada_pela_escola",
-              "desligada_pela_escola"
+              "desligada_pela_escola",
+              "acrescentada_pela_plataforma",
+              "desligada_pela_plataforma",
+              "conflito"
             ],
             "title": "Camada",
             "type": "string"
@@ -713,7 +717,7 @@
                 "type": "null"
               }
             ],
-            "description": "Estado no grafo base; ausente na aresta que a escola acrescentou.",
+            "description": "Estado no grafo base; ausente na aresta que não é do base.",
             "title": "Estado"
           },
           "motivo": {
@@ -725,7 +729,91 @@
                 "type": "null"
               }
             ],
-            "description": "O motivo da aresta acrescentada.",
+            "description": "O motivo da escola, na ligação que ela acrescentou.",
+            "title": "Motivo"
+          },
+          "motivo_da_plataforma": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Da Plataforma"
+          },
+          "para": {
+            "title": "Para",
+            "type": "string"
+          },
+          "pela_plataforma": {
+            "anyOf": [
+              {
+                "enum": [
+                  "acrescentada",
+                  "desligada"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O que a plataforma fez com a ligação, mesmo que a escola tenha mudado por cima (#726).",
+            "title": "Pela Plataforma"
+          }
+        },
+        "required": [
+          "de",
+          "para",
+          "camada"
+        ],
+        "title": "Aresta",
+        "type": "object"
+      },
+      "ArestaDaPlataforma": {
+        "additionalProperties": false,
+        "properties": {
+          "camada": {
+            "enum": [
+              "base",
+              "acrescentada_pela_plataforma",
+              "desligada_pela_plataforma"
+            ],
+            "title": "Camada",
+            "type": "string"
+          },
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "estado": {
+            "anyOf": [
+              {
+                "enum": [
+                  "revisada",
+                  "sugerida"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Estado no grafo base; ausente na aresta que a plataforma acrescentou.",
+            "title": "Estado"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O motivo da correção.",
             "title": "Motivo"
           },
           "para": {
@@ -738,7 +826,7 @@
           "para",
           "camada"
         ],
-        "title": "Aresta",
+        "title": "ArestaDaPlataforma",
         "type": "object"
       },
       "ArestaGravada": {
@@ -2099,6 +2187,47 @@
         "title": "CorpoDaAresta",
         "type": "object"
       },
+      "CorpoDaCorrecao": {
+        "additionalProperties": false,
+        "properties": {
+          "acao": {
+            "enum": [
+              "acrescentar",
+              "desligar",
+              "religar",
+              "remover"
+            ],
+            "title": "Acao",
+            "type": "string"
+          },
+          "de": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "De",
+            "type": "string"
+          },
+          "motivo": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Motivo",
+            "type": "string"
+          },
+          "para": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Para",
+            "type": "string"
+          }
+        },
+        "required": [
+          "acao",
+          "de",
+          "para",
+          "motivo"
+        ],
+        "title": "CorpoDaCorrecao",
+        "type": "object"
+      },
       "CorpoDaFaltante": {
         "additionalProperties": false,
         "properties": {
@@ -2195,6 +2324,45 @@
         "title": "CorpoDoVoltar",
         "type": "object"
       },
+      "CorrecaoDaPlataforma": {
+        "additionalProperties": false,
+        "properties": {
+          "acao": {
+            "enum": [
+              "acrescentar",
+              "desligar"
+            ],
+            "title": "Acao",
+            "type": "string"
+          },
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "ja_no_base": {
+            "description": "O grafo base já reflete esta correção (a pesquisa a consolidou): ela não muda nada.",
+            "title": "Ja No Base",
+            "type": "boolean"
+          },
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          },
+          "para": {
+            "title": "Para",
+            "type": "string"
+          }
+        },
+        "required": [
+          "acao",
+          "de",
+          "para",
+          "motivo",
+          "ja_no_base"
+        ],
+        "title": "CorrecaoDaPlataforma",
+        "type": "object"
+      },
       "CorrecaoDaQuestao": {
         "additionalProperties": false,
         "description": "O corpo de ``PATCH /documents/{doc_id}/examples/{question_id}`` (#537).",
@@ -2244,6 +2412,21 @@
           "correta"
         ],
         "title": "CorrecaoDaQuestao",
+        "type": "object"
+      },
+      "CorrecaoGravada": {
+        "additionalProperties": false,
+        "properties": {
+          "plataforma_versao": {
+            "description": "A nova versão da camada da plataforma.",
+            "title": "Plataforma Versao",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plataforma_versao"
+        ],
+        "title": "CorrecaoGravada",
         "type": "object"
       },
       "CotaDaEscolaResposta": {
@@ -4552,6 +4735,12 @@
             "title": "Nos",
             "type": "array"
           },
+          "plataforma_versao": {
+            "default": 0,
+            "description": "Versão da camada da plataforma do recorte (#726); 0 sem correção.",
+            "title": "Plataforma Versao",
+            "type": "integer"
+          },
           "recorte": {
             "title": "Recorte",
             "type": "string"
@@ -4570,6 +4759,55 @@
           "escola_com_estudo"
         ],
         "title": "GrafoDaEscola",
+        "type": "object"
+      },
+      "GrafoDaPlataforma": {
+        "additionalProperties": false,
+        "properties": {
+          "arestas": {
+            "items": {
+              "$ref": "#/components/schemas/ArestaDaPlataforma"
+            },
+            "title": "Arestas",
+            "type": "array"
+          },
+          "correcoes": {
+            "items": {
+              "$ref": "#/components/schemas/CorrecaoDaPlataforma"
+            },
+            "title": "Correcoes",
+            "type": "array"
+          },
+          "nos": {
+            "items": {
+              "$ref": "#/components/schemas/No"
+            },
+            "title": "Nos",
+            "type": "array"
+          },
+          "plataforma_versao": {
+            "description": "Versão da camada da plataforma; 0 sem correção.",
+            "title": "Plataforma Versao",
+            "type": "integer"
+          },
+          "recorte": {
+            "title": "Recorte",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recorte",
+          "titulo",
+          "nos",
+          "arestas",
+          "correcoes",
+          "plataforma_versao"
+        ],
+        "title": "GrafoDaPlataforma",
         "type": "object"
       },
       "GroupPayload": {
@@ -7062,6 +7300,80 @@
           "motivo"
         ],
         "title": "MudancaNaTrilha",
+        "type": "object"
+      },
+      "MudancaNaTrilhaDaPlataforma": {
+        "additionalProperties": false,
+        "properties": {
+          "acao": {
+            "enum": [
+              "acrescentar",
+              "desligar",
+              "religar",
+              "remover"
+            ],
+            "title": "Acao",
+            "type": "string"
+          },
+          "alterado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alterado Em"
+          },
+          "alterado_por_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alterado Por Nome"
+          },
+          "alterado_por_papel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alterado Por Papel"
+          },
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          },
+          "para": {
+            "title": "Para",
+            "type": "string"
+          },
+          "versao": {
+            "title": "Versao",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "versao",
+          "acao",
+          "de",
+          "para",
+          "motivo"
+        ],
+        "title": "MudancaNaTrilhaDaPlataforma",
         "type": "object"
       },
       "No": {
@@ -11396,6 +11708,28 @@
           "erros_seguidos"
         ],
         "title": "Travado",
+        "type": "object"
+      },
+      "TrilhaDaPlataforma": {
+        "additionalProperties": false,
+        "properties": {
+          "mudancas": {
+            "items": {
+              "$ref": "#/components/schemas/MudancaNaTrilhaDaPlataforma"
+            },
+            "title": "Mudancas",
+            "type": "array"
+          },
+          "recorte": {
+            "title": "Recorte",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recorte",
+          "mudancas"
+        ],
+        "title": "TrilhaDaPlataforma",
         "type": "object"
       },
       "TrilhaDoEstudo": {
@@ -16853,6 +17187,161 @@
           }
         ],
         "summary": "Todas as escolas, inteiras e com o que falta de termos (só platform_admin)"
+      }
+    },
+    "/api/plataforma/grafo-bncc/{recorte}": {
+      "get": {
+        "description": "409 ``revisao_cega_aberta`` (com ``lotes``) para quem ainda revisa às cegas.",
+        "operationId": "grafo_da_plataforma_api_plataforma_grafo_bncc__recorte__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recorte",
+            "required": true,
+            "schema": {
+              "title": "Recorte",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Abre o grafo mesmo com a revisão cega do recorte aberta, que deixa de contar como medida (#652).",
+            "in": "query",
+            "name": "encerrar_medida",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Abre o grafo mesmo com a revisão cega do recorte aberta, que deixa de contar como medida (#652).",
+              "title": "Encerrar Medida",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrafoDaPlataforma"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O grafo BNCC do recorte com a correção da plataforma (#726)"
+      }
+    },
+    "/api/plataforma/grafo-bncc/{recorte}/arestas": {
+      "put": {
+        "operationId": "corrigir_aresta_api_plataforma_grafo_bncc__recorte__arestas_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recorte",
+            "required": true,
+            "schema": {
+              "title": "Recorte",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorpoDaCorrecao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrecaoGravada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Acrescenta, desliga, religa ou remove uma ligação na camada da plataforma (#726)"
+      }
+    },
+    "/api/plataforma/grafo-bncc/{recorte}/trilha": {
+      "get": {
+        "operationId": "trilha_api_plataforma_grafo_bncc__recorte__trilha_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recorte",
+            "required": true,
+            "schema": {
+              "title": "Recorte",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrilhaDaPlataforma"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quem corrigiu o quê no grafo da plataforma, quando e por quê (#726)"
       }
     },
     "/api/plataforma/ia-do-professor": {

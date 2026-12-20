@@ -1449,6 +1449,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plataforma/grafo-bncc/{recorte}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * O grafo BNCC do recorte com a correção da plataforma (#726)
+         * @description 409 ``revisao_cega_aberta`` (com ``lotes``) para quem ainda revisa às cegas.
+         */
+        get: operations["grafo_da_plataforma_api_plataforma_grafo_bncc__recorte__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/grafo-bncc/{recorte}/arestas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Acrescenta, desliga, religa ou remove uma ligação na camada da plataforma (#726) */
+        put: operations["corrigir_aresta_api_plataforma_grafo_bncc__recorte__arestas_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/grafo-bncc/{recorte}/trilha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quem corrigiu o quê no grafo da plataforma, quando e por quê (#726) */
+        get: operations["trilha_api_plataforma_grafo_bncc__recorte__trilha_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plataforma/ia-do-professor": {
         parameters: {
             query?: never;
@@ -2535,19 +2589,49 @@ export interface components {
         Aresta: {
             /**
              * Camada
+             * @description A camada que vale: base → plataforma (#726) → escola. ``conflito`` é a ligação da escola que fecharia ciclo com uma correção da plataforma e fica de fora.
              * @enum {string}
              */
-            camada: "base" | "acrescentada_pela_escola" | "desligada_pela_escola";
+            camada: "base" | "acrescentada_pela_escola" | "desligada_pela_escola" | "acrescentada_pela_plataforma" | "desligada_pela_plataforma" | "conflito";
             /** De */
             de: string;
             /**
              * Estado
-             * @description Estado no grafo base; ausente na aresta que a escola acrescentou.
+             * @description Estado no grafo base; ausente na aresta que não é do base.
              */
             estado?: ("revisada" | "sugerida") | null;
             /**
              * Motivo
-             * @description O motivo da aresta acrescentada.
+             * @description O motivo da escola, na ligação que ela acrescentou.
+             */
+            motivo?: string | null;
+            /** Motivo Da Plataforma */
+            motivo_da_plataforma?: string | null;
+            /** Para */
+            para: string;
+            /**
+             * Pela Plataforma
+             * @description O que a plataforma fez com a ligação, mesmo que a escola tenha mudado por cima (#726).
+             */
+            pela_plataforma?: ("acrescentada" | "desligada") | null;
+        };
+        /** ArestaDaPlataforma */
+        ArestaDaPlataforma: {
+            /**
+             * Camada
+             * @enum {string}
+             */
+            camada: "base" | "acrescentada_pela_plataforma" | "desligada_pela_plataforma";
+            /** De */
+            de: string;
+            /**
+             * Estado
+             * @description Estado no grafo base; ausente na aresta que a plataforma acrescentou.
+             */
+            estado?: ("revisada" | "sugerida") | null;
+            /**
+             * Motivo
+             * @description O motivo da correção.
              */
             motivo?: string | null;
             /** Para */
@@ -3148,6 +3232,20 @@ export interface components {
             /** Para */
             para: string;
         };
+        /** CorpoDaCorrecao */
+        CorpoDaCorrecao: {
+            /**
+             * Acao
+             * @enum {string}
+             */
+            acao: "acrescentar" | "desligar" | "religar" | "remover";
+            /** De */
+            de: string;
+            /** Motivo */
+            motivo: string;
+            /** Para */
+            para: string;
+        };
         /** CorpoDaFaltante */
         CorpoDaFaltante: {
             /** De */
@@ -3190,6 +3288,25 @@ export interface components {
              */
             versao: number;
         };
+        /** CorrecaoDaPlataforma */
+        CorrecaoDaPlataforma: {
+            /**
+             * Acao
+             * @enum {string}
+             */
+            acao: "acrescentar" | "desligar";
+            /** De */
+            de: string;
+            /**
+             * Ja No Base
+             * @description O grafo base já reflete esta correção (a pesquisa a consolidou): ela não muda nada.
+             */
+            ja_no_base: boolean;
+            /** Motivo */
+            motivo: string;
+            /** Para */
+            para: string;
+        };
         /**
          * CorrecaoDaQuestao
          * @description O corpo de ``PATCH /documents/{doc_id}/examples/{question_id}`` (#537).
@@ -3221,6 +3338,14 @@ export interface components {
              * @description O enunciado corrigido.
              */
             question: string;
+        };
+        /** CorrecaoGravada */
+        CorrecaoGravada: {
+            /**
+             * Plataforma Versao
+             * @description A nova versão da camada da plataforma.
+             */
+            plataforma_versao: number;
         };
         /** CotaDaEscolaResposta */
         CotaDaEscolaResposta: {
@@ -4115,6 +4240,30 @@ export interface components {
             escola_com_estudo: boolean;
             /** Nos */
             nos: components["schemas"]["No"][];
+            /**
+             * Plataforma Versao
+             * @description Versão da camada da plataforma do recorte (#726); 0 sem correção.
+             * @default 0
+             */
+            plataforma_versao?: number;
+            /** Recorte */
+            recorte: string;
+            /** Titulo */
+            titulo: string;
+        };
+        /** GrafoDaPlataforma */
+        GrafoDaPlataforma: {
+            /** Arestas */
+            arestas: components["schemas"]["ArestaDaPlataforma"][];
+            /** Correcoes */
+            correcoes: components["schemas"]["CorrecaoDaPlataforma"][];
+            /** Nos */
+            nos: components["schemas"]["No"][];
+            /**
+             * Plataforma Versao
+             * @description Versão da camada da plataforma; 0 sem correção.
+             */
+            plataforma_versao: number;
             /** Recorte */
             recorte: string;
             /** Titulo */
@@ -5087,6 +5236,28 @@ export interface components {
              * @description No voltar, a versão restaurada.
              */
             para_versao?: number | null;
+            /** Versao */
+            versao: number;
+        };
+        /** MudancaNaTrilhaDaPlataforma */
+        MudancaNaTrilhaDaPlataforma: {
+            /**
+             * Acao
+             * @enum {string}
+             */
+            acao: "acrescentar" | "desligar" | "religar" | "remover";
+            /** Alterado Em */
+            alterado_em?: string | null;
+            /** Alterado Por Nome */
+            alterado_por_nome?: string | null;
+            /** Alterado Por Papel */
+            alterado_por_papel?: string | null;
+            /** De */
+            de: string;
+            /** Motivo */
+            motivo: string;
+            /** Para */
+            para: string;
             /** Versao */
             versao: number;
         };
@@ -6980,6 +7151,13 @@ export interface components {
             erros_seguidos: number;
             /** Skill */
             skill: string;
+        };
+        /** TrilhaDaPlataforma */
+        TrilhaDaPlataforma: {
+            /** Mudancas */
+            mudancas: components["schemas"]["MudancaNaTrilhaDaPlataforma"][];
+            /** Recorte */
+            recorte: string;
         };
         /**
          * TrilhaDoEstudo
@@ -10093,6 +10271,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EscolaCompleta"][];
+                };
+            };
+        };
+    };
+    grafo_da_plataforma_api_plataforma_grafo_bncc__recorte__get: {
+        parameters: {
+            query?: {
+                /** @description Abre o grafo mesmo com a revisão cega do recorte aberta, que deixa de contar como medida (#652). */
+                encerrar_medida?: boolean;
+            };
+            header?: never;
+            path: {
+                recorte: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrafoDaPlataforma"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    corrigir_aresta_api_plataforma_grafo_bncc__recorte__arestas_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recorte: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorpoDaCorrecao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrecaoGravada"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trilha_api_plataforma_grafo_bncc__recorte__trilha_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recorte: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrilhaDaPlataforma"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

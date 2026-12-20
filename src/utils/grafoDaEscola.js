@@ -13,8 +13,20 @@ export { layoutDoGrafo }
 
 export const MOTIVO_MAX = 500
 
-/** Os quatro estados que a tela desenha, na ordem da legenda. */
-export const ESTADOS = Object.freeze(['sugerida', 'revisada', 'acrescentada', 'desligada'])
+/**
+ * Os estados que a tela desenha, na ordem da legenda. Os três últimos só
+ * aparecem no grafo da escola, por baixo do ajuste dela: a correção da
+ * plataforma (adapt2learn#726), que vale para todas as escolas.
+ */
+export const ESTADOS = Object.freeze([
+  'sugerida',
+  'revisada',
+  'acrescentada',
+  'desligada',
+  'da_plataforma',
+  'fora_pela_plataforma',
+  'conflito',
+])
 
 /**
  * A legenda: cada estado tem traço próprio além da cor, para não depender só
@@ -25,12 +37,47 @@ export const LEGENDA = Object.freeze([
   { estado: 'revisada', rotulo: 'revisada', traco: 'cheio' },
   { estado: 'acrescentada', rotulo: 'acrescentada pela escola', traco: 'cheio-com-ponto' },
   { estado: 'desligada', rotulo: 'desligada nesta escola', traco: 'pontilhado-riscado' },
+  {
+    estado: 'da_plataforma',
+    rotulo: 'acrescentada pela plataforma',
+    traco: 'cheio-com-quadrado',
+  },
+  {
+    estado: 'fora_pela_plataforma',
+    rotulo: 'desligada pela plataforma',
+    traco: 'pontilhado-fino',
+  },
+  { estado: 'conflito', rotulo: 'em conflito com a plataforma', traco: 'tracejado-longo' },
 ])
+
+/**
+ * Na tela de admin, a camada que se edita é a da plataforma: o que ela
+ * acrescenta ou desliga ocupa os estados "acrescentada" e "desligada".
+ */
+export const LEGENDA_DA_PLATAFORMA = Object.freeze([
+  LEGENDA[0],
+  LEGENDA[1],
+  { estado: 'acrescentada', rotulo: 'acrescentada pela plataforma', traco: 'cheio-com-ponto' },
+  { estado: 'desligada', rotulo: 'desligada pela plataforma', traco: 'pontilhado-riscado' },
+])
+
+/** A legenda da camada que a tela edita: `escola` (padrão) ou `plataforma`. */
+export const legendaDaCamada = camadaEditada =>
+  camadaEditada === 'plataforma' ? LEGENDA_DA_PLATAFORMA : LEGENDA
+
+/** O rótulo do selo de cada estado, na camada que a tela edita. */
+export function rotuloDoEstado(estado, camadaEditada) {
+  if (estado === 'sugerida') return SELO_SUGERIDA
+  return legendaDaCamada(camadaEditada).find(l => l.estado === estado)?.rotulo ?? estado
+}
 
 export const SELO_SUGERIDA = 'sugerida automaticamente'
 
 export const AVISO_DO_TOPO =
   'O grafo vem montado; o sugerido ainda não foi revisado por especialista.'
+
+export const AVISO_DO_TOPO_DA_PLATAFORMA =
+  'O grafo vem montado e vale sem revisão. O que você corrigir aqui vale para todas as escolas, por baixo do ajuste de cada uma. O arquivo do grafo não muda: a pesquisa leva as correções para ele depois.'
 
 export const AVISO_DE_ESTUDO =
   'Escola com estudo: suas mudanças ficam gravadas, mas não mudam as questões sem decisão de quem conduz o estudo.'
@@ -38,23 +85,39 @@ export const AVISO_DE_ESTUDO =
 export const AVISO_DA_REVISAO_CEGA =
   'Abrir o grafo encerra sua participação na revisão cega deste recorte.'
 
+/** As camadas em que a ligação não vale (ela aparece para poder religar). */
+const CAMADAS_INATIVAS = new Set(['desligada_pela_escola', 'desligada_pela_plataforma', 'conflito'])
+
 /**
- * O estado de uma ligação como a rota devolve: a camada da escola manda
- * (`acrescentada_pela_escola`, `desligada_pela_escola`); na do base, vale o
- * `estado` (`revisada`, ou `sugerida` por padrão).
+ * O estado de uma ligação como a rota devolve. A camada que a tela edita
+ * (`camadaEditada`: `escola`, padrão, ou `plataforma`) é "acrescentada" ou
+ * "desligada"; no grafo da escola, a correção da plataforma por baixo tem
+ * estado próprio; no resto vale o `estado` do base (`revisada`, ou `sugerida`
+ * por padrão).
  */
-export function estadoDaAresta(aresta) {
+export function estadoDaAresta(aresta, camadaEditada = 'escola') {
   const camada = aresta?.camada
-  if (camada === 'acrescentada_pela_escola') return 'acrescentada'
-  if (camada === 'desligada_pela_escola') return 'desligada'
+  if (camadaEditada === 'plataforma') {
+    if (camada === 'acrescentada_pela_plataforma') return 'acrescentada'
+    if (camada === 'desligada_pela_plataforma') return 'desligada'
+  } else {
+    if (camada === 'acrescentada_pela_escola') return 'acrescentada'
+    if (camada === 'desligada_pela_escola') return 'desligada'
+    if (camada === 'acrescentada_pela_plataforma') return 'da_plataforma'
+    if (camada === 'desligada_pela_plataforma') return 'fora_pela_plataforma'
+    if (camada === 'conflito') return 'conflito'
+  }
   return aresta?.estado === 'revisada' ? 'revisada' : 'sugerida'
 }
 
+/** Se a ligação vale (não está desligada em camada nenhuma, nem em conflito). */
+export const arestaAtiva = aresta => !CAMADAS_INATIVAS.has(aresta?.camada)
+
 const lista = v => (Array.isArray(v) ? v : [])
 
-/** As ligações que valem na escola: tudo menos as desligadas. */
+/** As ligações que valem: tudo menos as desligadas e as em conflito. */
 export function arestasAtivas(arestas) {
-  return lista(arestas).filter(a => a?.de && a?.para && estadoDaAresta(a) !== 'desligada')
+  return lista(arestas).filter(a => a?.de && a?.para && arestaAtiva(a))
 }
 
 /**
@@ -63,26 +126,29 @@ export function arestasAtivas(arestas) {
  * @returns {{ antes: {codigo: string, estado: string, aresta: object}[],
  *   depois: {codigo: string, estado: string, aresta: object}[] }}
  */
-export function vizinhos(arestas, codigo) {
+export function vizinhos(arestas, codigo, camadaEditada = 'escola') {
   const antes = []
   const depois = []
   for (const a of lista(arestas)) {
     if (!a?.de || !a?.para || !codigo) continue
-    if (a.para === codigo) antes.push({ codigo: a.de, estado: estadoDaAresta(a), aresta: a })
-    if (a.de === codigo) depois.push({ codigo: a.para, estado: estadoDaAresta(a), aresta: a })
+    const estado = estadoDaAresta(a, camadaEditada)
+    if (a.para === codigo) antes.push({ codigo: a.de, estado, aresta: a })
+    if (a.de === codigo) depois.push({ codigo: a.para, estado, aresta: a })
   }
   const ordem = (x, y) => x.codigo.localeCompare(y.codigo)
   return { antes: antes.sort(ordem), depois: depois.sort(ordem) }
 }
 
 /**
- * As ações de uma ligação. "Remover" só na acrescentada pela escola; nas do
- * base, "desligar" ou "religar".
+ * As ações de uma ligação. "Remover" na acrescentada pela camada que a tela
+ * edita (e na da escola em conflito); "religar" na desligada, inclusive a que
+ * a plataforma desligou (a escola a religa só para ela); nas outras,
+ * "desligar".
  */
-export function acoesDaAresta(aresta) {
-  const estado = estadoDaAresta(aresta)
-  if (estado === 'acrescentada') return ['remover']
-  if (estado === 'desligada') return ['religar']
+export function acoesDaAresta(aresta, camadaEditada = 'escola') {
+  const estado = estadoDaAresta(aresta, camadaEditada)
+  if (estado === 'acrescentada' || estado === 'conflito') return ['remover']
+  if (estado === 'desligada' || estado === 'fora_pela_plataforma') return ['religar']
   return ['desligar']
 }
 
@@ -147,7 +213,7 @@ export function caminhoEntre(arestas, origem, destino) {
  * Valida "acrescentar ligação" antes do PUT (o backend recusa igual, com 422).
  * @returns {{ ok: true } | { ok: false, erro: string, ciclo?: string[] }}
  */
-export function validarAcrescimo({ de, para } = {}, nos, arestas) {
+export function validarAcrescimo({ de, para } = {}, nos, arestas, camadaEditada = 'escola') {
   const codigos = new Set(lista(nos).map(n => n?.codigo))
   if (!de || !para) return { ok: false, erro: 'Escolha as duas habilidades.' }
   if (!codigos.has(de) || !codigos.has(para)) {
@@ -156,9 +222,24 @@ export function validarAcrescimo({ de, para } = {}, nos, arestas) {
   if (de === para) return { ok: false, erro: 'Escolha duas habilidades diferentes.' }
   const mesma = lista(arestas).find(a => a?.de === de && a?.para === para)
   if (mesma) {
-    return estadoDaAresta(mesma) === 'desligada'
-      ? { ok: false, erro: 'Essa ligação existe e está desligada nesta escola. Use "Religar".' }
-      : { ok: false, erro: 'Essa ligação já está no grafo.' }
+    const estado = estadoDaAresta(mesma, camadaEditada)
+    if (estado === 'desligada') {
+      const onde = camadaEditada === 'plataforma' ? 'pela plataforma' : 'nesta escola'
+      return { ok: false, erro: `Essa ligação existe e está desligada ${onde}. Use "Religar".` }
+    }
+    if (estado === 'fora_pela_plataforma') {
+      return {
+        ok: false,
+        erro: 'A plataforma desligou essa ligação. Use "Religar" para ela valer nesta escola.',
+      }
+    }
+    if (estado === 'conflito') {
+      return {
+        ok: false,
+        erro: 'A escola já acrescentou essa ligação, mas ela fecha um ciclo com uma correção da plataforma.',
+      }
+    }
+    return { ok: false, erro: 'Essa ligação já está no grafo.' }
   }
   const volta = caminhoEntre(arestas, para, de)
   if (volta) {
@@ -179,7 +260,9 @@ const TEXTOS_DO_422 = Object.freeze({
   nao_esta_no_grafo_base: 'Essa ligação não é do grafo base: use "Remover".',
   ja_desligada: 'Essa ligação já está desligada nesta escola.',
   nao_esta_desligada: 'Essa ligação não está desligada.',
-  nao_foi_acrescentada: 'Só dá para remover ligação acrescentada pela escola.',
+  nao_foi_acrescentada: 'Só dá para remover ligação que foi acrescentada aqui.',
+  desligada_pela_plataforma:
+    'A plataforma desligou essa ligação. Use "Religar" para ela valer nesta escola.',
   sem_motivo: 'Diga o motivo da mudança.',
   ciclo: 'Essa mudança fecharia um ciclo.',
   ano_fora_do_recorte: 'Esse ano não faz parte deste grafo.',
@@ -198,7 +281,7 @@ export function mensagemDoErroDoAjuste(erro) {
   if (erro?.status === 409) {
     return 'Alguém mudou o grafo ao mesmo tempo. Recarregue para ver a versão nova.'
   }
-  if (erro?.status === 403) return 'Sua conta não pode fazer essa mudança no grafo desta escola.'
+  if (erro?.status === 403) return 'Sua conta não pode fazer essa mudança neste grafo.'
   return 'Não deu para gravar a mudança. Tente de novo.'
 }
 
@@ -209,7 +292,7 @@ export function mensagemDoErroDoGrafo(erro) {
     return 'O grafo da escola não está ligado para a sua escola. Fale com a administração da plataforma.'
   }
   if (motivo === 'recorte_desconhecido') return 'Esse grafo não existe.'
-  if (erro?.status === 403) return 'Sua conta não abre o grafo desta escola.'
+  if (erro?.status === 403) return 'Sua conta não abre este grafo.'
   return 'Não foi possível carregar o grafo. Confira a internet e tente de novo.'
 }
 

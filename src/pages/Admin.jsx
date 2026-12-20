@@ -38,6 +38,7 @@ import { useEscolas } from '../hooks/useEscolas'
 import { abaInicial, abasVisiveis } from '../auth/abasDoAdmin'
 import { recursoLigado } from '../utils/recursos'
 import CartoesDaRevisaoDoGrafo from './teacher/CartoesDaRevisaoDoGrafo'
+import CartoesDoGrafoDaPlataforma from './admin/CartoesDoGrafoDaPlataforma'
 
 const ADMIN_TABS = [
   { id: 'metrics', label: 'Métricas', icon: <LuChartColumn size={16} /> },
@@ -145,6 +146,7 @@ export default function Admin() {
       {(catalogo.marca === 'sim' || recursoLigado('revisao_grafo_bncc', profile)) && (
         <CartoesDaRevisaoDoGrafo style={{ marginBottom: 16 }} />
       )}
+      {catalogo.marca === 'sim' && <CartoesDoGrafoDaPlataforma style={{ marginBottom: 16 }} />}
 
       {inicio.esperar && !escolhida ? (
         <Loader label="Conferindo o acesso…" />
