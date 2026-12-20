@@ -1,4 +1,4 @@
-matheus-prandini/adapt2learn@5e321b9 (main, depois da adapt2learn#729: correção do grafo pela plataforma, #726; traz também a #728, rodadas da simulação, #725)
+matheus-prandini/adapt2learn@5e321b9 (main, depois da adapt2learn#729: correção do grafo pela plataforma, #726; inclui a #728)
 contrato/game.schema.json e contrato/jogo.openapi.json (manifesto e recorte dos jogos, ADR 0012):
 matheus-prandini/adapt2learn@7c096de (main, depois da adapt2learn#614/#611: adaptacao no manifesto e atualizacao/replanejar_apos no plano, ADR 0021)
 
