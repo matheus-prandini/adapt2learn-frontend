@@ -13,7 +13,7 @@ describe('abasVisiveis (#141)', () => {
   })
   it('marca platform_admin: as nove abas', () => {
     expect(abasVisiveis('sim')).toEqual([...TODAS_AS_ABAS])
-    expect(abasVisiveis('sim')).toHaveLength(12)
+    expect(abasVisiveis('sim')).toHaveLength(13)
   })
   it('IA do professor (#221) é aba da plataforma: o professor não a vê', () => {
     expect(abasVisiveis('sim')).toContain('ia-professor')
