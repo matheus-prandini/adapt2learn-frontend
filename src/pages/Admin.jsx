@@ -13,6 +13,7 @@ import {
   LuSchool,
   LuSparkles,
   LuBot,
+  LuFlaskConical,
 } from 'react-icons/lu'
 import { listGamesWithIcons } from '../api/games'
 import { useProfile } from '../auth/ProfileContext'
@@ -30,6 +31,7 @@ import EscolasTab from './admin/EscolasTab'
 import CustoDeIaTab from './admin/CustoDeIaTab'
 import IaDosJogosTab from './admin/IaDosJogosTab'
 import IaDoProfessorTab from './admin/IaDoProfessorTab'
+import SimulacaoTab from './admin/SimulacaoTab'
 import { veCustoDeIa } from '../utils/custoDeIa'
 import { escolaInicial } from './admin/escolaInicial'
 import { useEscolas } from '../hooks/useEscolas'
@@ -51,6 +53,8 @@ const ADMIN_TABS = [
   { id: 'custo-ia', label: 'Custo de IA', icon: <LuSparkles size={16} /> },
   { id: 'ia-jogos', label: 'IA dos jogos', icon: <LuBot size={16} /> },
   { id: 'ia-professor', label: 'IA do professor', icon: <LuSparkles size={16} /> },
+  // Alunos simulados (fe#266): a API só existe na homologação; fora dela a aba explica.
+  { id: 'simulacao', label: 'Simulação', icon: <LuFlaskConical size={16} /> },
 ]
 
 /**
@@ -198,6 +202,7 @@ export default function Admin() {
         {veCustoDeIa(profile) && panel('custo-ia', <CustoDeIaTab />)}
         {veCustoDeIa(profile) && panel('ia-jogos', <IaDosJogosTab />)}
         {veCustoDeIa(profile) && panel('ia-professor', <IaDoProfessorTab />)}
+        {veCustoDeIa(profile) && panel('simulacao', <SimulacaoTab />)}
       </div>
     </AppShell>
   )

@@ -1502,6 +1502,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plataforma/simulacao/rodadas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rodadas de comparação dos diagnósticos com alunos simulados (só platform_admin, homologação)
+         * @description O resumo de cada rodada gravada, da mais recente para a mais antiga.
+         *
+         *     Só dado sintético. Rodada sem ``resumo.json`` (escrita que caiu no meio)
+         *     não aparece até ser reenviada.
+         */
+        get: operations["listar_rodadas_api_plataforma_simulacao_rodadas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/simulacao/rodadas/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Uma rodada de comparação dos diagnósticos, sessão a sessão (só platform_admin, homologação)
+         * @description A rodada como foi gravada: estatística, e por perfil e sessão o que cada
+         *     método disse, o que a régua concluiu e as respostas do aluno simulado.
+         */
+        get: operations["ler_rodada_api_plataforma_simulacao_rodadas__run_id__get"];
+        /**
+         * Grava a cópia de uma rodada de alunos simulados (só platform_admin, homologação)
+         * @description Idempotente: 201 na primeira vez, 200 com o mesmo conteúdo, 409 com outro.
+         *
+         *     O corpo é uma lista fechada de campos (``extra="forbid"`` em todo nível):
+         *     nenhum uid, e-mail ou nome cabe nele.
+         */
+        put: operations["gravar_rodada_api_plataforma_simulacao_rodadas__run_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/professor/ia/cota": {
         parameters: {
             query?: never;
@@ -2402,6 +2453,10 @@ export interface components {
             metodos?: {
                 [key: string]: string;
             } | null;
+            /** Modelos */
+            modelos?: {
+                [key: string]: string;
+            } | null;
             /** Motivo */
             motivo: string;
             /** Nome */
@@ -2972,6 +3027,13 @@ export interface components {
         ConflitoDoEstudo: {
             detail: components["schemas"]["DetalheDoConflitoDoEstudo"];
         };
+        /** Contagem */
+        Contagem: {
+            /** K */
+            k: number;
+            /** N */
+            n: number;
+        };
         /** ContagemDaCamada */
         ContagemDaCamada: {
             /**
@@ -3052,6 +3114,12 @@ export interface components {
              * @description A versão da tabela de sílabas usada.
              */
             versao_da_tabela: string;
+        };
+        /** ContraOPrimeiro */
+        ContraOPrimeiro: {
+            achou?: components["schemas"]["McNemar"] | null;
+            falso_alarme?: components["schemas"]["McNemar"] | null;
+            falso_alarme_sem_evidencia?: components["schemas"]["McNemar"] | null;
         };
         /** ConviteDaEscola */
         ConviteDaEscola: {
@@ -3359,6 +3427,36 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * DiagnosticoDoMetodo
+         * @description O que um método disse numa sessão e o que a régua concluiu (gravado na rodada).
+         */
+        DiagnosticoDoMetodo: {
+            /**
+             * Achou Todas
+             * @description Nulo quando o perfil não tem fraqueza plantada.
+             */
+            achou_todas?: boolean | null;
+            /** Citadas */
+            citadas?: string[];
+            /** Falso Alarme */
+            falso_alarme?: string[];
+            /**
+             * Falso Alarme Sem Evidencia
+             * @description #716; nulo se a rodada não gravou.
+             */
+            falso_alarme_sem_evidencia?: string[] | null;
+            /** Insights */
+            insights?: components["schemas"]["InsightDaRodada"][];
+            /** Metodo */
+            metodo: string;
+            /** Padrao Nomeado */
+            padrao_nomeado?: boolean | null;
+            /** Sinal Com Evidencia */
+            sinal_com_evidencia?: string[] | null;
+            /** Sinal Com Evidencia Cauteloso */
+            sinal_com_evidencia_cauteloso?: string[] | null;
+        };
+        /**
          * DocumentoComQuestoes
          * @description Documento da escola com questões nesta habilidade, que quem chama abre na mesa.
          */
@@ -3543,6 +3641,27 @@ export interface components {
             ativo: boolean;
             /** Versao */
             versao: string | null;
+        };
+        /**
+         * EstatisticaDaRodada
+         * @description A que o executor gravou (#625): IC de Wilson e McNemar exato contra o 1º.
+         */
+        EstatisticaDaRodada: {
+            /** Leitura */
+            leitura?: string | null;
+            /** Metodos */
+            metodos: components["schemas"]["EstatisticaDoMetodo"][];
+            /** Primeiro */
+            primeiro: string;
+        };
+        /** EstatisticaDoMetodo */
+        EstatisticaDoMetodo: {
+            achou?: components["schemas"]["Proporcao"] | null;
+            contra_o_primeiro?: components["schemas"]["ContraOPrimeiro"] | null;
+            falso_alarme?: components["schemas"]["Proporcao"] | null;
+            falso_alarme_sem_evidencia?: components["schemas"]["Proporcao"] | null;
+            /** Metodo */
+            metodo: string;
         };
         /** EvaluateReportResponse */
         EvaluateReportResponse: {
@@ -4219,6 +4338,23 @@ export interface components {
             titulo: string;
         };
         /**
+         * InsightDaRodada
+         * @description Um insight do diagnóstico, como a API o devolveu, e o que a régua leu nele.
+         */
+        InsightDaRodada: {
+            /** Area */
+            area?: string | null;
+            /**
+             * Citadas
+             * @description Habilidades que a régua achou neste insight (area + error_pattern). Nulo quando a rodada não gravou a atribuição por insight.
+             */
+            citadas?: string[] | null;
+            /** Error Pattern */
+            error_pattern?: string | null;
+            /** Recommendation */
+            recommendation?: string | null;
+        };
+        /**
          * ItemDoBancoDePalavras
          * @description Uma palavra com banda e sondagem. Não classificada vem com `classified: false`.
          */
@@ -4641,6 +4777,19 @@ export interface components {
             /** Prerequisitos */
             prerequisitos: components["schemas"]["PrerequisitoDoMapa"][];
         };
+        /** McNemar */
+        McNemar: {
+            /** B */
+            b: number;
+            /** C */
+            c: number;
+            /** Dentro Do Acaso */
+            dentro_do_acaso: boolean;
+            /** P */
+            p: number;
+            /** Pares */
+            pares: number;
+        };
         /**
          * MedicaoDaModeracao
          * @description Quanto a moderação acerta no conjunto sintético em português (ADR 0015 §3).
@@ -4784,6 +4933,24 @@ export interface components {
              * @example 60
              */
             minutos?: number | null;
+        };
+        /**
+         * MetodoDaRodada
+         * @description Um método comparado na rodada, na ordem do placar (o 1º é a referência).
+         */
+        MetodoDaRodada: {
+            /** Chamadas De Modelo */
+            chamadas_de_modelo?: number | null;
+            /**
+             * Custo Usd
+             * @description Custo do bloco do método.
+             */
+            custo_usd?: number | null;
+            /**
+             * Metodo
+             * @description Ex.: padrao, crewai.report_generator@evidencia3.
+             */
+            metodo: string;
         };
         /**
          * MetricasGerais
@@ -5001,6 +5168,13 @@ export interface components {
             tokens_entrada: number;
             /** Tokens Saida */
             tokens_saida: number;
+        };
+        /** NomeDaHabilidade */
+        NomeDaHabilidade: {
+            /** Id */
+            id: string;
+            /** Nome */
+            nome: string;
         };
         /** NotasDaFrase */
         NotasDaFrase: {
@@ -5457,6 +5631,27 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** PerfilDaRodada */
+        PerfilDaRodada: {
+            /**
+             * Controle
+             * @description Perfil sem fraqueza plantada.
+             */
+            controle: boolean;
+            /** Nome */
+            nome: string;
+            /**
+             * Padrao
+             * @description Regra de erro plantada.
+             */
+            padrao?: string | null;
+            /** Perfil */
+            perfil: string;
+            /** Plantadas */
+            plantadas?: string[];
+            /** Sessoes */
+            sessoes: components["schemas"]["SessaoDaRodada"][];
+        };
         /** PersonalizationConfigBody */
         PersonalizationConfigBody: {
             /**
@@ -5670,6 +5865,18 @@ export interface components {
             /** Tentativas Sem Tempo */
             tentativas_sem_tempo: number;
         };
+        /** Proporcao */
+        Proporcao: {
+            /**
+             * Ic95
+             * @description IC de Wilson, 95%.
+             */
+            ic95: number[];
+            /** K */
+            k: number;
+            /** N */
+            n: number;
+        };
         /**
          * QuestionarioSalvo
          * @description `POST /questionnaire`. `saved_at` é o `isoformat()` da hora do servidor.
@@ -5870,6 +6077,31 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * RespostaDoAlunoSimulado
+         * @description Uma resposta do aluno simulado (#716). Só dado sintético.
+         */
+        RespostaDoAlunoSimulado: {
+            /** Acertou */
+            acertou: boolean;
+            /** Alternativas */
+            alternativas: string[];
+            /** Enunciado */
+            enunciado: string;
+            /** Escolhida */
+            escolhida: string;
+            /** Habilidade */
+            habilidade: string;
+            /** Item */
+            item: string;
+            /**
+             * Motivo
+             * @description sabe, chute, regra, descuido…
+             */
+            motivo: string;
+            /** Tempo S */
+            tempo_s: number;
+        };
         /** RespostaGravada */
         RespostaGravada: {
             /** Par Id */
@@ -5953,6 +6185,41 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * ResumoDaRodada
+         * @description O que a lista de rodadas mostra (``resumo.json``).
+         */
+        ResumoDaRodada: {
+            /**
+             * Com Respostas
+             * @description A rodada gravou as respostas por item.
+             */
+            com_respostas: boolean;
+            /** Metodos */
+            metodos: components["schemas"]["ResumoDoMetodo"][];
+            /** Perfis */
+            perfis: string[];
+            /**
+             * Quando
+             * Format: date-time
+             */
+            quando: string;
+            /** Repeticoes */
+            repeticoes: number;
+            /** Rotulo */
+            rotulo: string;
+            /** Run Id */
+            run_id: string;
+            /**
+             * Sessoes
+             * @description Sessões por método (perfis × repetições).
+             */
+            sessoes: number;
+            /** Sha */
+            sha?: string | null;
+            /** Tag */
+            tag?: string | null;
+        };
         /** ResumoDoLote */
         ResumoDoLote: {
             /**
@@ -5983,6 +6250,19 @@ export interface components {
              * @default false
              */
             viu_o_grafo?: boolean;
+        };
+        /** ResumoDoMetodo */
+        ResumoDoMetodo: {
+            /** @description Sessões com fraqueza plantada em que citou todas. */
+            achou?: components["schemas"]["Contagem"] | null;
+            /** Custo Usd */
+            custo_usd?: number | null;
+            /** @description Sessões com habilidade citada e não plantada. */
+            falso_alarme: components["schemas"]["Contagem"];
+            /** @description #716; nulo se alguma sessão não gravou. */
+            falso_alarme_sem_evidencia?: components["schemas"]["Contagem"] | null;
+            /** Metodo */
+            metodo: string;
         };
         /** Revisor */
         Revisor: {
@@ -6017,6 +6297,104 @@ export interface components {
             revisores: components["schemas"]["Revisor"][];
             /** Total Pares */
             total_pares: number;
+        };
+        /** RodadaComId */
+        RodadaComId: {
+            /**
+             * Aviso
+             * @default
+             */
+            aviso?: string;
+            estatistica?: components["schemas"]["EstatisticaDaRodada"] | null;
+            /** Habilidades */
+            habilidades?: components["schemas"]["NomeDaHabilidade"][];
+            /** Metodos */
+            metodos: components["schemas"]["MetodoDaRodada"][];
+            /** Perfis */
+            perfis: components["schemas"]["PerfilDaRodada"][];
+            /**
+             * Quando
+             * Format: date-time
+             */
+            quando: string;
+            /** Repeticoes */
+            repeticoes: number;
+            /**
+             * Rotulo
+             * @default
+             */
+            rotulo?: string;
+            /** Run Id */
+            run_id: string;
+            /** Semente */
+            semente?: number | null;
+            /** Sha */
+            sha?: string | null;
+            /** Tag */
+            tag?: string | null;
+            /**
+             * Versao Do Formato
+             * @default 1
+             * @constant
+             */
+            versao_do_formato?: 1;
+        };
+        /**
+         * RodadaDaSimulacao
+         * @description Uma comparação de métodos de diagnóstico sobre alunos simulados (o corpo do ``PUT``).
+         */
+        RodadaDaSimulacao: {
+            /**
+             * Aviso
+             * @default
+             */
+            aviso?: string;
+            estatistica?: components["schemas"]["EstatisticaDaRodada"] | null;
+            /** Habilidades */
+            habilidades?: components["schemas"]["NomeDaHabilidade"][];
+            /** Metodos */
+            metodos: components["schemas"]["MetodoDaRodada"][];
+            /** Perfis */
+            perfis: components["schemas"]["PerfilDaRodada"][];
+            /**
+             * Quando
+             * Format: date-time
+             */
+            quando: string;
+            /** Repeticoes */
+            repeticoes: number;
+            /**
+             * Rotulo
+             * @default
+             */
+            rotulo?: string;
+            /** Semente */
+            semente?: number | null;
+            /** Sha */
+            sha?: string | null;
+            /** Tag */
+            tag?: string | null;
+            /**
+             * Versao Do Formato
+             * @default 1
+             * @constant
+             */
+            versao_do_formato?: 1;
+        };
+        /** RodadaGravada */
+        RodadaGravada: {
+            /** Run Id */
+            run_id: string;
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "gravada" | "ja_gravada";
+        };
+        /** RodadasDaSimulacao */
+        RodadasDaSimulacao: {
+            /** Rodadas */
+            rodadas: components["schemas"]["ResumoDaRodada"][];
         };
         /**
          * RosterDoEstudo
@@ -6165,6 +6543,28 @@ export interface components {
             tempo_respondendo_ms: number;
             /** Tentativas */
             tentativas: number;
+        };
+        /** SessaoDaRodada */
+        SessaoDaRodada: {
+            /**
+             * Acertos Por Habilidade
+             * @description Habilidade → 'k/n' nesta sessão.
+             */
+            acertos_por_habilidade: {
+                [key: string]: string;
+            };
+            /**
+             * Diagnosticos
+             * @description Um por método, na ordem de ``metodos``.
+             */
+            diagnosticos: components["schemas"]["DiagnosticoDoMetodo"][];
+            /** Repeticao */
+            repeticao: number;
+            /**
+             * Respostas
+             * @description Nulo quando a rodada não gravou (antes da #716).
+             */
+            respostas?: components["schemas"]["RespostaDoAlunoSimulado"][] | null;
         };
         /** SessionCreate */
         SessionCreate: {
@@ -9819,6 +10219,119 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MedicaoDaModeracao"];
+                };
+            };
+        };
+    };
+    listar_rodadas_api_plataforma_simulacao_rodadas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RodadasDaSimulacao"];
+                };
+            };
+        };
+    };
+    ler_rodada_api_plataforma_simulacao_rodadas__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description O run do GitHub Actions que produziu a rodada. */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RodadaComId"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gravar_rodada_api_plataforma_simulacao_rodadas__run_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "content-length"?: number | null;
+            };
+            path: {
+                /** @description O run do GitHub Actions que produziu a rodada. */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RodadaDaSimulacao"];
+            };
+        };
+        responses: {
+            /** @description O mesmo conteúdo já estava gravado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RodadaGravada"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RodadaGravada"];
+                };
+            };
+            /** @description Já há outra rodada gravada com este run_id. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Corpo acima de 8 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

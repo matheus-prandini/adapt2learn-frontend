@@ -1,0 +1,264 @@
+/* Aba Simulação do /admin (fe#266). Só no chunk do admin (lazy). */
+
+.sim-titulo {
+  font-family: var(--a2l-font-display);
+  font-size: var(--a2l-text-2xl);
+  line-height: 1.2;
+  margin: 0 0 6px;
+}
+.sim-grade {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.sim-secao {
+  margin-top: 30px;
+}
+.sim-num {
+  font-family: var(--a2l-font-display);
+  font-size: var(--a2l-text-2xl);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.sim-num--falso {
+  color: var(--a2l-danger);
+}
+.sim-num--evid {
+  color: var(--a2l-info);
+}
+.sim-num--achou {
+  color: var(--a2l-success);
+}
+.sim-barra {
+  height: 6px;
+  border-radius: var(--a2l-radius-pill);
+  background: var(--a2l-surface-2);
+  border: 1px solid var(--a2l-line-soft);
+  overflow: hidden;
+  margin: 4px 0 10px;
+}
+.sim-barra > span {
+  display: block;
+  height: 100%;
+}
+.sim-linha-num {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.sim-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* Mapa perfil × método */
+.sim-mapa td {
+  vertical-align: top;
+}
+.sim-celula {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--a2l-line-soft);
+  border-radius: var(--a2l-radius-sm);
+  padding: 8px 10px;
+  cursor: pointer;
+  color: var(--a2l-ink-800);
+  font: inherit;
+  font-size: var(--a2l-text-sm);
+}
+.sim-celula:hover {
+  border-color: var(--a2l-brand-400);
+}
+.sim-celula strong {
+  font-size: var(--a2l-text-md);
+}
+.sim-evid {
+  color: var(--a2l-info);
+  font-weight: 600;
+}
+
+/* Lista de sessões que discordam */
+.sim-lista {
+  display: grid;
+  gap: 8px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.sim-item {
+  text-align: left;
+  border: 1px solid var(--a2l-line);
+  background: var(--a2l-surface);
+  border-radius: var(--a2l-radius-sm);
+  padding: 10px 12px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--a2l-ink-800);
+}
+.sim-item:hover {
+  border-color: var(--a2l-brand-400);
+}
+
+/* Debug */
+.sim-sessoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+.sim-sessao {
+  min-width: 46px;
+  border: 1px solid var(--a2l-line);
+  background: var(--a2l-surface);
+  border-radius: var(--a2l-radius-sm);
+  padding: 6px 8px 5px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  color: var(--a2l-ink-800);
+}
+.sim-sessao[aria-pressed='true'] {
+  background: var(--a2l-brand-700);
+  border-color: var(--a2l-brand-700);
+  color: #fff;
+}
+.sim-bolinhas {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 3px;
+}
+.sim-bolinha {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.sim-tom-falso {
+  background: var(--a2l-danger);
+}
+.sim-tom-perdeu {
+  background: var(--a2l-sun-500);
+}
+.sim-tom-evidencia {
+  background: var(--a2l-info);
+}
+.sim-tom-certo {
+  background: var(--a2l-success);
+}
+.sim-legenda {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 12px;
+}
+.sim-bloco {
+  border: 1px solid var(--a2l-line);
+  border-radius: var(--a2l-radius);
+  margin-top: 14px;
+  overflow: hidden;
+}
+.sim-bloco--plantada {
+  border-color: var(--a2l-danger-br);
+  box-shadow: 0 0 0 1px var(--a2l-danger-br);
+}
+.sim-bloco__cabeca {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--a2l-surface-2);
+  border-bottom: 1px solid var(--a2l-line);
+}
+.sim-bloco__corpo {
+  padding: 12px 14px;
+}
+.sim-alt {
+  display: inline-block;
+  min-width: 30px;
+  text-align: center;
+  padding: 1px 6px;
+  margin: 0 4px 2px 0;
+  border: 1px solid var(--a2l-line);
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.sim-alt--certa {
+  border-color: var(--a2l-success-br);
+  background: var(--a2l-success-bg);
+  color: var(--a2l-success);
+  font-weight: 700;
+}
+.sim-alt--errada {
+  border-color: var(--a2l-danger-br);
+  background: var(--a2l-danger-bg);
+  color: var(--a2l-danger);
+  font-weight: 700;
+}
+.sim-metodos {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  margin-top: 12px;
+}
+.sim-metodo {
+  border: 1px solid var(--a2l-line);
+  border-left-width: 4px;
+  border-radius: var(--a2l-radius-sm);
+  padding: 10px 12px;
+  background: var(--a2l-surface-2);
+  font-size: var(--a2l-text-sm);
+}
+.sim-metodo--falso {
+  border-left-color: var(--a2l-danger);
+  background: var(--a2l-danger-bg);
+}
+.sim-metodo--evidencia {
+  border-left-color: var(--a2l-info);
+  background: var(--a2l-info-bg);
+}
+.sim-metodo--acertou {
+  border-left-color: var(--a2l-success);
+  background: var(--a2l-success-bg);
+}
+.sim-metodo--perdeu {
+  border-left-color: var(--a2l-sun-500);
+  background: var(--a2l-warning-bg);
+}
+.sim-metodo--citou,
+.sim-metodo--nao-citou {
+  border-left-color: var(--a2l-line);
+}
+.sim-metodo p {
+  margin: 4px 0 0;
+}
+.sim-certo {
+  color: var(--a2l-success);
+  font-weight: 700;
+}
+.sim-errado {
+  color: var(--a2l-danger);
+  font-weight: 700;
+}
+.sim-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.sim-link {
+  color: var(--a2l-brand-700);
+  cursor: pointer;
+  text-align: left;
+}
+.sim-quebra {
+  white-space: normal;
+}

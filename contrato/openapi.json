@@ -439,6 +439,22 @@
             ],
             "title": "Metodos"
           },
+          "modelos": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelos"
+          },
           "motivo": {
             "maxLength": 500,
             "minLength": 3,
@@ -1776,6 +1792,25 @@
         "title": "ConflitoDoEstudo",
         "type": "object"
       },
+      "Contagem": {
+        "additionalProperties": false,
+        "properties": {
+          "k": {
+            "title": "K",
+            "type": "integer"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "k",
+          "n"
+        ],
+        "title": "Contagem",
+        "type": "object"
+      },
       "ContagemDaCamada": {
         "additionalProperties": false,
         "properties": {
@@ -1944,6 +1979,43 @@
           "versao_da_tabela"
         ],
         "title": "ContagemGravada",
+        "type": "object"
+      },
+      "ContraOPrimeiro": {
+        "additionalProperties": false,
+        "properties": {
+          "achou": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/McNemar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "falso_alarme": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/McNemar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "falso_alarme_sem_evidencia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/McNemar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ContraOPrimeiro",
         "type": "object"
       },
       "ConviteDaEscola": {
@@ -2638,6 +2710,115 @@
         "title": "DiaDeEventos",
         "type": "object"
       },
+      "DiagnosticoDoMetodo": {
+        "additionalProperties": false,
+        "description": "O que um método disse numa sessão e o que a régua concluiu (gravado na rodada).",
+        "properties": {
+          "achou_todas": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nulo quando o perfil não tem fraqueza plantada.",
+            "title": "Achou Todas"
+          },
+          "citadas": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Citadas",
+            "type": "array"
+          },
+          "falso_alarme": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Falso Alarme",
+            "type": "array"
+          },
+          "falso_alarme_sem_evidencia": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 40,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#716; nulo se a rodada não gravou.",
+            "title": "Falso Alarme Sem Evidencia"
+          },
+          "insights": {
+            "items": {
+              "$ref": "#/components/schemas/InsightDaRodada"
+            },
+            "maxItems": 40,
+            "title": "Insights",
+            "type": "array"
+          },
+          "metodo": {
+            "pattern": "^[A-Za-z0-9_.@:/-]{1,120}$",
+            "title": "Metodo",
+            "type": "string"
+          },
+          "padrao_nomeado": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Padrao Nomeado"
+          },
+          "sinal_com_evidencia": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 40,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sinal Com Evidencia"
+          },
+          "sinal_com_evidencia_cauteloso": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 40,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sinal Com Evidencia Cauteloso"
+          }
+        },
+        "required": [
+          "metodo"
+        ],
+        "title": "DiagnosticoDoMetodo",
+        "type": "object"
+      },
       "DocumentoComQuestoes": {
         "additionalProperties": false,
         "description": "Documento da escola com questões nesta habilidade, que quem chama abre na mesa.",
@@ -3077,6 +3258,98 @@
           "ativo"
         ],
         "title": "EscolhaDeJogoDaEscola",
+        "type": "object"
+      },
+      "EstatisticaDaRodada": {
+        "additionalProperties": false,
+        "description": "A que o executor gravou (#625): IC de Wilson e McNemar exato contra o 1º.",
+        "properties": {
+          "leitura": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leitura"
+          },
+          "metodos": {
+            "items": {
+              "$ref": "#/components/schemas/EstatisticaDoMetodo"
+            },
+            "maxItems": 8,
+            "title": "Metodos",
+            "type": "array"
+          },
+          "primeiro": {
+            "pattern": "^[A-Za-z0-9_.@:/-]{1,120}$",
+            "title": "Primeiro",
+            "type": "string"
+          }
+        },
+        "required": [
+          "primeiro",
+          "metodos"
+        ],
+        "title": "EstatisticaDaRodada",
+        "type": "object"
+      },
+      "EstatisticaDoMetodo": {
+        "additionalProperties": false,
+        "properties": {
+          "achou": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proporcao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contra_o_primeiro": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContraOPrimeiro"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "falso_alarme": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proporcao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "falso_alarme_sem_evidencia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proporcao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metodo": {
+            "pattern": "^[A-Za-z0-9_.@:/-]{1,120}$",
+            "title": "Metodo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metodo"
+        ],
+        "title": "EstatisticaDoMetodo",
         "type": "object"
       },
       "EvaluateReportResponse": {
@@ -4806,6 +5079,66 @@
         "title": "IdeiaDeAtividade",
         "type": "object"
       },
+      "InsightDaRodada": {
+        "additionalProperties": false,
+        "description": "Um insight do diagnóstico, como a API o devolveu, e o que a régua leu nele.",
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "citadas": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Habilidades que a régua achou neste insight (area + error_pattern). Nulo quando a rodada não gravou a atribuição por insight.",
+            "title": "Citadas"
+          },
+          "error_pattern": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Pattern"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          }
+        },
+        "title": "InsightDaRodada",
+        "type": "object"
+      },
       "ItemDoBancoDePalavras": {
         "additionalProperties": true,
         "description": "Uma palavra com banda e sondagem. Não classificada vem com `classified: false`.",
@@ -5990,6 +6323,45 @@
         "title": "MapaDeConceitos",
         "type": "object"
       },
+      "McNemar": {
+        "additionalProperties": false,
+        "properties": {
+          "b": {
+            "minimum": 0.0,
+            "title": "B",
+            "type": "integer"
+          },
+          "c": {
+            "minimum": 0.0,
+            "title": "C",
+            "type": "integer"
+          },
+          "dentro_do_acaso": {
+            "title": "Dentro Do Acaso",
+            "type": "boolean"
+          },
+          "p": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "P",
+            "type": "number"
+          },
+          "pares": {
+            "minimum": 0.0,
+            "title": "Pares",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pares",
+          "b",
+          "c",
+          "p",
+          "dentro_do_acaso"
+        ],
+        "title": "McNemar",
+        "type": "object"
+      },
       "MedicaoDaModeracao": {
         "additionalProperties": false,
         "description": "Quanto a moderação acerta no conjunto sintético em português (ADR 0015 §3).\n\nOs números do topo são a meta: metade de **validação**, três camadas,\nlimiares sugeridos pela metade de calibração.",
@@ -6295,6 +6667,48 @@
           }
         },
         "title": "MetaSemanal",
+        "type": "object"
+      },
+      "MetodoDaRodada": {
+        "additionalProperties": false,
+        "description": "Um método comparado na rodada, na ordem do placar (o 1º é a referência).",
+        "properties": {
+          "chamadas_de_modelo": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chamadas De Modelo"
+          },
+          "custo_usd": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Custo do bloco do método.",
+            "title": "Custo Usd"
+          },
+          "metodo": {
+            "description": "Ex.: padrao, crewai.report_generator@evidencia3.",
+            "pattern": "^[A-Za-z0-9_.@:/-]{1,120}$",
+            "title": "Metodo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metodo"
+        ],
+        "title": "MetodoDaRodada",
         "type": "object"
       },
       "MetricasGerais": {
@@ -6823,6 +7237,27 @@
           "modelos"
         ],
         "title": "NoDoRastreioDeIA",
+        "type": "object"
+      },
+      "NomeDaHabilidade": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[A-Z][0-9]{1,2}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "maxLength": 120,
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome"
+        ],
+        "title": "NomeDaHabilidade",
         "type": "object"
       },
       "NotasDaFrase": {
@@ -7923,6 +8358,64 @@
         "title": "PerfilCriado",
         "type": "object"
       },
+      "PerfilDaRodada": {
+        "additionalProperties": false,
+        "properties": {
+          "controle": {
+            "description": "Perfil sem fraqueza plantada.",
+            "title": "Controle",
+            "type": "boolean"
+          },
+          "nome": {
+            "maxLength": 120,
+            "title": "Nome",
+            "type": "string"
+          },
+          "padrao": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z0-9_]{1,60}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Regra de erro plantada.",
+            "title": "Padrao"
+          },
+          "perfil": {
+            "pattern": "^P[0-9]{1,2}$",
+            "title": "Perfil",
+            "type": "string"
+          },
+          "plantadas": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Plantadas",
+            "type": "array"
+          },
+          "sessoes": {
+            "items": {
+              "$ref": "#/components/schemas/SessaoDaRodada"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Sessoes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "perfil",
+          "nome",
+          "controle",
+          "sessoes"
+        ],
+        "title": "PerfilDaRodada",
+        "type": "object"
+      },
       "PersonalizationConfigBody": {
         "properties": {
           "active_since": {
@@ -8406,6 +8899,38 @@
         "title": "ProgressoDaMeta",
         "type": "object"
       },
+      "Proporcao": {
+        "additionalProperties": false,
+        "properties": {
+          "ic95": {
+            "description": "IC de Wilson, 95%.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Ic95",
+            "type": "array"
+          },
+          "k": {
+            "minimum": 0.0,
+            "title": "K",
+            "type": "integer"
+          },
+          "n": {
+            "minimum": 0.0,
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "k",
+          "n",
+          "ic95"
+        ],
+        "title": "Proporcao",
+        "type": "object"
+      },
       "QuestionarioSalvo": {
         "additionalProperties": true,
         "description": "`POST /questionnaire`. `saved_at` é o `isoformat()` da hora do servidor.",
@@ -8856,6 +9381,67 @@
         "title": "RespostaDePalavraSalva",
         "type": "object"
       },
+      "RespostaDoAlunoSimulado": {
+        "additionalProperties": false,
+        "description": "Uma resposta do aluno simulado (#716). Só dado sintético.",
+        "properties": {
+          "acertou": {
+            "title": "Acertou",
+            "type": "boolean"
+          },
+          "alternativas": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Alternativas",
+            "type": "array"
+          },
+          "enunciado": {
+            "maxLength": 1000,
+            "title": "Enunciado",
+            "type": "string"
+          },
+          "escolhida": {
+            "maxLength": 200,
+            "title": "Escolhida",
+            "type": "string"
+          },
+          "habilidade": {
+            "pattern": "^[A-Z][0-9]{1,2}$",
+            "title": "Habilidade",
+            "type": "string"
+          },
+          "item": {
+            "maxLength": 60,
+            "title": "Item",
+            "type": "string"
+          },
+          "motivo": {
+            "description": "sabe, chute, regra, descuido…",
+            "pattern": "^[a-z_]{1,30}$",
+            "title": "Motivo",
+            "type": "string"
+          },
+          "tempo_s": {
+            "minimum": 0.0,
+            "title": "Tempo S",
+            "type": "number"
+          }
+        },
+        "required": [
+          "item",
+          "habilidade",
+          "enunciado",
+          "alternativas",
+          "escolhida",
+          "acertou",
+          "tempo_s",
+          "motivo"
+        ],
+        "title": "RespostaDoAlunoSimulado",
+        "type": "object"
+      },
       "RespostaGravada": {
         "additionalProperties": false,
         "properties": {
@@ -8996,6 +9582,87 @@
         "title": "ResultadoDaOperacao",
         "type": "object"
       },
+      "ResumoDaRodada": {
+        "additionalProperties": false,
+        "description": "O que a lista de rodadas mostra (``resumo.json``).",
+        "properties": {
+          "com_respostas": {
+            "description": "A rodada gravou as respostas por item.",
+            "title": "Com Respostas",
+            "type": "boolean"
+          },
+          "metodos": {
+            "items": {
+              "$ref": "#/components/schemas/ResumoDoMetodo"
+            },
+            "title": "Metodos",
+            "type": "array"
+          },
+          "perfis": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Perfis",
+            "type": "array"
+          },
+          "quando": {
+            "format": "date-time",
+            "title": "Quando",
+            "type": "string"
+          },
+          "repeticoes": {
+            "title": "Repeticoes",
+            "type": "integer"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "sessoes": {
+            "description": "Sessões por método (perfis × repetições).",
+            "title": "Sessoes",
+            "type": "integer"
+          },
+          "sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha"
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag"
+          }
+        },
+        "required": [
+          "run_id",
+          "rotulo",
+          "quando",
+          "repeticoes",
+          "perfis",
+          "sessoes",
+          "com_respostas",
+          "metodos"
+        ],
+        "title": "ResumoDaRodada",
+        "type": "object"
+      },
       "ResumoDoLote": {
         "additionalProperties": false,
         "properties": {
@@ -9042,6 +9709,58 @@
           "respondidas"
         ],
         "title": "ResumoDoLote",
+        "type": "object"
+      },
+      "ResumoDoMetodo": {
+        "additionalProperties": false,
+        "properties": {
+          "achou": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Contagem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sessões com fraqueza plantada em que citou todas."
+          },
+          "custo_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custo Usd"
+          },
+          "falso_alarme": {
+            "$ref": "#/components/schemas/Contagem",
+            "description": "Sessões com habilidade citada e não plantada."
+          },
+          "falso_alarme_sem_evidencia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Contagem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#716; nulo se alguma sessão não gravou."
+          },
+          "metodo": {
+            "title": "Metodo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metodo",
+          "falso_alarme"
+        ],
+        "title": "ResumoDoMetodo",
         "type": "object"
       },
       "Revisor": {
@@ -9146,6 +9865,278 @@
           "revisores"
         ],
         "title": "RevisoresDoLote",
+        "type": "object"
+      },
+      "RodadaComId": {
+        "additionalProperties": false,
+        "properties": {
+          "aviso": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Aviso",
+            "type": "string"
+          },
+          "estatistica": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EstatisticaDaRodada"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "habilidades": {
+            "items": {
+              "$ref": "#/components/schemas/NomeDaHabilidade"
+            },
+            "maxItems": 60,
+            "title": "Habilidades",
+            "type": "array"
+          },
+          "metodos": {
+            "items": {
+              "$ref": "#/components/schemas/MetodoDaRodada"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Metodos",
+            "type": "array"
+          },
+          "perfis": {
+            "items": {
+              "$ref": "#/components/schemas/PerfilDaRodada"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Perfis",
+            "type": "array"
+          },
+          "quando": {
+            "format": "date-time",
+            "title": "Quando",
+            "type": "string"
+          },
+          "repeticoes": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Repeticoes",
+            "type": "integer"
+          },
+          "rotulo": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "semente": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semente"
+          },
+          "sha": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{7,40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha"
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9._-]{1,80}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag"
+          },
+          "versao_do_formato": {
+            "const": 1,
+            "default": 1,
+            "title": "Versao Do Formato",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "quando",
+          "repeticoes",
+          "metodos",
+          "perfis",
+          "run_id"
+        ],
+        "title": "RodadaComId",
+        "type": "object"
+      },
+      "RodadaDaSimulacao": {
+        "additionalProperties": false,
+        "description": "Uma comparação de métodos de diagnóstico sobre alunos simulados (o corpo do ``PUT``).",
+        "properties": {
+          "aviso": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Aviso",
+            "type": "string"
+          },
+          "estatistica": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EstatisticaDaRodada"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "habilidades": {
+            "items": {
+              "$ref": "#/components/schemas/NomeDaHabilidade"
+            },
+            "maxItems": 60,
+            "title": "Habilidades",
+            "type": "array"
+          },
+          "metodos": {
+            "items": {
+              "$ref": "#/components/schemas/MetodoDaRodada"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Metodos",
+            "type": "array"
+          },
+          "perfis": {
+            "items": {
+              "$ref": "#/components/schemas/PerfilDaRodada"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Perfis",
+            "type": "array"
+          },
+          "quando": {
+            "format": "date-time",
+            "title": "Quando",
+            "type": "string"
+          },
+          "repeticoes": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Repeticoes",
+            "type": "integer"
+          },
+          "rotulo": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "semente": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semente"
+          },
+          "sha": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{7,40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha"
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9._-]{1,80}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag"
+          },
+          "versao_do_formato": {
+            "const": 1,
+            "default": 1,
+            "title": "Versao Do Formato",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "quando",
+          "repeticoes",
+          "metodos",
+          "perfis"
+        ],
+        "title": "RodadaDaSimulacao",
+        "type": "object"
+      },
+      "RodadaGravada": {
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "situacao": {
+            "enum": [
+              "gravada",
+              "ja_gravada"
+            ],
+            "title": "Situacao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "situacao"
+        ],
+        "title": "RodadaGravada",
+        "type": "object"
+      },
+      "RodadasDaSimulacao": {
+        "additionalProperties": false,
+        "properties": {
+          "rodadas": {
+            "items": {
+              "$ref": "#/components/schemas/ResumoDaRodada"
+            },
+            "title": "Rodadas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rodadas"
+        ],
+        "title": "RodadasDaSimulacao",
         "type": "object"
       },
       "RosterDoEstudo": {
@@ -9483,6 +10474,59 @@
           "habilidades"
         ],
         "title": "SemanaDeAcerto",
+        "type": "object"
+      },
+      "SessaoDaRodada": {
+        "additionalProperties": false,
+        "properties": {
+          "acertos_por_habilidade": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Habilidade → 'k/n' nesta sessão.",
+            "maxProperties": 40,
+            "title": "Acertos Por Habilidade",
+            "type": "object"
+          },
+          "diagnosticos": {
+            "description": "Um por método, na ordem de ``metodos``.",
+            "items": {
+              "$ref": "#/components/schemas/DiagnosticoDoMetodo"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Diagnosticos",
+            "type": "array"
+          },
+          "repeticao": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Repeticao",
+            "type": "integer"
+          },
+          "respostas": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RespostaDoAlunoSimulado"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nulo quando a rodada não gravou (antes da #716).",
+            "title": "Respostas"
+          }
+        },
+        "required": [
+          "repeticao",
+          "acertos_por_habilidade",
+          "diagnosticos"
+        ],
+        "title": "SessaoDaRodada",
         "type": "object"
       },
       "SessionCreate": {
@@ -15960,6 +17004,166 @@
           }
         ],
         "summary": "Mede a moderação com o conjunto sintético em português (só platform_admin)"
+      }
+    },
+    "/api/plataforma/simulacao/rodadas": {
+      "get": {
+        "description": "O resumo de cada rodada gravada, da mais recente para a mais antiga.\n\nSó dado sintético. Rodada sem ``resumo.json`` (escrita que caiu no meio)\nnão aparece até ser reenviada.",
+        "operationId": "listar_rodadas_api_plataforma_simulacao_rodadas_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RodadasDaSimulacao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Rodadas de comparação dos diagnósticos com alunos simulados (só platform_admin, homologação)"
+      }
+    },
+    "/api/plataforma/simulacao/rodadas/{run_id}": {
+      "get": {
+        "description": "A rodada como foi gravada: estatística, e por perfil e sessão o que cada\nmétodo disse, o que a régua concluiu e as respostas do aluno simulado.",
+        "operationId": "ler_rodada_api_plataforma_simulacao_rodadas__run_id__get",
+        "parameters": [
+          {
+            "description": "O run do GitHub Actions que produziu a rodada.",
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "description": "O run do GitHub Actions que produziu a rodada.",
+              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RodadaComId"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Uma rodada de comparação dos diagnósticos, sessão a sessão (só platform_admin, homologação)"
+      },
+      "put": {
+        "description": "Idempotente: 201 na primeira vez, 200 com o mesmo conteúdo, 409 com outro.\n\nO corpo é uma lista fechada de campos (``extra=\"forbid\"`` em todo nível):\nnenhum uid, e-mail ou nome cabe nele.",
+        "operationId": "gravar_rodada_api_plataforma_simulacao_rodadas__run_id__put",
+        "parameters": [
+          {
+            "description": "O run do GitHub Actions que produziu a rodada.",
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "description": "O run do GitHub Actions que produziu a rodada.",
+              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "content-length",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Content-Length"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RodadaDaSimulacao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RodadaGravada"
+                }
+              }
+            },
+            "description": "O mesmo conteúdo já estava gravado."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RodadaGravada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Já há outra rodada gravada com este run_id."
+          },
+          "413": {
+            "description": "Corpo acima de 8 MiB."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Grava a cópia de uma rodada de alunos simulados (só platform_admin, homologação)"
       }
     },
     "/api/professor/ia/cota": {
