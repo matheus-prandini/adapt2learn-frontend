@@ -31,7 +31,7 @@ describe('trechosParaLer', () => {
       'Alternativa 3: 10',
     ])
   })
-  it('sem alternativas, só o enunciado (aquecimento)', () => {
+  it('sem alternativas, só o enunciado', () => {
     expect(trechosParaLer('  Leia o exemplo.  ')).toEqual(['Leia o exemplo.'])
   })
   it('a numeração segue a posição na tela, mesmo pulando alternativa vazia', () => {

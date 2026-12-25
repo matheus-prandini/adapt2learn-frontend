@@ -116,23 +116,14 @@ export async function caminhoParaAbrir(jogo, sonda) {
 }
 
 /**
- * Para onde o início da sessão leva o aluno (GameSelect). Com aquecimento, a
- * tela `/warmup` recebe os seis parâmetros e mais o `game_path`, que só ela
- * usa. Sem aquecimento, o jogo recebe só os seis (front #103). `url` é `null`
- * quando o caminho não é um jogo: quem chama não navega.
+ * A URL do jogo que o início da sessão abre (GameSelect), só com os seis
+ * parâmetros (front #103). `null` quando o caminho não é um jogo: quem chama
+ * não navega. `parametrosLidos` (o `parametros_lidos` do manifesto, ADR 0016)
+ * decide se o `user_id` vai ao jogo (`parametrosParaOJogo`).
  *
- * Sem aquecimento, `parametrosLidos` (o `parametros_lidos` do manifesto, ADR
- * 0016) decide se o `user_id` vai ao jogo (`parametrosParaOJogo`). Com
- * aquecimento, quem abre o jogo é a tela `/warmup`, que aplica a mesma regra.
- *
- * @param {{ caminho: unknown, parametros: Record<string, unknown>, comAquecimento: boolean, parametrosLidos?: unknown }} pedido
- * @returns {{ para: 'aquecimento' | 'jogo', url: string | null }}
+ * @param {{ caminho: unknown, parametros: Record<string, unknown>, parametrosLidos?: unknown }} pedido
+ * @returns {string | null}
  */
-export function aberturaDoJogo({ caminho, parametros, comAquecimento, parametrosLidos = null }) {
-  const seis = parametrosDoJogo(parametros)
-  if (comAquecimento) {
-    const qs = new URLSearchParams({ ...seis, game_path: String(caminho ?? '') })
-    return { para: 'aquecimento', url: `/warmup?${qs}` }
-  }
-  return { para: 'jogo', url: urlDoJogo(caminho, parametrosParaOJogo(seis, parametrosLidos)) }
+export function aberturaDoJogo({ caminho, parametros, parametrosLidos = null }) {
+  return urlDoJogo(caminho, parametrosParaOJogo(parametrosDoJogo(parametros), parametrosLidos))
 }

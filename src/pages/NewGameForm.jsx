@@ -15,7 +15,6 @@ export default function NewGameForm() {
   const [iconFile, setIconFile] = useState(null)
   const [gameFile, setGameFile] = useState(null)
   const [hasOptions, setHasOptions] = useState(false)
-  const [hasWarmup, setHasWarmup] = useState(false)
   const [loading, setLoading] = useState(false)
   const [progress, setProgress] = useState(0)
   const navigate = useNavigate()
@@ -76,7 +75,7 @@ export default function NewGameForm() {
         '/games',
         {
           method: 'POST',
-          ...jsonBody({ name, has_options: hasOptions, has_warmup: hasWarmup }),
+          ...jsonBody({ name, has_options: hasOptions }),
         },
         'Erro ao criar jogo'
       )
@@ -223,12 +222,6 @@ export default function NewGameForm() {
           </div>
 
           <div className="a2l-stack" style={{ gap: 14, padding: '4px 0' }}>
-            <Switch
-              checked={hasWarmup}
-              onChange={e => setHasWarmup(e.target.checked)}
-              label="Possui aquecimento"
-              hint="Exibe uma atividade de preparação antes de jogar."
-            />
             <Switch
               checked={hasOptions}
               onChange={e => setHasOptions(e.target.checked)}

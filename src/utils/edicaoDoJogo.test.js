@@ -8,13 +8,10 @@ import {
 } from './edicaoDoJogo'
 
 describe('camposDaEdicao', () => {
-  it('copia nome e as duas marcas do jogo', () => {
-    expect(
-      camposDaEdicao({ name: 'Jogo Sintético', has_options: true, has_warmup: false })
-    ).toEqual({
+  it('copia nome e a marca de opções do jogo', () => {
+    expect(camposDaEdicao({ name: 'Jogo Sintético', has_options: true })).toEqual({
       name: 'Jogo Sintético',
       hasOptions: true,
-      hasWarmup: false,
       alternativasAceitas: ['numerica'],
     })
   })
@@ -23,7 +20,6 @@ describe('camposDaEdicao', () => {
     const vazio = {
       name: '',
       hasOptions: false,
-      hasWarmup: false,
       alternativasAceitas: ['numerica'],
     }
     expect(camposDaEdicao({})).toEqual(vazio)
@@ -31,16 +27,15 @@ describe('camposDaEdicao', () => {
   })
 
   it('só true marca a caixa: valor estranho da API não vira marcado', () => {
-    expect(camposDaEdicao({ name: 'x', has_options: 'false', has_warmup: 1 })).toEqual({
+    expect(camposDaEdicao({ name: 'x', has_options: 'false' })).toEqual({
       name: 'x',
       hasOptions: false,
-      hasWarmup: false,
       alternativasAceitas: ['numerica'],
     })
   })
 
   it('devolve objeto novo: editar o resultado não altera o jogo', () => {
-    const jogo = { name: 'A', has_options: false, has_warmup: true }
+    const jogo = { name: 'A', has_options: false }
     const campos = camposDaEdicao(jogo)
     campos.name = 'B'
     expect(jogo.name).toBe('A')

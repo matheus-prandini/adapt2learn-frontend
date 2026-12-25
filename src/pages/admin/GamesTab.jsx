@@ -74,7 +74,6 @@ export default function GamesTab({ games, loading, onRemoved, podeAlterar = fals
                 <th>Ícone</th>
                 <th>ID</th>
                 <th>Nome</th>
-                <th>Aquecimento</th>
                 <th>Opções</th>
                 <th>Ações</th>
               </tr>
@@ -89,11 +88,6 @@ export default function GamesTab({ games, loading, onRemoved, podeAlterar = fals
                     {g.id}
                   </td>
                   <td style={{ fontWeight: 600 }}>{g.name}</td>
-                  <td>
-                    <Badge tone={g.has_warmup ? 'success' : 'neutral'}>
-                      {g.has_warmup ? 'Sim' : 'Não'}
-                    </Badge>
-                  </td>
                   <td>
                     <Badge tone={g.has_options ? 'success' : 'neutral'}>
                       {g.has_options ? 'Sim' : 'Não'}

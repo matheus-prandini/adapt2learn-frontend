@@ -212,8 +212,8 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
     }
   }
 
-  // Só sai documento vazio, e quem decide isso é o backend: com questão em
-  // session_questions ou warmup_questions ele responde 409 em vez de apagar.
+  // Só sai documento vazio, e quem decide isso é o backend: com questão
+  // gerada ele responde 409 em vez de apagar.
   const confirmDeleteDocument = async () => {
     if (!pendingDeleteDoc) return
     const doc = pendingDeleteDoc

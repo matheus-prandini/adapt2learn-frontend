@@ -4,7 +4,8 @@
 > mudar o texto: a seção "Contrato com os jogos". O raiz guarda o resumo e aponta para cá.
 
 - O jogo é aberto por **navegação completa** (`window.location.href`), não por
-  rota de SPA — ver `redirectToGame` em `pages/Warmup.jsx`.
+  rota de SPA — ver `aberturaDoJogo` em `utils/urlDoJogo.js`, usada por
+  `pages/GameSelect.jsx`.
 - Os parâmetros vão na query string: `user_id`, `school_id`, `game_id`,
   `discipline`, `subarea`, `session_number`. **Renomear qualquer um desses
   quebra os bundles externos**, que são versionados em outro lugar e não
@@ -34,5 +35,5 @@
   `utils/sondaDoJogo.js`, mesma origem, 3 s) e `parametrosParaOJogo`
   (`utils/urlDoJogo.js`) tira o `user_id` só se a lista é válida e não o
   contém. Sem manifesto, lista inválida, erro ou prazo estourado: os seis,
-  como antes. Os outros cinco vão sempre. Vale no `GameSelect` (sem
-  aquecimento) e no `Warmup`.
+  como antes. Os outros cinco vão sempre. Vale no `GameSelect`, o único
+  lugar que abre o jogo.

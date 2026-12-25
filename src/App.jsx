@@ -4,7 +4,6 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import GameSelect from './pages/GameSelect'
-import Warmup from './pages/Warmup'
 import Report from './pages/Report'
 import Questionnaire from './pages/Questionnaire'
 import PrivateRoute from './components/PrivateRoute'
@@ -62,14 +61,6 @@ export default function App() {
           element={
             <Private>
               <GameSelect />
-            </Private>
-          }
-        />
-        <Route
-          path="/warmup"
-          element={
-            <Private>
-              <Warmup />
             </Private>
           }
         />

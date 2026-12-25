@@ -13,7 +13,7 @@ Este arquivo é a entrada; o detalhe está em [Onde está o resto](#onde-está-o
 
 **Adapt2Learn leva desafios educacionais personalizados para dentro de jogos
 digitais.** Ela não é o jogo; este repositório é a camada por onde as pessoas
-entram: o **aluno** (login, jogo, aquecimento, questionário, relatório), o
+entram: o **aluno** (login, jogo, questionário, relatório), o
 **professor** (`/creation`) e o **pesquisador/admin** (`/admin`, sempre _lazy_).
 
 **O público do aluno manda em tudo.** São **menores**, em dois estudos em campo

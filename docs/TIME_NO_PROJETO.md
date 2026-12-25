@@ -315,8 +315,8 @@ PR: segurança que vira código passa por humano.
 2. **Segredo em fonte** — procure a **forma** de uma chave (`sk-`, `-----BEGIN`,
    service account JSON) em código, workflow e configuração. A chave web do
    Firebase não conta, pelo motivo da seção de guarda-corpos.
-3. **O que viaja na URL do jogo.** `redirectToGame`, em
-   `src/pages/Warmup.jsx`, manda **`user_id: profile.uid`** na query string,
+3. **O que viaja na URL do jogo.** `aberturaDoJogo`, chamada
+   em `src/pages/GameSelect.jsx`, manda **`user_id: profile.uid`** na query string,
    junto com `school_id`, `game_id`, `discipline`, `subarea`,
    `session_number`. Então o uid de um menor **já viaja numa URL**: fica no
    histórico do navegador, pode ir no `Referer` para o domínio do jogo, e o

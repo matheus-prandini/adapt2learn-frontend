@@ -17,8 +17,8 @@ issue própria com `triagem`.
 
 - **A1** (erro do Firebase em inglês) está resolvido: senha errada mostra
   "E-mail ou senha incorretos.".
-- **A2** (aquecimento sem saída quando não grava) está resolvido em
-  `acoesDoAquecimento`.
+- **A2** e **AL5** (aquecimento) deixaram de existir: a tela saiu em 25/12/2026,
+  por decisão do Matheus (front #270).
 - **A4** (escola em texto livre) tem agora o código da turma como saída, mas o
   cadastro continua pedindo a escola (ver AL8) e o aluno sem escola não é
   levado até o código (ver AL2).
@@ -29,10 +29,10 @@ issue própria com `triagem`.
 _criança ou adolescente, muitas vezes no tablet ou no Chromebook da escola, com internet ruim._
 
 ```
-login → painel → (código da turma) → escolher jogo → disciplina e subárea → aquecimento → jogo → relatório → questionário
+login → painel → (código da turma) → escolher jogo → disciplina e subárea → jogo → relatório → questionário
 ```
 
-**Esforço:** 6 toques do painel até o jogo (Começar, jogo, disciplina, subárea, Iniciar jogo, Concluir e jogar). Disciplina e subárea se escolhem sozinhas quando só há uma opção.
+**Esforço:** 5 toques do painel até o jogo (Começar, jogo, disciplina, subárea, Iniciar jogo). Disciplina e subárea se escolhem sozinhas quando só há uma opção.
 
 | #   | tela                 | o que acontece                                                                                                           | atrito   |
 | --- | -------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------- |
@@ -46,13 +46,12 @@ login → painel → (código da turma) → escolher jogo → disciplina e subá
 | 8   | Escolher jogo        | Grade de jogos da escola, já filtrada pela oferta da escola.                                                             |          |
 | 9   | Preparar sessão      | Disciplina e subárea. O campo já abre em vermelho, antes de qualquer toque.                                              | AL3      |
 | 10  | Pronto para iniciar  | Com as duas escolhidas, o botão acende.                                                                                  |          |
-| 11  | Aquecimento          | Um enunciado para ler e um botão. O aluno não responde nada aqui.                                                        | AL5      |
-| 12  | Jogo                 | Navegação completa para o bundle externo, com os seis parâmetros na URL (aqui, um jogo de mentira que mostra a query).   |          |
-| 13  | Relatório            | Aberto pelo jogo no fim. Chama a IA para o diagnóstico. Precisão, tempo médio, pontos de evolução e questões.            | AL6, AL7 |
-| 14  | Relatório sem sessão | Quem abre /report sem a sessão na URL só tem "Voltar ao painel".                                                         | AL7      |
-| 15  | Questionário         | Três perguntas fixas e sugestão livre.                                                                                   | AL9      |
-| 16  | No celular (390 px)  | O topo aperta: o nome quebra em duas linhas ao lado do sair.                                                             | AL10     |
-| 17  | Jogos no celular     | Duas colunas, nomes quebram bem.                                                                                         |          |
+| 11  | Jogo                 | Navegação completa para o bundle externo, com os seis parâmetros na URL (aqui, um jogo de mentira que mostra a query).   |          |
+| 12  | Relatório            | Aberto pelo jogo no fim. Chama a IA para o diagnóstico. Precisão, tempo médio, pontos de evolução e questões.            | AL6, AL7 |
+| 13  | Relatório sem sessão | Quem abre /report sem a sessão na URL só tem "Voltar ao painel".                                                         | AL7      |
+| 14  | Questionário         | Três perguntas fixas e sugestão livre.                                                                                   | AL9      |
+| 15  | No celular (390 px)  | O topo aperta: o nome quebra em duas linhas ao lado do sair.                                                             | AL10     |
+| 16  | Jogos no celular     | Duas colunas, nomes quebram bem.                                                                                         |          |
 
 ## Professor
 
@@ -138,7 +137,6 @@ Conferido no código em 11/12/2026: PR2, PR3, PR4, PR6 e PR7 já foram resolvido
 | AL8  | médio   | O cadastro pede escola em texto livre, e a sugestão escolhida grava o id ("escola-aurora"), não o nome. Agora que o código da turma define a escola, o cadastro pede a mesma coisa de dois jeitos. Também pede data de nascimento de menor.                                                                                                  | `Register.jsx (datalist com value=id)`          |
 | CO2  | médio   | Aprovar professor pede motivo escrito antes de liberar o botão, e a coluna Escola mostra o id cru. A meta semanal da escola mora em Minha turma, não em Minha escola. Oferta da escola e versão de jogo por escola não têm tela: a oferta só muda pelo admin da plataforma via API, e PUT /escola/jogos/{id} não é chamado por nenhuma tela. | `MinhaEscola.jsx, PainelDaTurma.jsx:117`        |
 | PR5  | médio   | A questão gerada mostra a fórmula como JSON e só permite excluir. O professor não corrige enunciado nem alternativa.                                                                                                                                                                                                                         | `DocumentsSection.jsx`                          |
-| AL5  | decisão | O aquecimento é só leitura: não há resposta, e "Concluir e jogar" passa sem interação. Se a ideia é ativar o raciocínio, falta o aluno fazer algo. É decisão de produto e de pesquisa.                                                                                                                                                       | `Warmup.jsx`                                    |
 | AL7  | decisão | O relatório só abre pelo fim do jogo (A5 de 08/12, ainda aberto). Fechar a aba do jogo perde o relatório.                                                                                                                                                                                                                                    | `Report.jsx`                                    |
 | AD1  | baixo   | A lista e a recusa mostram nomes de campo do banco ("Falta: versao_contrato; assinado_em; aviso_aos_responsaveis").                                                                                                                                                                                                                          | `EscolasTab.jsx e o 409 do backend`             |
 | AD2  | baixo   | Ativar fica ligado com termos pendentes, e o caminho é dois diálogos separados. Registrar termos poderia oferecer "e ativar".                                                                                                                                                                                                                | `EscolasTab.jsx`                                |
@@ -156,7 +154,7 @@ Rodam na homologação depois do deploy, só com contas sintéticas (job `e2e (h
 
 | fluxo                                                                                             | público     | situação  | onde                                       |
 | ------------------------------------------------------------------------------------------------- | ----------- | --------- | ------------------------------------------ |
-| Aluno: login, jogo, aquecimento e jogo aberto com os 6 parâmetros                                 | aluno       | existe    | `e2e/aluno.spec.js`                        |
+| Aluno: login, escolha e jogo aberto direto com os 6 parâmetros                                    | aluno       | existe    | `e2e/aluno.spec.js`                        |
 | Professor: área de criação lista desafios de palavras                                             | professor   | existe    | `e2e/professor.spec.js`                    |
 | Aluno barrado em /creation, /admin e /turma                                                       | aluno       | existe    | `e2e/guarda-de-papel.spec.js`              |
 | Professor cria turma e gera código; aluno entra com código errado e depois com o certo            | professor   | novo      | #129                                       |
