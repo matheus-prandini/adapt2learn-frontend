@@ -318,7 +318,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Recupera exemplos warmup ou session de um documento */
+        /** Recupera os exemplos de um documento */
         get: operations["get_document_examples_api_documents__doc_id__examples_get"];
         put?: never;
         post?: never;
@@ -340,7 +340,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Document Example
-         * @description Remove um exemplo (warmup ou session) de um documento,
+         * @description Remove um exemplo de um documento,
          *     baseado no doc_id e no payload.data.id.
          */
         delete: operations["delete_document_example_api_documents__doc_id__examples__question_id__delete"];
@@ -920,7 +920,7 @@ export interface paths {
         /** Recupera N exemplos, priorizando nunca vistos e incluindo adaptive a partir da 2ª sessão do jogo */
         get: operations["get_examples_api_examples_get"];
         put?: never;
-        /** Gera e persiste exemplos de warmup e session para um documento */
+        /** Gera e persiste exemplos de session para um documento */
         post: operations["post_examples_api_examples_post"];
         delete?: never;
         options?: never;
@@ -2301,40 +2301,6 @@ export interface paths {
         get: operations["versao_api_versao_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/warmup_example": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Pega um exemplo de warmup que o usuário ainda não respondeu */
-        get: operations["get_warmup_example_api_warmup_example_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/warmup_responses": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Salva respostas de warm-up */
-        post: operations["save_warmup_responses_api_warmup_responses_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4169,8 +4135,6 @@ export interface components {
             created_by: string;
             /** Has Options */
             has_options: boolean;
-            /** Has Warmup */
-            has_warmup: boolean;
             /** Icon Url */
             icon_url: string | null;
             /** Id */
@@ -4188,12 +4152,6 @@ export interface components {
              * @default false
              */
             has_options?: boolean;
-            /**
-             * Has Warmup
-             * @description Se o jogo possui warmup
-             * @default false
-             */
-            has_warmup?: boolean;
             /**
              * Name
              * @example Maze Revolution
@@ -4231,8 +4189,6 @@ export interface components {
             alternativas_aceitas?: ("numerica" | "texto")[] | null;
             /** Has Options */
             has_options?: boolean | null;
-            /** Has Warmup */
-            has_warmup?: boolean | null;
             /** Icon Url */
             icon_url?: string | null;
             /** Name */
@@ -4702,8 +4658,6 @@ export interface components {
             created_by?: string | null;
             /** Has Options */
             has_options?: boolean | null;
-            /** Has Warmup */
-            has_warmup?: boolean | null;
             /** Icon Url */
             icon_url?: string | null;
             /** Id */
@@ -4777,8 +4731,6 @@ export interface components {
             caminho?: string | null;
             /** Has Options */
             has_options?: boolean | null;
-            /** Has Warmup */
-            has_warmup?: boolean | null;
             /** Icon Url */
             icon_url?: string | null;
             /** Id */
@@ -6503,18 +6455,6 @@ export interface components {
             [key: string]: unknown;
         };
         /**
-         * RespostasDeAquecimentoSalvas
-         * @description `POST /warmup_responses`.
-         */
-        RespostasDeAquecimentoSalvas: {
-            /** Saved Count */
-            saved_count: number;
-            /** Status */
-            status: string;
-        } & {
-            [key: string]: unknown;
-        };
-        /**
          * ResultadoDaOperacao
          * @description Uma operação de `POST /events/game/custom`, na ordem do pedido (#390).
          *
@@ -7677,24 +7617,6 @@ export interface components {
             /** Versao */
             versao: string;
         };
-        /** WarmupExampleResponse */
-        WarmupExampleResponse: {
-            /** Example Id */
-            example_id: string;
-            /** Question */
-            question: string;
-        };
-        /** WarmupResponseItem */
-        WarmupResponseItem: {
-            /** Example Id */
-            example_id: string;
-            /** Game Session Number */
-            game_session_number?: number | null;
-            /** Messages */
-            messages: components["schemas"]["MessageItem"][];
-            /** Session Number */
-            session_number: number;
-        };
         /** WeightPuzzle */
         WeightPuzzle: {
             /** Num Weights */
@@ -8338,7 +8260,7 @@ export interface operations {
     get_document_examples_api_documents__doc_id__examples_get: {
         parameters: {
             query?: {
-                /** @description Tipo de exemplo: warmup ou session */
+                /** @description Tipo de exemplo: só session */
                 phase?: string;
             };
             header?: never;
@@ -12164,75 +12086,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersaoNoAr"];
-                };
-            };
-        };
-    };
-    get_warmup_example_api_warmup_example_get: {
-        parameters: {
-            query: {
-                /** @description Disciplina */
-                discipline: string;
-                /** @description Subárea */
-                subarea: string;
-                /** @description Número da sessão */
-                session_number: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WarmupExampleResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    save_warmup_responses_api_warmup_responses_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WarmupResponseItem"][];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RespostasDeAquecimentoSalvas"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
