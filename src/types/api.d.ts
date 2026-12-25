@@ -1556,6 +1556,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plataforma/simulacao/resolvedor-cego/medicao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve às cegas um lote de questões geradas (passo 0 da #757; só platform_admin, homologação)
+         * @description Uma chamada por questão, só com o enunciado, até 5 ao mesmo tempo.
+         *
+         *     Devolve o número lido de cada resposta e se ele confere **exatamente** com
+         *     a certa marcada; nenhum texto do modelo além do número, e nada é gravado.
+         *     O teto do lote (US$ 0,25 estimados) recusa antes de chamar a IA; o teto da
+         *     rodada (US$ 2 por modelo) é do workflow que manda os lotes.
+         */
+        post: operations["medir_resolvedor_cego_api_plataforma_simulacao_resolvedor_cego_medicao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plataforma/simulacao/rodadas": {
         parameters: {
             query?: never;
@@ -1601,6 +1626,40 @@ export interface paths {
          */
         put: operations["gravar_rodada_api_plataforma_simulacao_rodadas__run_id__put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/simulacao/treino": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gera o treino de uma conta de simulação a partir de um diagnóstico gravado (só platform_admin, homologação)
+         * @description Agenda o mesmo treino do ``POST /evaluate_responses``, **sem diagnosticar**.
+         *
+         *     Os achados vêm do pedido, não de um diagnóstico novo: é o que faz dois
+         *     modelos de geração receberem o mesmo diagnóstico (#776). A conta tem de ser
+         *     ``sint-simulado-NN`` **e** estar na escola de simulação (lida do perfil, não
+         *     do pedido). O treino segue a mesma chave de sempre: conta de controle
+         *     (``grupo2``) recusa com 409, como o diagnóstico não agendaria.
+         *
+         *     **O mesmo caminho do ``/evaluate_responses``** (condição de método da
+         *     revisão da #777): com a fila ligada, grava um relatório com os achados e
+         *     enfileira ``treino.gerar`` pelo id dele, com o mesmo prazo e as mesmas
+         *     tentativas; sem a fila, a task de background. Assim o braço que diagnostica
+         *     e os que reaproveitam o diagnóstico têm a mesma chance de nova tentativa.
+         *     Diferente do aluno, aqui a fila que recusa vira 503: a rodada para, em vez
+         *     de esperar um treino que não vem.
+         */
+        post: operations["treinar_com_diagnostico_gravado_api_plataforma_simulacao_treino_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3431,14 +3490,27 @@ export interface components {
             percentual_usado?: number | null;
             por_categoria: components["schemas"]["CustoPorCategoria"];
             /**
+             * Por Tarefa
+             * @description Custo e tokens por tarefa (#778), em ordem de nome.
+             */
+            por_tarefa?: components["schemas"]["UsoDaTarefaNoMes"][];
+            /**
              * School Id
              * @description Escola, ou sem_escola para chamada sem escola.
              */
             school_id: string;
             /** Tarefa Que Mais Gasta */
             tarefa_que_mais_gasta?: string | null;
+            /**
+             * Tokens Cache
+             * @description Dos tokens de entrada, os que vieram do cache do provedor (#778); uso gravado antes da #778 conta 0.
+             * @default 0
+             */
+            tokens_cache?: number;
             /** Tokens Entrada */
             tokens_entrada: number;
+            /** @description Os tokens por categoria (#778): a soma bate com o total. */
+            tokens_por_categoria?: components["schemas"]["TokensPorCategoria"] | null;
             /** Tokens Saida */
             tokens_saida: number;
         };
@@ -3607,6 +3679,11 @@ export interface components {
             created_at?: string | null;
             /** Discipline */
             discipline?: string | null;
+            /**
+             * Falhou
+             * @description O processamento terminou sem gerar questões (#821). Ausente quando não falhou, e em documento interrompido (que tem os campos próprios).
+             */
+            falhou?: boolean | null;
             /** Filename */
             filename?: string | null;
             /**
@@ -3622,13 +3699,18 @@ export interface components {
              */
             interrompido?: boolean | null;
             /**
+             * Motivo Da Falha
+             * @description Código do motivo da falha, quando conhecido: modelo_da_escola_nao_gerou (o modelo de IA escolhido pela escola não conseguiu gerar, e nenhuma questão de outro modelo foi gravada). Nunca o texto do erro.
+             */
+            motivo_da_falha?: string | null;
+            /**
              * Motivo Da Interrupcao
              * @description Código do motivo da interrupção: prazo_esgotado ou tentativas_esgotadas.
              */
             motivo_da_interrupcao?: string | null;
             /**
              * Motivo Do Legado
-             * @description Código do motivo do fallback, quando o legado entrou: sem_trechos_pedagogicos, sem_planos_de_questao, todas_reprovadas_na_validacao, falha_no_modelo, falha_na_geracao_pedagogica ou erro_inesperado.
+             * @description Código do motivo do fallback, quando o legado entrou: sem_trechos_pedagogicos, sem_planos_de_questao, todas_reprovadas_na_validacao, falha_no_modelo, falha_passageira_do_modelo, falha_de_configuracao_do_modelo (#821), falha_na_geracao_pedagogica ou erro_inesperado.
              */
             motivo_do_legado?: string | null;
             /**
@@ -4865,6 +4947,16 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** LoteDoResolvedor */
+        LoteDoResolvedor: {
+            /**
+             * Modelo
+             * @enum {string}
+             */
+            modelo: "gpt-5.4-mini" | "gpt-6-luna" | "claude-haiku-5-5" | "gpt-6.1-terra" | "gemini-3.8-flash";
+            /** Questoes */
+            questoes: components["schemas"]["QuestaoParaResolver"][];
+        };
         /** LoteDoRevisor */
         LoteDoRevisor: {
             /** Definicao */
@@ -5024,6 +5116,40 @@ export interface components {
             taxa_de_falso_positivo: number | null;
             /** Versao Do Conjunto */
             versao_do_conjunto: string;
+        };
+        /** MedicaoDoLote */
+        MedicaoDoLote: {
+            /** Chamadas */
+            chamadas: number;
+            /** Custo Desconhecido */
+            custo_desconhecido: number;
+            /** Custo Estimado Usd */
+            custo_estimado_usd: number;
+            /** Custo Usd */
+            custo_usd: number;
+            /** Modelo */
+            modelo: string;
+            /** Modelo Do Provedor */
+            modelo_do_provedor: string;
+            /**
+             * Modelos Devolvidos
+             * @default []
+             */
+            modelos_devolvidos?: string[];
+            /** Parametros */
+            parametros: {
+                [key: string]: unknown;
+            };
+            /** Questoes */
+            questoes: components["schemas"]["QuestaoResolvida"][];
+            /** Service Tier */
+            service_tier: string[];
+            /** Tokens Entrada */
+            tokens_entrada: number;
+            /** Tokens Saida */
+            tokens_saida: number;
+            /** Versao Do Metodo */
+            versao_do_metodo: string;
         };
         /**
          * MembroDaEquipe
@@ -5313,6 +5439,13 @@ export interface components {
             latencia_media_ms?: number | null;
             /** Modelos */
             modelos: string[];
+            /**
+             * Modelos Devolvidos
+             * @description O modelo que o provedor diz ter respondido (response.model) e quantas chamadas o trouxeram (#787). Vazio onde o provedor não informou.
+             */
+            modelos_devolvidos?: {
+                [key: string]: number;
+            };
             /**
              * Percentual Do Pai
              * @description 100 * custo_usd / custo do nível de cima; nulo se ele é 0.
@@ -6047,6 +6180,54 @@ export interface components {
             k: number;
             /** N */
             n: number;
+        };
+        /**
+         * QuestaoParaResolver
+         * @description Uma questão gerada para aluno simulado: o enunciado vai ao modelo, a certa não.
+         */
+        QuestaoParaResolver: {
+            /** Certa */
+            certa: string;
+            /** Enunciado */
+            enunciado: string;
+            /** Id */
+            id: string;
+        };
+        /** QuestaoResolvida */
+        QuestaoResolvida: {
+            /** Confere */
+            confere: boolean | null;
+            /**
+             * Erro
+             * @description Só o tipo da exceção, se a chamada falhou.
+             */
+            erro: string | null;
+            /**
+             * Finish Reason
+             * @description Só com sem_numero: o finish_reason que o provedor devolveu.
+             */
+            finish_reason?: string | null;
+            /**
+             * Forma
+             * @description Só com sem_numero: vazio, sem_resposta, varios_numeros, sem_digito ou outro (#808). Nunca o texto do modelo.
+             */
+            forma?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Leituras
+             * @description Todas as leituras ("2.000" tem duas).
+             */
+            leituras: string[];
+            /**
+             * Resposta
+             * @description O 1º valor lido, em decimal; nada de texto.
+             */
+            resposta: string | null;
+            /** Sem Numero */
+            sem_numero: boolean | null;
+            /** So Arredondando */
+            so_arredondando: boolean | null;
         };
         /**
          * QuestionarioSalvo
@@ -7124,6 +7305,27 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * TokensDaFatia
+         * @description Os tokens de uma categoria (#778). ``tokens_cache`` está dentro de
+         *     ``tokens_entrada``: é quanto dela veio do cache do provedor.
+         */
+        TokensDaFatia: {
+            /** Tokens Cache */
+            tokens_cache: number;
+            /** Tokens Entrada */
+            tokens_entrada: number;
+            /** Tokens Saida */
+            tokens_saida: number;
+        };
+        /** TokensPorCategoria */
+        TokensPorCategoria: {
+            diagnostico: components["schemas"]["TokensDaFatia"];
+            geracao: components["schemas"]["TokensDaFatia"];
+            imagem: components["schemas"]["TokensDaFatia"];
+            outra: components["schemas"]["TokensDaFatia"];
+            relevancia: components["schemas"]["TokensDaFatia"];
+        };
         /** TotalDaEscola */
         TotalDaEscola: {
             /** Alunos Cadastrados */
@@ -7151,6 +7353,44 @@ export interface components {
             erros_seguidos: number;
             /** Skill */
             skill: string;
+        };
+        /** TreinoAgendado */
+        TreinoAgendado: {
+            /** Insights */
+            insights: number;
+            /** Origem */
+            origem: string;
+            /**
+             * Situacao
+             * @constant
+             */
+            situacao: "agendado";
+        };
+        /**
+         * TreinoDoDiagnosticoGravado
+         * @description O pedido: a conta, o recorte, a sessão e os achados de uma rodada arquivada.
+         */
+        TreinoDoDiagnosticoGravado: {
+            /** Discipline */
+            discipline: string;
+            /** Insights */
+            insights: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Origem
+             * @description O run arquivado de onde vêm os achados.
+             */
+            origem: string;
+            /** Session Number */
+            session_number: number;
+            /** Subarea */
+            subarea: string;
+            /**
+             * User Id
+             * @description Conta sint-simulado-NN.
+             */
+            user_id: string;
         };
         /** TrilhaDaPlataforma */
         TrilhaDaPlataforma: {
@@ -7352,6 +7592,24 @@ export interface components {
             messages: components["schemas"]["MessageItem"][];
             /** Session Number */
             session_number?: number | null;
+        };
+        /**
+         * UsoDaTarefaNoMes
+         * @description Uma tarefa do perfil (``learner_report``, ``adaptive_generation``...) no mês (#778).
+         */
+        UsoDaTarefaNoMes: {
+            /** Chamadas */
+            chamadas: number;
+            /** Custo Usd */
+            custo_usd: number;
+            /** Tarefa */
+            tarefa: string;
+            /** Tokens Cache */
+            tokens_cache: number;
+            /** Tokens Entrada */
+            tokens_entrada: number;
+            /** Tokens Saida */
+            tokens_saida: number;
         };
         /** UsuarioAtivo */
         UsuarioAtivo: {
@@ -10501,6 +10759,37 @@ export interface operations {
             };
         };
     };
+    medir_resolvedor_cego_api_plataforma_simulacao_resolvedor_cego_medicao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoteDoResolvedor"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicaoDoLote"];
+                };
+            };
+            /** @description Lote inválido, ou custo estimado acima de US$ 0,25. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listar_rodadas_api_plataforma_simulacao_rodadas_get: {
         parameters: {
             query?: never;
@@ -10611,6 +10900,60 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    treinar_com_diagnostico_gravado_api_plataforma_simulacao_treino_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TreinoDoDiagnosticoGravado"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreinoAgendado"];
+                };
+            };
+            /** @description Sem platform_admin, ou conta fora da escola de simulação. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description O treino está desligado para a conta (grupo de controle). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description A fila está ligada e não aceitou o job do treino. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

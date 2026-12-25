@@ -17,6 +17,8 @@ const MOTIVOS = {
   sem_planos_de_questao: 'o modo principal não conseguiu planejar questões',
   todas_reprovadas_na_validacao: 'nenhuma passou na conferência do modo principal',
   falha_no_modelo: 'o serviço de IA falhou no modo principal',
+  falha_passageira_do_modelo: 'o serviço de IA não respondeu a tempo, mesmo tentando de novo',
+  falha_de_configuracao_do_modelo: 'a configuração do modelo de IA não funcionou',
   falha_na_geracao_pedagogica: 'o modo principal falhou',
   erro_inesperado: 'o modo principal teve um erro inesperado',
 }
@@ -26,6 +28,18 @@ const MOTIVO_DESCONHECIDO = 'o modo principal não conseguiu gerar'
 
 /** O que o professor faz com isso: o modo simples confere menos. */
 export const CONVITE_A_REVISAR = 'Vale revisar as questões.'
+
+/**
+ * Quando a falha foi do serviço de IA (adapt2learn#821), o conselho vai além
+ * de revisar: se repetir, a coordenação precisa saber.
+ */
+export const CONSELHO_DA_FALHA_DO_MODELO =
+  'Revise as questões antes de usar. Se acontecer de novo, avise a coordenação.'
+
+const COM_CONSELHO_DA_FALHA_DO_MODELO = new Set([
+  'falha_passageira_do_modelo',
+  'falha_de_configuracao_do_modelo',
+])
 
 const SEM_INFORMACAO = '—'
 
@@ -47,6 +61,17 @@ export function descreverGerador(doc) {
 }
 
 /**
+ * O que o professor faz: revisar, e, se a falha foi do serviço de IA, avisar a
+ * coordenação quando repetir.
+ * @param {{ motivo_do_legado?: unknown } | null | undefined} doc
+ */
+export function conselhoDoGerador(doc) {
+  return COM_CONSELHO_DA_FALHA_DO_MODELO.has(doc?.motivo_do_legado)
+    ? CONSELHO_DA_FALHA_DO_MODELO
+    : CONVITE_A_REVISAR
+}
+
+/**
  * A linha que a lista mostra, por exemplo:
  * "Questões geradas pelo modo simples: nenhuma passou na conferência do modo
  * principal. Vale revisar as questões."
@@ -56,7 +81,37 @@ export function linhaDoGerador(doc) {
   const { rotulo, motivo, revisar } = descreverGerador(doc)
   if (rotulo === SEM_INFORMACAO) return `Origem das questões: ${SEM_INFORMACAO}`
   const frase = motivo ? `${rotulo}: ${motivo}.` : `${rotulo}.`
-  return revisar ? `${frase} ${CONVITE_A_REVISAR}` : frase
+  return revisar ? `${frase} ${conselhoDoGerador(doc)}` : frase
+}
+
+/**
+ * A geração terminou sem questões (adapt2learn#821). O backend manda
+ * `falhou: true` e, quando sabe, `motivo_da_falha`, um CÓDIGO (nunca o texto do
+ * erro). Documento que não falhou, ou de backend antigo, vem sem os campos.
+ */
+const MOTIVOS_DA_FALHA = {
+  modelo_da_escola_nao_gerou:
+    'Não foi possível gerar as questões com o modelo de IA escolhido pela escola. ' +
+    'Nenhuma questão foi criada. Peça à coordenação para conferir o modelo escolhido ' +
+    'e envie o documento de novo.',
+}
+
+/** Código que o front ainda não conhece: um texto genérico, nunca tela em branco. */
+export const FALHA_GENERICA =
+  'Não foi possível gerar as questões deste documento. Envie o documento de novo e, ' +
+  'se acontecer outra vez, avise a coordenação.'
+
+/**
+ * A linha de falha da lista, ou `null` quando o documento não falhou.
+ * @param {{ falhou?: unknown, motivo_da_falha?: unknown } | null | undefined} doc
+ * @returns {string | null}
+ */
+export function linhaDaFalha(doc) {
+  if (doc?.falhou !== true) return null
+  const codigo = doc.motivo_da_falha
+  return typeof codigo === 'string' && Object.hasOwn(MOTIVOS_DA_FALHA, codigo)
+    ? MOTIVOS_DA_FALHA[codigo]
+    : FALHA_GENERICA
 }
 
 /**
