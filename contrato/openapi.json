@@ -4391,10 +4391,6 @@
             "title": "Has Options",
             "type": "boolean"
           },
-          "has_warmup": {
-            "title": "Has Warmup",
-            "type": "boolean"
-          },
           "icon_url": {
             "anyOf": [
               {
@@ -4425,7 +4421,6 @@
           "path",
           "icon_url",
           "has_options",
-          "has_warmup",
           "created_by",
           "created_at"
         ],
@@ -4438,12 +4433,6 @@
             "default": false,
             "description": "Se o jogo necessita de opções",
             "title": "Has Options",
-            "type": "boolean"
-          },
-          "has_warmup": {
-            "default": false,
-            "description": "Se o jogo possui warmup",
-            "title": "Has Warmup",
             "type": "boolean"
           },
           "name": {
@@ -4551,17 +4540,6 @@
               }
             ],
             "title": "Has Options"
-          },
-          "has_warmup": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Has Warmup"
           },
           "icon_url": {
             "anyOf": [
@@ -5780,17 +5758,6 @@
             ],
             "title": "Has Options"
           },
-          "has_warmup": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Has Warmup"
-          },
           "icon_url": {
             "anyOf": [
               {
@@ -6038,17 +6005,6 @@
               }
             ],
             "title": "Has Options"
-          },
-          "has_warmup": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Has Warmup"
           },
           "icon_url": {
             "anyOf": [
@@ -10150,26 +10106,6 @@
         "title": "RespostasDeAlunoSalvas",
         "type": "object"
       },
-      "RespostasDeAquecimentoSalvas": {
-        "additionalProperties": true,
-        "description": "`POST /warmup_responses`.",
-        "properties": {
-          "saved_count": {
-            "title": "Saved Count",
-            "type": "integer"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "status",
-          "saved_count"
-        ],
-        "title": "RespostasDeAquecimentoSalvas",
-        "type": "object"
-      },
       "ResultadoDaOperacao": {
         "additionalProperties": true,
         "description": "Uma operação de `POST /events/game/custom`, na ordem do pedido (#390).\n\n`campo`, `operacao` e `condicao` voltam como vieram, para quem lê saber de\nqual operação é cada valor. `valor` pode ser número, `null` (campo sem\nvalor nos eventos, ou média sem nenhum valor que case) ou a mensagem de\noperação não suportada.",
@@ -12849,62 +12785,6 @@
         "title": "VersaoPublicadaDoJogo",
         "type": "object"
       },
-      "WarmupExampleResponse": {
-        "properties": {
-          "example_id": {
-            "title": "Example Id",
-            "type": "string"
-          },
-          "question": {
-            "title": "Question",
-            "type": "string"
-          }
-        },
-        "required": [
-          "example_id",
-          "question"
-        ],
-        "title": "WarmupExampleResponse",
-        "type": "object"
-      },
-      "WarmupResponseItem": {
-        "properties": {
-          "example_id": {
-            "title": "Example Id",
-            "type": "string"
-          },
-          "game_session_number": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Game Session Number"
-          },
-          "messages": {
-            "items": {
-              "$ref": "#/components/schemas/MessageItem"
-            },
-            "title": "Messages",
-            "type": "array"
-          },
-          "session_number": {
-            "minimum": 1.0,
-            "title": "Session Number",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "example_id",
-          "session_number",
-          "messages"
-        ],
-        "title": "WarmupResponseItem",
-        "type": "object"
-      },
       "WeightPuzzle": {
         "properties": {
           "num_weights": {
@@ -14096,14 +13976,14 @@
             }
           },
           {
-            "description": "Tipo de exemplo: warmup ou session",
+            "description": "Tipo de exemplo: só session",
             "in": "query",
             "name": "phase",
             "required": false,
             "schema": {
               "default": "session",
-              "description": "Tipo de exemplo: warmup ou session",
-              "pattern": "^(warmup|session)$",
+              "description": "Tipo de exemplo: só session",
+              "pattern": "^session$",
               "title": "Phase",
               "type": "string"
             }
@@ -14140,12 +14020,12 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Recupera exemplos warmup ou session de um documento"
+        "summary": "Recupera os exemplos de um documento"
       }
     },
     "/api/documents/{doc_id}/examples/{question_id}": {
       "delete": {
-        "description": "Remove um exemplo (warmup ou session) de um documento,\nbaseado no doc_id e no payload.data.id.",
+        "description": "Remove um exemplo de um documento,\nbaseado no doc_id e no payload.data.id.",
         "operationId": "delete_document_example_api_documents__doc_id__examples__question_id__delete",
         "parameters": [
           {
@@ -14178,7 +14058,7 @@
             "schema": {
               "default": "session",
               "description": "Tipo do exemplo",
-              "pattern": "^(warmup|session)$",
+              "pattern": "^session$",
               "title": "Phase",
               "type": "string"
             }
@@ -14240,7 +14120,7 @@
             "schema": {
               "default": "session",
               "description": "Tipo do exemplo",
-              "pattern": "^(warmup|session)$",
+              "pattern": "^session$",
               "title": "Phase",
               "type": "string"
             }
@@ -16075,7 +15955,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Gera e persiste exemplos de warmup e session para um documento"
+        "summary": "Gera e persiste exemplos de session para um documento"
       }
     },
     "/api/games": {
@@ -20055,121 +19935,6 @@
           }
         },
         "summary": "Commit do backend no ar e quando foi publicado (sem login)"
-      }
-    },
-    "/api/warmup_example": {
-      "get": {
-        "operationId": "get_warmup_example_api_warmup_example_get",
-        "parameters": [
-          {
-            "description": "Disciplina",
-            "in": "query",
-            "name": "discipline",
-            "required": true,
-            "schema": {
-              "description": "Disciplina",
-              "title": "Discipline",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Subárea",
-            "in": "query",
-            "name": "subarea",
-            "required": true,
-            "schema": {
-              "description": "Subárea",
-              "title": "Subarea",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Número da sessão",
-            "in": "query",
-            "name": "session_number",
-            "required": true,
-            "schema": {
-              "description": "Número da sessão",
-              "title": "Session Number",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WarmupExampleResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Pega um exemplo de warmup que o usuário ainda não respondeu"
-      }
-    },
-    "/api/warmup_responses": {
-      "post": {
-        "operationId": "save_warmup_responses_api_warmup_responses_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "items": {
-                  "$ref": "#/components/schemas/WarmupResponseItem"
-                },
-                "title": "Items",
-                "type": "array"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RespostasDeAquecimentoSalvas"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Salva respostas de warm-up"
       }
     },
     "/api/word-challenges": {
