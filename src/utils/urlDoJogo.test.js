@@ -9,7 +9,7 @@ import {
   urlDoJogo,
 } from './urlDoJogo'
 
-const BASE = 'https://plataforma.exemplo.org/warmup'
+const BASE = 'https://plataforma.exemplo.org/select'
 const PARAMS = {
   user_id: 'uid-sintetico',
   school_id: 'EscolaSintetica',
@@ -225,31 +225,25 @@ describe('parametrosDoJogo (front #103)', () => {
 })
 
 describe('aberturaDoJogo (front #103)', () => {
-  it('sem aquecimento: o jogo recebe só os seis parâmetros, sem game_path', () => {
-    const a = aberturaDoJogo({
-      caminho: 'games/jogoA',
-      parametros: CONTEXTO,
-      comAquecimento: false,
-    })
-    expect(a.para).toBe('jogo')
-    const url = new URL(a.url, 'https://exemplo.org')
+  it('o jogo recebe só os seis parâmetros, sem game_path', () => {
+    const url = new URL(
+      aberturaDoJogo({ caminho: 'games/jogoA', parametros: CONTEXTO }),
+      'https://exemplo.org'
+    )
     expect(url.pathname).toBe('/games/jogoA/')
     expect([...url.searchParams.keys()]).toEqual([...PARAMETROS_DO_JOGO])
-    expect(url.searchParams.has('game_path')).toBe(false)
     expect(url.searchParams.get('session_number')).toBe('3')
   })
-  it('com aquecimento: /warmup recebe os seis e o game_path', () => {
-    const a = aberturaDoJogo({ caminho: 'games/jogoA', parametros: CONTEXTO, comAquecimento: true })
-    expect(a.para).toBe('aquecimento')
-    const url = new URL(a.url, 'https://exemplo.org')
-    expect(url.pathname).toBe('/warmup')
-    expect(url.searchParams.get('game_path')).toBe('games/jogoA')
-    expect(url.searchParams.get('subarea')).toBe('Frações')
+  // front #270: o grupo do aluno não muda mais o caminho até o jogo.
+  it.each(['grupo1', 'grupo2', 'grupo3', undefined])('%s vai direto ao jogo', group => {
+    const direto = aberturaDoJogo({ caminho: 'games/jogoA', parametros: CONTEXTO })
+    expect(direto).toMatch(/^\/games\/jogoA\//)
+    expect(aberturaDoJogo({ caminho: 'games/jogoA', parametros: { ...CONTEXTO, group } })).toBe(
+      direto
+    )
   })
-  it('caminho que não é jogo: url null, quem chama não navega', () => {
-    expect(
-      aberturaDoJogo({ caminho: '//outro.exemplo', parametros: CONTEXTO, comAquecimento: false })
-    ).toEqual({ para: 'jogo', url: null })
+  it('caminho que não é jogo: null, quem chama não navega', () => {
+    expect(aberturaDoJogo({ caminho: '//outro.exemplo', parametros: CONTEXTO })).toBeNull()
   })
 })
 
@@ -289,11 +283,10 @@ describe('parametrosParaOJogo (#204)', () => {
     expect(listaDeParametrosLidos(['userid'])).toBeNull()
   })
 
-  test('aberturaDoJogo sem aquecimento: URL sem user_id quando o manifesto não pede', () => {
-    const { url } = aberturaDoJogo({
+  test('aberturaDoJogo: URL sem user_id quando o manifesto não pede', () => {
+    const url = aberturaDoJogo({
       caminho: 'games/jogo1/20250713153206',
       parametros: PARAMS,
-      comAquecimento: false,
       parametrosLidos: ['game_id', 'session_number'],
     })
     const q = destino(url).searchParams
@@ -302,10 +295,9 @@ describe('parametrosParaOJogo (#204)', () => {
   })
 
   test('aberturaDoJogo sem manifesto: os seis, como antes', () => {
-    const { url } = aberturaDoJogo({
+    const url = aberturaDoJogo({
       caminho: 'games/jogo1',
       parametros: PARAMS,
-      comAquecimento: false,
     })
     expect([...destino(url).searchParams.keys()]).toEqual([...PARAMETROS_DO_JOGO])
   })

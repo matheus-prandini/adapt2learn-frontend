@@ -20,7 +20,7 @@ beforeEach(() => {
 })
 
 // Esta é a fronteira com os bundles externos: os nomes abaixo chegam na query
-// string montada em pages/Warmup.jsx e NÃO podem ser renomeados de um lado só.
+// string montada em utils/urlDoJogo.js e NÃO podem ser renomeados de um lado só.
 describe('parseWordChallengeGameParams', () => {
   it('lê os parâmetros da query string do jogo', () => {
     expect(

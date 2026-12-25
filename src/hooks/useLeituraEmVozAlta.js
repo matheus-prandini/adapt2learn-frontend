@@ -35,8 +35,7 @@ export function pararLeitura() {
 if (typeof window !== 'undefined') window.addEventListener('pagehide', () => pararLeitura())
 
 // Uma leitura da oferta por carga da página: o questionário tem um botão por
-// pergunta, e o aquecimento leva ao jogo, que recarrega tudo. Falha nunca
-// rejeita (lerOfertaDaEscola devolve SEM_RESTRICAO, com a leitura desligada).
+// pergunta. Falha nunca rejeita (lerOfertaDaEscola devolve SEM_RESTRICAO, com a leitura desligada).
 let ofertaPedida = null
 const ofertaDaEscola = () => (ofertaPedida ??= lerOfertaDaEscola())
 

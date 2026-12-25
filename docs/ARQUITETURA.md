@@ -11,7 +11,7 @@ Três públicos, com necessidades opostas, na mesma base de código:
 
 | público                 | o que faz aqui                                                                    | o que isso exige                                                                                                                                                   |
 | ----------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Aluno**               | login, seleção de jogo, aquecimento, questionário, relatório                      | primeiro paint rápido em escola com internet ruim; páginas _eager_; alternativa do **tipo que o jogo declara** (hoje, numérica); nada que dependa de leitura longa |
+| **Aluno**               | login, seleção de jogo, questionário, relatório                                   | primeiro paint rápido em escola com internet ruim; páginas _eager_; alternativa do **tipo que o jogo declara** (hoje, numérica); nada que dependa de leitura longa |
 | **Professor**           | `/creation`: upload de documentos, geração de exemplos, banco de word-challenges  | tolerância a erro de digitação e acento; retorno visível de operação demorada                                                                                      |
 | **Pesquisador / admin** | `/admin`: alocação, ativação de onda, banco de palavras, métricas, personalização | não contaminar braço de estudo; carregado _lazy_, para não entrar no bundle do aluno                                                                               |
 

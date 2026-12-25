@@ -53,7 +53,6 @@ export default function GameDetails() {
   const [isEditing, setIsEditing] = useState(false)
   const [editName, setEditName] = useState('')
   const [editHasOptions, setEditHasOptions] = useState(false)
-  const [editHasWarmup, setEditHasWarmup] = useState(false)
   const [editAlternativas, setEditAlternativas] = useState(['numerica'])
   const [newIconFile, setNewIconFile] = useState(null)
 
@@ -224,7 +223,6 @@ export default function GameDetails() {
       const campos = camposDaEdicao(gameInfo)
       setEditName(campos.name)
       setEditHasOptions(campos.hasOptions)
-      setEditHasWarmup(campos.hasWarmup)
       setEditAlternativas(campos.alternativasAceitas)
     }
     setIsEditing(!isEditing)
@@ -265,7 +263,6 @@ export default function GameDetails() {
           ...jsonBody({
             name: editName,
             has_options: editHasOptions,
-            has_warmup: editHasWarmup,
             alternativas_aceitas: editAlternativas,
             icon_url: iconPath,
           }),
@@ -368,14 +365,6 @@ export default function GameDetails() {
                     </dd>
                   </div>
                   <div style={styles.infoRow}>
-                    <dt style={styles.infoKey}>Aquecimento</dt>
-                    <dd style={styles.infoVal}>
-                      <Badge tone={gameInfo.has_warmup ? 'success' : 'neutral'}>
-                        {gameInfo.has_warmup ? 'Sim' : 'Não'}
-                      </Badge>
-                    </dd>
-                  </div>
-                  <div style={styles.infoRow}>
                     <dt style={styles.infoKey}>Versão ativa</dt>
                     <dd style={styles.infoVal}>
                       <Badge tone={gameInfo.active_version ? 'brand' : 'neutral'}>
@@ -453,15 +442,6 @@ export default function GameDetails() {
                       </p>
                     )}
                   </fieldset>
-                  <label className="a2l-option" style={{ maxWidth: 320 }}>
-                    <input
-                      className="a2l-check"
-                      type="checkbox"
-                      checked={editHasWarmup}
-                      onChange={e => setEditHasWarmup(e.target.checked)}
-                    />
-                    Possui aquecimento
-                  </label>
                   <div className="a2l-field">
                     <span className="a2l-label">Ícone</span>
                     <input

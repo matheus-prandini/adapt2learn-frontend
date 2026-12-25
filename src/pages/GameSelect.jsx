@@ -1,6 +1,5 @@
 // src/pages/GameSelect.js
 import React, { useState, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router'
 import { LuGamepad2, LuPlay, LuRepeat, LuTarget, LuInbox } from 'react-icons/lu'
 import { toast } from 'react-toastify'
 import { apiJson, jsonBody } from '../api/httpClient'
@@ -49,7 +48,6 @@ export default function GameSelect() {
   const [tocados, setTocados] = useState({ disciplina: false, subarea: false })
   const [tentouIniciar, setTentouIniciar] = useState(false)
   const [error, setError] = useState('')
-  const navigate = useNavigate()
 
   const selectedGameId = selectedGame ? getGameId(selectedGame) : ''
 
@@ -187,13 +185,10 @@ export default function GameSelect() {
         { game_id: selectedGameId }
       )
 
-      const comAquecimento = selectedGame.has_warmup && profile.group !== 'grupo3'
-      // Sem aquecimento, o manifesto da versão diz se o jogo lê o user_id
-      // (ADR 0016); com aquecimento, a tela /warmup faz a mesma leitura.
-      const parametrosLidos = comAquecimento ? null : await parametrosLidosDoJogo(caminhoDoJogo)
-      const abertura = aberturaDoJogo({
+      // O manifesto da versão diz se o jogo lê o user_id (ADR 0016).
+      const parametrosLidos = await parametrosLidosDoJogo(caminhoDoJogo)
+      const url = aberturaDoJogo({
         caminho: caminhoDoJogo,
-        comAquecimento,
         parametrosLidos,
         parametros: {
           user_id: profile.uid,
@@ -205,10 +200,8 @@ export default function GameSelect() {
         },
       })
 
-      if (abertura.para === 'aquecimento') {
-        navigate(abertura.url)
-      } else if (abertura.url) {
-        window.location.href = abertura.url
+      if (url) {
+        window.location.href = url
       } else {
         toast.error('Não foi possível abrir o jogo. Escolha o jogo de novo.')
       }

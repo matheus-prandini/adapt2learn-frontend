@@ -10,7 +10,6 @@ export function camposDaEdicao(jogo) {
   return {
     name: typeof jogo?.name === 'string' ? jogo.name : '',
     hasOptions: jogo?.has_options === true,
-    hasWarmup: jogo?.has_warmup === true,
     alternativasAceitas: alternativasDoJogo(jogo),
   }
 }
