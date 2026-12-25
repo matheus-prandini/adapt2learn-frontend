@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CONSELHO_DA_FALHA_DO_MODELO,
   CONVITE_A_COMPLETAR,
   CONVITE_A_REVISAR,
+  FALHA_GENERICA,
+  conselhoDoGerador,
   descreverGerador,
+  linhaDaFalha,
   linhaDaInterrupcao,
   linhaDoGerador,
 } from './geradorDoDocumento'
@@ -144,5 +148,46 @@ describe('linhaDaInterrupcao (adapt2learn#402)', () => {
     expect(linhaDaInterrupcao({ interrompido: true, questoes_ao_interromper: -1 })).not.toMatch(
       /questão|questões/
     )
+  })
+})
+
+describe('falha do serviço de IA e documento que falhou (adapt2learn#821)', () => {
+  it('os dois códigos novos dão o texto e o conselho de avisar a coordenação', () => {
+    expect(
+      linhaDoGerador({ gerador: 'legado', motivo_do_legado: 'falha_passageira_do_modelo' })
+    ).toBe(
+      `Questões geradas pelo modo simples: o serviço de IA não respondeu a tempo, mesmo tentando de novo. ${CONSELHO_DA_FALHA_DO_MODELO}`
+    )
+    expect(
+      linhaDoGerador({ gerador: 'legado', motivo_do_legado: 'falha_de_configuracao_do_modelo' })
+    ).toBe(
+      `Questões geradas pelo modo simples: a configuração do modelo de IA não funcionou. ${CONSELHO_DA_FALHA_DO_MODELO}`
+    )
+  })
+
+  it('os outros motivos e o código desconhecido seguem com o convite de antes', () => {
+    expect(conselhoDoGerador({ motivo_do_legado: 'falha_no_modelo' })).toBe(CONVITE_A_REVISAR)
+    expect(conselhoDoGerador({ motivo_do_legado: 'codigo_novo' })).toBe(CONVITE_A_REVISAR)
+    expect(conselhoDoGerador(undefined)).toBe(CONVITE_A_REVISAR)
+  })
+
+  it('falhou com o modelo da escola dá o texto de falha, sem questões', () => {
+    const linha = linhaDaFalha({ falhou: true, motivo_da_falha: 'modelo_da_escola_nao_gerou' })
+    expect(linha).toMatch(/modelo de IA escolhido pela escola/)
+    expect(linha).toMatch(/Nenhuma questão foi criada/)
+  })
+
+  it('falhou com motivo desconhecido ou sem motivo dá o texto genérico', () => {
+    expect(linhaDaFalha({ falhou: true, motivo_da_falha: 'codigo_novo' })).toBe(FALHA_GENERICA)
+    expect(linhaDaFalha({ falhou: true, motivo_da_falha: 'constructor' })).toBe(FALHA_GENERICA)
+    expect(linhaDaFalha({ falhou: true })).toBe(FALHA_GENERICA)
+  })
+
+  it('sem falhou (backend antigo ou documento bom), nada muda', () => {
+    expect(linhaDaFalha({})).toBeNull()
+    expect(
+      linhaDaFalha({ falhou: false, motivo_da_falha: 'modelo_da_escola_nao_gerou' })
+    ).toBeNull()
+    expect(linhaDaFalha(null)).toBeNull()
   })
 })

@@ -22,7 +22,7 @@ import ContagemDeSilabas from './ContagemDeSilabas'
 import { useProfile } from '../../auth/ProfileContext'
 import { recursoLigado } from '../../utils/recursos'
 import { mostraBotaoDaContagem, RECURSO_DA_CONTAGEM } from '../../utils/contagemDeSilabas'
-import { linhaDaInterrupcao, linhaDoGerador } from '../../utils/geradorDoDocumento'
+import { linhaDaFalha, linhaDaInterrupcao, linhaDoGerador } from '../../utils/geradorDoDocumento'
 import {
   Card,
   Button,
@@ -420,9 +420,19 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
                     <div className="a2l-hint" style={{ marginTop: 2 }}>
                       {new Date(d.created_at).toLocaleString('pt-BR')}
                     </div>
-                    <div className="a2l-hint" style={{ marginTop: 2 }}>
-                      {linhaDoGerador(d)}
-                    </div>
+                    {linhaDaFalha(d) ? (
+                      <div
+                        className="a2l-hint"
+                        role="status"
+                        style={{ marginTop: 2, color: 'var(--a2l-danger)' }}
+                      >
+                        {linhaDaFalha(d)}
+                      </div>
+                    ) : (
+                      <div className="a2l-hint" style={{ marginTop: 2 }}>
+                        {linhaDoGerador(d)}
+                      </div>
+                    )}
                     {linhaDaInterrupcao(d) && (
                       <div
                         className="a2l-hint"
