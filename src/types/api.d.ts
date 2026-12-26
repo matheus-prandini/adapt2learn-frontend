@@ -1637,6 +1637,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plataforma/simulacao/redacao/pedido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pede a um modelo uma redação do prompt, de um texto versionado (#871; só platform_admin, homologação)
+         * @description Uma chamada, uma mensagem só, parâmetros padrão do provedor; nada é gravado aqui.
+         *
+         *     Só aceita um texto cujo SHA-256 está na lista fechada do código: não é um
+         *     canal de texto livre. A resposta volta para o workflow, que a grava no ramo
+         *     ``resultados-simulacao`` sem a pôr no log.
+         */
+        post: operations["pedir_redacao_api_plataforma_simulacao_redacao_pedido_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plataforma/simulacao/resolvedor-cego/medicao": {
         parameters: {
             query?: never;
@@ -5801,6 +5825,13 @@ export interface components {
              * @description Só em chamada: a escola do token.
              */
             escola?: string | null;
+            /**
+             * Esforcos
+             * @description O esforço de raciocínio que foi ao provedor, lido dos parâmetros já traduzidos, e quantas chamadas o levaram (#867); 'nenhum' quando não foi. Linhas gravadas antes não entram.
+             */
+            esforcos?: {
+                [key: string]: number;
+            };
             /** Latencia Media Ms */
             latencia_media_ms?: number | null;
             /** Modelos */
@@ -5836,6 +5867,12 @@ export interface components {
             tokens_cache: number;
             /** Tokens Entrada */
             tokens_entrada: number;
+            /**
+             * Tokens Raciocinio
+             * @description Tokens de raciocínio que o provedor informou (usage.completion_tokens_details.reasoning_tokens, #867); 0 onde não informou.
+             * @default 0
+             */
+            tokens_raciocinio?: number;
             /** Tokens Saida */
             tokens_saida: number;
         };
@@ -6251,6 +6288,21 @@ export interface components {
             pergunta: string;
         };
         /**
+         * PedidoDeRedacao
+         * @description O texto de um arquivo versionado, com o SHA-256 que o executor conferiu.
+         */
+        PedidoDeRedacao: {
+            /**
+             * Modelo
+             * @constant
+             */
+            modelo: "gemini-4-neon";
+            /** Sha256 */
+            sha256: string;
+            /** Texto */
+            texto: string;
+        };
+        /**
          * PedidoDeSugestao
          * @description A habilidade (código do jogo, como no painel) e se são "outras ideias".
          */
@@ -6654,6 +6706,56 @@ export interface components {
              * @description A leitura passou do teto de linhas: os números são de uma parte só.
              */
             truncado: boolean;
+        };
+        /** RedacaoPedida */
+        RedacaoPedida: {
+            /** Caracteres Da Resposta */
+            caracteres_da_resposta: number;
+            /** Custo Estimado Usd */
+            custo_estimado_usd: number;
+            /** Custo Usd */
+            custo_usd: number | null;
+            /**
+             * Em
+             * Format: date-time
+             */
+            em: string;
+            /** Finish Reason */
+            finish_reason: string | null;
+            /** Modelo */
+            modelo: string;
+            /**
+             * Modelo Devolvido
+             * @description O response.model do provedor.
+             */
+            modelo_devolvido: string | null;
+            /** Modelo Do Provedor */
+            modelo_do_provedor: string;
+            /**
+             * Parametros
+             * @description Os parâmetros enviados (vazio = padrão).
+             */
+            parametros: {
+                [key: string]: unknown;
+            };
+            /**
+             * Pedido
+             * @description O nome do pedido aceito (pedido-r2 ou teste-minimo).
+             */
+            pedido: string;
+            /**
+             * Resposta
+             * @description A resposta inteira do modelo. Não vai ao log.
+             */
+            resposta: string;
+            /** Sha256 Da Resposta */
+            sha256_da_resposta: string;
+            /** Sha256 Do Pedido */
+            sha256_do_pedido: string;
+            /** Tokens Entrada */
+            tokens_entrada: number | null;
+            /** Tokens Saida */
+            tokens_saida: number | null;
         };
         /**
          * RegistroDeAuditoria
@@ -11281,6 +11383,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    pedir_redacao_api_plataforma_simulacao_redacao_pedido_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeRedacao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedacaoPedida"];
+                };
+            };
+            /** @description Texto fora dos pedidos aceitos, SHA-256 que não bate, ou caro demais. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
