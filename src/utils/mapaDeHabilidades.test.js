@@ -105,6 +105,11 @@ describe('linhasDoMapa', () => {
       ['confusao_visual', 'Poucas respostas'],
     ])
   })
+  it('entre as duas, a ordem é a do backend, mesmo que a proporção diga outra', () => {
+    const trocadas = { ...mapa, maiores: [recentes[3], recentes[5]] }
+    const [um, dois] = linhasDoMapa({ mapa: trocadas, semanas })
+    expect([um.skill, dois.skill]).toEqual(['extensao_7_8', 'subtracao'])
+  })
   it('a tela não recalcula a regra: vale o que o backend mandou', () => {
     const [so] = linhasDoMapa({
       mapa: { minimoDeRespostas: 10, recentes: [h('x', 20, 20, 'vai_bem')], maiores: [] },
