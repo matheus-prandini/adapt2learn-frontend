@@ -1,4 +1,4 @@
-matheus-prandini/adapt2learn@5b5aabd (main, depois da adapt2learn#861 e #863: esforcos no PATCH /schools e GET /plataforma/simulacao/documentos/{document_id}/geracao, #846)
+matheus-prandini/adapt2learn@a1c73d1 (branch claude/project-thread-og5gh7, adapt2learn#849: a IA das questões da plataforma e da escola, ia no POST /upload e aviso_da_ia na lista de documentos)
 contrato/game.schema.json e contrato/jogo.openapi.json (manifesto e recorte dos jogos, ADR 0012):
 matheus-prandini/adapt2learn@7c096de (main, depois da adapt2learn#614/#611: adaptacao no manifesto e atualizacao/replanejar_apos no plano, ADR 0021)
 

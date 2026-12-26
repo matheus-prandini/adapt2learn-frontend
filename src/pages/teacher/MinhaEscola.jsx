@@ -25,6 +25,7 @@ import MetaDaEscola from './MetaDaEscola'
 import VersaoDosJogos from './VersaoDosJogos'
 import IaDosJogosDaEscola from './IaDosJogosDaEscola'
 import CotaDaIaDoProfessor from './CotaDaIaDoProfessor'
+import IaDasQuestoesDaEscola from './IaDasQuestoesDaEscola'
 import UsoDaEscola from './UsoDaEscola'
 import CartoesDoGrafoDaEscola from './CartoesDoGrafoDaEscola'
 import { veUsoDaEscola } from '../../utils/painelDaEscola'
@@ -101,6 +102,7 @@ export default function MinhaEscola() {
               <CotaDaIaDoProfessor />
             </Card>
           )}
+          <IaDasQuestoesDaEscola style={{ marginBottom: 20 }} />
         </>
       )}
       {coordenacaoVeEquipe(profile) && (
