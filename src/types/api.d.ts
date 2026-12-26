@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+    "/api/aluno/mapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * O mapa do próprio aluno: o que vai bem e o que vale treinar, sem números (#897)
+         * @description As habilidades das últimas 8 semanas em quatro grupos, só com o nome.
+         *
+         *     ``disponivel: false`` em escola com estudo, ou sem o recurso ``mapa_do_aluno``.
+         */
+        get: operations["meu_mapa_api_aluno_mapa_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/aluno/meta-semanal": {
         parameters: {
             query?: never;
@@ -104,6 +126,9 @@ export interface paths {
         /**
          * Ficha do aluno para o professor: 8 semanas de evolução e tentativas recentes (#536)
          * @description O aluno semana a semana, o acerto por habilidade, as travas e as últimas 30 respostas.
+         *
+         *     ``habilidades_com_mais_erro`` são as maiores dificuldades do aluno (#896): no
+         *     máximo duas, só com 10 respostas ou mais e erro em mais da metade.
          *
          *     Mesmo alcance do painel (``exigir_turma``). Aluno que não está na turma, ou
          *     que está com o ``class_id`` dela mas em outra escola, é 404: a ficha não
@@ -4319,14 +4344,22 @@ export interface components {
             erros_seguidos_para_destaque: number;
             /** Habilidades */
             habilidades: components["schemas"]["AcertoNaHabilidade"][];
+            /** Habilidades Com Mais Erro */
+            habilidades_com_mais_erro: components["schemas"]["HabilidadeRecente"][];
+            /** Habilidades Recentes */
+            habilidades_recentes: components["schemas"]["HabilidadeRecente"][];
             /** Janela Em Semanas */
             janela_em_semanas: number;
             /** Leitura Cortada */
             leitura_cortada: boolean;
+            /** Minimo De Respostas */
+            minimo_de_respostas: number;
             /** Nome */
             nome?: string | null;
             /** Recentes */
             recentes: components["schemas"]["TentativaRecente"][];
+            /** Respostas Que Contam */
+            respostas_que_contam: number;
             /** Semanas */
             semanas: components["schemas"]["SemanaDeAcerto"][];
             /** Travado Em */
@@ -4715,6 +4748,37 @@ export interface components {
             total: number;
             /** @description Só com `class_id` e quando algum código da turma casa; ausente, não zero. */
             turma?: components["schemas"]["AcertoDaTurmaNaHabilidade"] | null;
+        };
+        /** HabilidadeNoMapa */
+        HabilidadeNoMapa: {
+            /** Codigo */
+            codigo: string;
+            /** Nome */
+            nome: string;
+        };
+        /**
+         * HabilidadeRecente
+         * @description As respostas mais recentes do aluno numa habilidade, e a situação dela (#896).
+         */
+        HabilidadeRecente: {
+            /**
+             * Bncc
+             * @default []
+             */
+            bncc?: string[];
+            /** Descricao */
+            descricao?: string | null;
+            /** Erros */
+            erros: number;
+            /** Respostas */
+            respostas: number;
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "poucas_respostas" | "vai_bem" | "acompanhar" | "erra_mais_da_metade";
+            /** Skill */
+            skill: string;
         };
         /**
          * IGPlatoAnswerItem
@@ -5359,6 +5423,36 @@ export interface components {
             habilidades: components["schemas"]["HabilidadeDaQuestao"][];
             /** Prerequisitos */
             prerequisitos: components["schemas"]["PrerequisitoDoMapa"][];
+        };
+        /**
+         * MapaDoAluno
+         * @description O mapa do aluno do token. Indisponível vem com os grupos vazios, sem o motivo.
+         *
+         *     Dentro de cada grupo a ordem é a alfabética: não diz qual é a maior dificuldade.
+         */
+        MapaDoAluno: {
+            /**
+             * A Descobrir
+             * @default []
+             */
+            a_descobrir?: components["schemas"]["HabilidadeNoMapa"][];
+            /**
+             * Avancando
+             * @default []
+             */
+            avancando?: components["schemas"]["HabilidadeNoMapa"][];
+            /** Disponivel */
+            disponivel: boolean;
+            /**
+             * Treinar Agora
+             * @default []
+             */
+            treinar_agora?: components["schemas"]["HabilidadeNoMapa"][];
+            /**
+             * Vai Bem
+             * @default []
+             */
+            vai_bem?: components["schemas"]["HabilidadeNoMapa"][];
         };
         /** McNemar */
         McNemar: {
@@ -8339,6 +8433,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    meu_mapa_api_aluno_mapa_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapaDoAluno"];
+                };
+            };
+        };
+    };
     meu_progresso_api_aluno_meta_semanal_get: {
         parameters: {
             query?: never;

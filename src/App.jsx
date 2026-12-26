@@ -16,6 +16,9 @@ import { PAPEIS_DA_ESCOLA } from './auth/papeisDaEscola'
 // react-dropzone. O aluno nunca abre nenhuma delas — então nenhuma entra no
 // bundle inicial. As páginas do aluno continuam eager: primeiro paint rápido
 // em escola com internet ruim é o que importa.
+// "Seu mapa" é do aluno e é a exceção: só abre onde a escola ligou o recurso
+// (front #282), e eager ela passaria do teto da carga inicial para todos.
+const SeuMapa = lazy(() => import('./pages/SeuMapa'))
 const TeacherCreation = lazy(() => import('./pages/TeacherCreation'))
 const Admin = lazy(() => import('./pages/Admin'))
 const GameDetails = lazy(() => import('./pages/GameDetails'))
@@ -61,6 +64,14 @@ export default function App() {
           element={
             <Private>
               <GameSelect />
+            </Private>
+          }
+        />
+        <Route
+          path="/mapa"
+          element={
+            <Private>
+              <SeuMapa />
             </Private>
           }
         />
