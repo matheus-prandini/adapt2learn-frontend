@@ -2548,6 +2548,10 @@ export interface components {
             recursos?: {
                 [key: string]: boolean;
             } | null;
+            /** Redacoes */
+            redacoes?: {
+                [key: string]: string;
+            } | null;
             termos?: components["schemas"]["PedidoDeTermos"] | null;
         };
         /** AlunoNaPrevia */

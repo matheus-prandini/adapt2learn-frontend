@@ -518,6 +518,22 @@
             ],
             "title": "Recursos"
           },
+          "redacoes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maxLength": 32,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redacoes"
+          },
           "termos": {
             "anyOf": [
               {
