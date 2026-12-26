@@ -13,6 +13,7 @@ import {
   LuSchool,
   LuKeyRound,
   LuBookOpen,
+  LuMap,
 } from 'react-icons/lu'
 import {
   AppShell,
@@ -27,6 +28,7 @@ import {
 import { useProfile } from '../auth/ProfileContext'
 import { TEXTO_DE_ESPERA, avisoAoBarrar } from '../utils/orientacaoDaEquipe'
 import { meuProgressoNaMeta } from '../api/metaSemanalApi'
+import { meuMapa } from '../api/mapaDoAlunoApi'
 import { barraDaMeta } from '../utils/metaSemanal'
 import { podeVerPainelDaTurma } from '../auth/papeisDoPainel'
 import { podeGerirEscola } from '../auth/papeisDaEscola'
@@ -63,6 +65,27 @@ function useMetaDoAluno(ehAluno) {
   return barra
 }
 
+/**
+ * Se "Seu mapa" aparece (#282): só para conta de aluno, com o recurso ligado e
+ * o mapa disponível. Enquanto a resposta não chega, ou se ela falhar, não.
+ */
+function useTemMapa(ehAluno) {
+  const [tem, setTem] = useState(false)
+  useEffect(() => {
+    if (!ehAluno) return undefined
+    let vivo = true
+    meuMapa()
+      .then(mapa => {
+        if (vivo) setTem(mapa !== null)
+      })
+      .catch(() => {})
+    return () => {
+      vivo = false
+    }
+  }, [ehAluno])
+  return tem
+}
+
 export default function Dashboard() {
   // Perfil e sessão vêm do ProfileProvider; o PrivateRoute já garantiu ambos.
   const { profile, displayName, isTeacher, isPendingTeacher, signOut, refresh } = useProfile()
@@ -77,6 +100,7 @@ export default function Dashboard() {
     if (aviso) navigate('.', { replace: true, state: null })
   }, [aviso, navigate])
   const meta = useMetaDoAluno(profile?.role === 'student')
+  const temMapa = useTemMapa(profile?.role === 'student')
 
   const firstName = (displayName || 'Amigo').split(' ')[0]
 
@@ -164,6 +188,26 @@ export default function Dashboard() {
             ariaLabel="Meta da semana"
             valueText={meta.textoParaLeitor}
           />
+        </Card>
+      )}
+
+      {temMapa && (
+        <Card
+          interactive
+          className="a2l-anim-in a2l-delay-2"
+          onClick={() => navigate('/mapa')}
+          style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}
+        >
+          <span className="a2l-icon-chip a2l-icon-chip--mint" aria-hidden="true">
+            <LuMap size={20} />
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <h2 style={{ fontSize: 'var(--a2l-text-lg)' }}>Seu mapa</h2>
+            <p style={{ color: 'var(--a2l-ink-500)', marginTop: 4 }}>
+              Veja o que você já faz bem e o que treinar.
+            </p>
+          </div>
+          <LuArrowRight size={18} aria-hidden="true" />
         </Card>
       )}
 

@@ -373,6 +373,28 @@ describe('fichaDoAluno (adapt2learn#536)', () => {
     })
     expect(f.leituraCortada).toBe(true)
   })
+  it('o mapa do backend passa como veio (adapt2learn#896)', () => {
+    const subtracao = {
+      skill: 'subtracao',
+      descricao: 'Subtração',
+      bncc: ['EF01MA08'],
+      erros: 15,
+      respostas: 20,
+      situacao: 'erra_mais_da_metade',
+    }
+    const f = normalizarFicha({
+      ...FICHA,
+      minimo_de_respostas: 10,
+      respostas_que_contam: 20,
+      habilidades_recentes: [subtracao, { erros: 1 }],
+      habilidades_com_mais_erro: [subtracao],
+    })
+    expect(f.mapa).toEqual({ minimoDeRespostas: 10, recentes: [subtracao], maiores: [subtracao] })
+  })
+  it('backend sem os campos do mapa: null, e a ficha fica como antes', () => {
+    expect(normalizarFicha(FICHA).mapa).toBeNull()
+    expect(normalizarFicha({ ...FICHA, habilidades_recentes: [] }).mapa).toBeNull()
+  })
   it('resposta vazia não derruba a tela', () => {
     expect(normalizarFicha(null)).toEqual({
       classId: '',
@@ -384,6 +406,7 @@ describe('fichaDoAluno (adapt2learn#536)', () => {
       habilidades: [],
       travadoEm: [],
       recentes: [],
+      mapa: null,
       leituraCortada: false,
     })
   })
