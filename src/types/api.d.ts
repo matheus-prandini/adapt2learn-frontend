@@ -1556,6 +1556,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plataforma/simulacao/documentos/{document_id}/geracao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * O que a geração de um documento da escola de simulação usou (só platform_admin, homologação)
+         * @description A redação, o esforço e a versão do método de um documento (#846).
+         *
+         *     O executor da simulação confere, documento a documento, que a geração usou
+         *     a redação e o esforço pedidos: a escolha da escola fica até 60 s em cache em
+         *     cada instância, e a pesquisa pediu a conferência por unidade. A lista do
+         *     professor não mostra estes campos (a escolha do método não sai em resposta,
+         *     ADR 0019 §4); aqui só ``platform_admin``, só a escola de simulação e só
+         *     onde ``SIMULACAO_NA_API=on``. Documento de outra escola responde 404, igual
+         *     ao que não existe.
+         */
+        get: operations["ler_geracao_do_documento_api_plataforma_simulacao_documentos__document_id__geracao_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plataforma/simulacao/resolvedor-cego/medicao": {
         parameters: {
             query?: never;
@@ -2524,6 +2552,10 @@ export interface components {
         AlteracaoDeEscola: {
             /** Aceite Sem Meta */
             aceite_sem_meta?: string | null;
+            /** Esforcos */
+            esforcos?: {
+                [key: string]: string;
+            } | null;
             /** Estado */
             estado?: ("ativa" | "piloto" | "encerrada") | null;
             /** Leitura Em Voz Alta */
@@ -3680,7 +3712,7 @@ export interface components {
             motivo_da_interrupcao?: string | null;
             /**
              * Motivo Do Legado
-             * @description Código do motivo do fallback, quando o legado entrou: sem_trechos_pedagogicos, sem_planos_de_questao, todas_reprovadas_na_validacao, falha_no_modelo, falha_passageira_do_modelo, falha_de_configuracao_do_modelo (#821), falha_na_geracao_pedagogica ou erro_inesperado.
+             * @description Código do motivo do fallback, quando o legado entrou: sem_trechos_pedagogicos, sem_planos_de_questao, todas_reprovadas_na_validacao, falha_no_modelo, falha_passageira_do_modelo, falha_de_configuracao_do_modelo (#821), falha_na_geracao_pedagogica, escolha_da_escola_invalida (#846: a redação ou o esforço gravados na escola não valem) ou erro_inesperado.
              */
             motivo_do_legado?: string | null;
             /**
@@ -4223,6 +4255,41 @@ export interface components {
              * @enum {string}
              */
             status: "pendente" | "gerando" | "concluida" | "falhou" | "interrompida";
+        };
+        /**
+         * GeracaoDoDocumento
+         * @description O que a geração de um documento da escola de simulação usou (#846).
+         */
+        GeracaoDoDocumento: {
+            /** Document Id */
+            document_id: string;
+            /**
+             * Esforco
+             * @description O esforço de raciocínio que foi ao modelo; ausente é nenhum.
+             */
+            esforco?: string | null;
+            /**
+             * Gerador
+             * @description pedagogico, legado ou misto.
+             */
+            gerador?: string | null;
+            /** Motivo Do Legado */
+            motivo_do_legado?: string | null;
+            /**
+             * Redacao
+             * @description O nome da redação do prompt; ausente é a padrão.
+             */
+            redacao?: string | null;
+            /**
+             * Status
+             * @description ``pipeline.status`` do documento.
+             */
+            status?: string | null;
+            /**
+             * Versao Do Metodo
+             * @description A versão do método que gerou: o hash dos YAMLs, ou o da redação.
+             */
+            versao_do_metodo?: string | null;
         };
         /**
          * GeracaoPersonalizadaIniciada
@@ -10681,6 +10748,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MedicaoDaModeracao"];
+                };
+            };
+        };
+    };
+    ler_geracao_do_documento_api_plataforma_simulacao_documentos__document_id__geracao_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeracaoDoDocumento"];
+                };
+            };
+            /** @description Documento que não existe ou fora da escola de simulação. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

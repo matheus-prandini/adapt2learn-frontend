@@ -396,6 +396,22 @@
             ],
             "title": "Aceite Sem Meta"
           },
+          "esforcos": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maxLength": 16,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esforcos"
+          },
           "estado": {
             "anyOf": [
               {
@@ -3185,7 +3201,7 @@
                 "type": "null"
               }
             ],
-            "description": "Código do motivo do fallback, quando o legado entrou: sem_trechos_pedagogicos, sem_planos_de_questao, todas_reprovadas_na_validacao, falha_no_modelo, falha_passageira_do_modelo, falha_de_configuracao_do_modelo (#821), falha_na_geracao_pedagogica ou erro_inesperado.",
+            "description": "Código do motivo do fallback, quando o legado entrou: sem_trechos_pedagogicos, sem_planos_de_questao, todas_reprovadas_na_validacao, falha_no_modelo, falha_passageira_do_modelo, falha_de_configuracao_do_modelo (#821), falha_na_geracao_pedagogica, escolha_da_escola_invalida (#846: a redação ou o esforço gravados na escola não valem) ou erro_inesperado.",
             "title": "Motivo Do Legado"
           },
           "questoes_ao_interromper": {
@@ -4651,6 +4667,92 @@
           "descartes"
         ],
         "title": "GeracaoDaCelula",
+        "type": "object"
+      },
+      "GeracaoDoDocumento": {
+        "additionalProperties": false,
+        "description": "O que a geração de um documento da escola de simulação usou (#846).",
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "esforco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O esforço de raciocínio que foi ao modelo; ausente é nenhum.",
+            "title": "Esforco"
+          },
+          "gerador": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "pedagogico, legado ou misto.",
+            "title": "Gerador"
+          },
+          "motivo_do_legado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Do Legado"
+          },
+          "redacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O nome da redação do prompt; ausente é a padrão.",
+            "title": "Redacao"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "``pipeline.status`` do documento.",
+            "title": "Status"
+          },
+          "versao_do_metodo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A versão do método que gerou: o hash dos YAMLs, ou o da redação.",
+            "title": "Versao Do Metodo"
+          }
+        },
+        "required": [
+          "document_id"
+        ],
+        "title": "GeracaoDoDocumento",
         "type": "object"
       },
       "GeracaoPersonalizadaIniciada": {
@@ -17874,6 +17976,55 @@
           }
         ],
         "summary": "Mede a moderação com o conjunto sintético em português (só platform_admin)"
+      }
+    },
+    "/api/plataforma/simulacao/documentos/{document_id}/geracao": {
+      "get": {
+        "description": "A redação, o esforço e a versão do método de um documento (#846).\n\nO executor da simulação confere, documento a documento, que a geração usou\na redação e o esforço pedidos: a escolha da escola fica até 60 s em cache em\ncada instância, e a pesquisa pediu a conferência por unidade. A lista do\nprofessor não mostra estes campos (a escolha do método não sai em resposta,\nADR 0019 §4); aqui só ``platform_admin``, só a escola de simulação e só\nonde ``SIMULACAO_NA_API=on``. Documento de outra escola responde 404, igual\nao que não existe.",
+        "operationId": "ler_geracao_do_documento_api_plataforma_simulacao_documentos__document_id__geracao_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,128}$",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeracaoDoDocumento"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Documento que não existe ou fora da escola de simulação."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O que a geração de um documento da escola de simulação usou (só platform_admin, homologação)"
       }
     },
     "/api/plataforma/simulacao/resolvedor-cego/medicao": {
