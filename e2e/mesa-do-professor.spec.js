@@ -189,7 +189,10 @@ test.describe('mesa do professor', () => {
       const semanas = page.locator('.a2l-stat').filter({ hasText: 'Semanas com jogo' })
       await expect(semanas.locator('.a2l-stat__value')).toHaveText('8 de 8')
       await expect(page.getByRole('heading', { name: 'Acerto por semana' })).toBeVisible()
-      await expect(page.getByRole('heading', { name: 'Por habilidade' })).toBeVisible()
+      // "Por habilidade" é o cartão de antes da adapt2learn#896.
+      await expect(
+        page.getByRole('heading', { name: /^(Mapa de habilidades|Por habilidade)$/ })
+      ).toBeVisible()
       await expect(page.getByText('Nenhum jogo nas últimas 8 semanas')).toHaveCount(0)
     })
   })

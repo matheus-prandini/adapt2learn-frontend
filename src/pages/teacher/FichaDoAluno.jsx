@@ -30,6 +30,7 @@ import {
   SetaDaTendencia,
   Tabela,
 } from './painelVisual'
+import { MaioresDificuldades, MapaDeHabilidades } from './MapaDeHabilidades'
 import {
   Alert,
   AppShell,
@@ -150,6 +151,8 @@ function Conteudo({ estado, ficha, erro, tentarDeNovo }) {
         </Alert>
       )}
 
+      {ficha.mapa && <MaioresDificuldades mapa={ficha.mapa} travadas={travadas} />}
+
       <div className="a2l-grid a2l-grid--stats" style={{ marginBottom: 20 }}>
         <Stat
           icon={<LuTarget size={16} />}
@@ -219,7 +222,10 @@ function Conteudo({ estado, ficha, erro, tentarDeNovo }) {
         <GraficoSemanal semanas={ficha.semanas} />
       </Card>
 
-      {habilidades.length > 0 && (
+      {ficha.mapa?.recentes.length > 0 && <MapaDeHabilidades ficha={ficha} travadas={travadas} />}
+
+      {/* Backend anterior à adapt2learn#896: a tabela de antes. */}
+      {!ficha.mapa && habilidades.length > 0 && (
         <Card style={{ marginBottom: 20 }}>
           <CardHeader
             icon={<LuTarget size={18} />}

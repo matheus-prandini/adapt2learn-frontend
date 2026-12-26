@@ -93,9 +93,13 @@ export function estadoDoPainel({ carregando, erro, painel } = {}) {
   return 'ok'
 }
 
+/** "EF06MA07", "EM13MAT101", "EF15LP01". */
+export const CODIGO_BNCC = /^E[FM]\d{2}[A-Z]{2,3}\d{2,3}$/
+
 /**
  * Como a habilidade aparece (front #137, adapt2learn#355): com descrição, ela
- * é o texto principal e o código BNCC vai menor ao lado; sem descrição (null
+ * é o texto principal e o código BNCC vai menor ao lado (o código interno de
+ * uma habilidade de jogo, "adicao", não aparece: #281); sem descrição (null
  * ou backend antigo), só o código, como antes. `completo` é o texto inteiro,
  * para o `title`, porque a tela corta a descrição em duas linhas.
  * @param {{ skill?: unknown, descricao?: unknown } | null | undefined} h
@@ -104,6 +108,7 @@ export function estadoDoPainel({ carregando, erro, painel } = {}) {
 export function rotuloDaHabilidade(h) {
   const skill = typeof h?.skill === 'string' ? h.skill.trim() : ''
   const desc = typeof h?.descricao === 'string' ? h.descricao.trim() : ''
+  if (desc && !CODIGO_BNCC.test(skill)) return { principal: desc, codigo: '', completo: desc }
   if (!desc || desc === skill) return { principal: skill, codigo: '', completo: skill }
   return {
     principal: desc,

@@ -142,6 +142,14 @@ describe('rotuloDaHabilidade (#137)', () => {
     expect(rotuloDaHabilidade({ skill: 'EF06MA07', descricao: '  ' })).toEqual(so)
     expect(rotuloDaHabilidade({ skill: 'EF06MA07', descricao: 7 })).toEqual(so)
   })
+  it('habilidade de jogo mostra só o nome, sem o código interno (#281)', () => {
+    expect(rotuloDaHabilidade({ skill: 'adicao', descricao: 'Adição' })).toEqual({
+      principal: 'Adição',
+      codigo: '',
+      completo: 'Adição',
+    })
+    expect(rotuloDaHabilidade({ skill: 'EM13MAT101', descricao: 'X' }).codigo).toBe('EM13MAT101')
+  })
   it('descrição igual ao código não repete', () => {
     expect(rotuloDaHabilidade({ skill: 'soma', descricao: 'soma' }).codigo).toBe('')
   })

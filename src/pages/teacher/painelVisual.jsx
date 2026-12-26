@@ -3,25 +3,13 @@ import { LuTrendingUp, LuTrendingDown, LuMinus } from 'react-icons/lu'
 import { rotuloDaHabilidade } from '../../utils/painelDaTurma'
 import { faixaDoAcerto, inicioDaSemana, rotuloDaSemana } from '../../utils/evolucaoDoAluno'
 import { percentual } from '../../utils/painelDaTurma'
+import { soLeitor } from './soLeitor'
 
 /**
  * Peças visuais do painel da turma e da ficha do aluno (front #211). Lazy:
  * só as telas da equipe importam. As regras estão em utils/evolucaoDoAluno.js
  * e utils/painelDaTurma.js, testadas sem DOM; aqui é só desenho.
  */
-
-/** Texto só para leitor de tela. */
-const soLeitor = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  padding: 0,
-  margin: -1,
-  overflow: 'hidden',
-  clip: 'rect(0, 0, 0, 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-}
 
 /**
  * Nome da habilidade (front #137): a descrição em até duas linhas, com o
@@ -59,7 +47,7 @@ export function NomeDaHabilidade({ h }) {
 
 export function Tabela({ cabecalho, linhas, legenda }) {
   return (
-    <div className="a2l-table-wrap">
+    <div className="a2l-table-wrap" style={{ position: 'relative' }}>
       <table className="a2l-table">
         {legenda && <caption style={soLeitor}>{legenda}</caption>}
         <thead>
@@ -223,27 +211,30 @@ export function GraficoSemanal({ semanas }) {
           )
         })}
       </div>
-      <table style={soLeitor}>
-        <caption>Acerto por semana, da mais antiga para a mais recente</caption>
-        <thead>
-          <tr>
-            <th scope="col">Semana</th>
-            <th scope="col">Acertos</th>
-          </tr>
-        </thead>
-        <tbody>
-          {semanas.map((s, i) => (
-            <tr key={s.desde || i}>
-              <td>{rotuloDaSemana(s.desde, s.ate)}</td>
-              <td>
-                {s.tentativas
-                  ? `${s.acertos} de ${s.tentativas} (${percentual(s.acertos, s.tentativas)}%)`
-                  : 'sem jogo'}
-              </td>
+      {/* O estilo vai na div: tabela ignora width e alargava a página no celular. */}
+      <div style={soLeitor}>
+        <table>
+          <caption>Acerto por semana, da mais antiga para a mais recente</caption>
+          <thead>
+            <tr>
+              <th scope="col">Semana</th>
+              <th scope="col">Acertos</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {semanas.map((s, i) => (
+              <tr key={s.desde || i}>
+                <td>{rotuloDaSemana(s.desde, s.ate)}</td>
+                <td>
+                  {s.tentativas
+                    ? `${s.acertos} de ${s.tentativas} (${percentual(s.acertos, s.tentativas)}%)`
+                    : 'sem jogo'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <figcaption
         style={{
           display: 'flex',

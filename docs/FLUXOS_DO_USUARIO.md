@@ -23,6 +23,10 @@ issue própria com `triagem`.
   cadastro continua pedindo a escola (ver AL8) e o aluno sem escola não é
   levado até o código (ver AL2).
 - **A5** (relatório só pelo jogo) segue aberto (AL7).
+- **Mapa do aluno** (26/12/2026, front #281 e #282): a ficha do aluno abre com
+  as maiores dificuldades e troca a tabela por habilidade pelo mapa semana a
+  semana. O aluno ganha a tela "Seu mapa" (passo 17), desligada até a escola
+  ligar o recurso `mapa_do_aluno` e fechada em escola com estudo.
 
 ## Aluno
 
@@ -34,24 +38,25 @@ login → painel → (código da turma) → escolher jogo → disciplina e subá
 
 **Esforço:** 5 toques do painel até o jogo (Começar, jogo, disciplina, subárea, Iniciar jogo). Disciplina e subárea se escolhem sozinhas quando só há uma opção.
 
-| #   | tela                 | o que acontece                                                                                                           | atrito   |
-| --- | -------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------- |
-| 1   | Entrada              | Google ou e-mail. A aba de e-mail fica a um toque.                                                                       |          |
-| 2   | Senha errada         | A mensagem já sai em português ("E-mail ou senha incorretos."). O atrito A1 do levantamento de 08/12 está resolvido.     |          |
-| 3   | Cadastro             | Nome, e-mail, senha duas vezes, data de nascimento, papel, série e escola em texto livre com sugestões.                  | AL8      |
-| 4   | Painel               | Jogar agora domina a tela. Meta da semana aparece quando a escola liga a meta. O cartão do código da turma fica embaixo. | AL1      |
-| 5   | Código errado        | Erro curto, em vermelho, logo abaixo do campo.                                                                           |          |
-| 6   | Código certo         | "Pronto! Você está na turma 6º A." O cartão continua no painel depois disso.                                             | AL1      |
-| 7   | Aluno sem escola     | Quem se cadastrou com escola digitada errada chega aqui ao tocar em Jogar agora.                                         | AL2      |
-| 8   | Escolher jogo        | Grade de jogos da escola, já filtrada pela oferta da escola.                                                             |          |
-| 9   | Preparar sessão      | Disciplina e subárea. O campo já abre em vermelho, antes de qualquer toque.                                              | AL3      |
-| 10  | Pronto para iniciar  | Com as duas escolhidas, o botão acende.                                                                                  |          |
-| 11  | Jogo                 | Navegação completa para o bundle externo, com os seis parâmetros na URL (aqui, um jogo de mentira que mostra a query).   |          |
-| 12  | Relatório            | Aberto pelo jogo no fim. Chama a IA para o diagnóstico. Precisão, tempo médio, pontos de evolução e questões.            | AL6, AL7 |
-| 13  | Relatório sem sessão | Quem abre /report sem a sessão na URL só tem "Voltar ao painel".                                                         | AL7      |
-| 14  | Questionário         | Três perguntas fixas e sugestão livre.                                                                                   | AL9      |
-| 15  | No celular (390 px)  | O topo aperta: o nome quebra em duas linhas ao lado do sair.                                                             | AL10     |
-| 16  | Jogos no celular     | Duas colunas, nomes quebram bem.                                                                                         |          |
+| #   | tela                 | o que acontece                                                                                                                                                                                                            | atrito   |
+| --- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 1   | Entrada              | Google ou e-mail. A aba de e-mail fica a um toque.                                                                                                                                                                        |          |
+| 2   | Senha errada         | A mensagem já sai em português ("E-mail ou senha incorretos."). O atrito A1 do levantamento de 08/12 está resolvido.                                                                                                      |          |
+| 3   | Cadastro             | Nome, e-mail, senha duas vezes, data de nascimento, papel, série e escola em texto livre com sugestões.                                                                                                                   | AL8      |
+| 4   | Painel               | Jogar agora domina a tela. Meta da semana aparece quando a escola liga a meta. O cartão do código da turma fica embaixo.                                                                                                  | AL1      |
+| 5   | Código errado        | Erro curto, em vermelho, logo abaixo do campo.                                                                                                                                                                            |          |
+| 6   | Código certo         | "Pronto! Você está na turma 6º A." O cartão continua no painel depois disso.                                                                                                                                              | AL1      |
+| 7   | Aluno sem escola     | Quem se cadastrou com escola digitada errada chega aqui ao tocar em Jogar agora.                                                                                                                                          | AL2      |
+| 8   | Escolher jogo        | Grade de jogos da escola, já filtrada pela oferta da escola.                                                                                                                                                              |          |
+| 9   | Preparar sessão      | Disciplina e subárea. O campo já abre em vermelho, antes de qualquer toque.                                                                                                                                               | AL3      |
+| 10  | Pronto para iniciar  | Com as duas escolhidas, o botão acende.                                                                                                                                                                                   |          |
+| 11  | Jogo                 | Navegação completa para o bundle externo, com os seis parâmetros na URL (aqui, um jogo de mentira que mostra a query).                                                                                                    |          |
+| 12  | Relatório            | Aberto pelo jogo no fim. Chama a IA para o diagnóstico. Precisão, tempo médio, pontos de evolução e questões.                                                                                                             | AL6, AL7 |
+| 13  | Relatório sem sessão | Quem abre /report sem a sessão na URL só tem "Voltar ao painel".                                                                                                                                                          | AL7      |
+| 14  | Questionário         | Três perguntas fixas e sugestão livre.                                                                                                                                                                                    | AL9      |
+| 15  | No celular (390 px)  | O topo aperta: o nome quebra em duas linhas ao lado do sair.                                                                                                                                                              | AL10     |
+| 16  | Jogos no celular     | Duas colunas, nomes quebram bem.                                                                                                                                                                                          |          |
+| 17  | Seu mapa             | Cartão no painel, só com o recurso `mapa_do_aluno` ligado e sem estudo na escola. Mostra o que vai bem, o que treinar agora, o que avança e o que falta descobrir, sem número nem erro, com "Ouvir" e "Escolher um jogo". |          |
 
 ## Professor
 
@@ -80,6 +85,7 @@ painel → Turmas e códigos → criar turma → gerar código → projetar · M
 | 13  | Administração: métricas     | Abre zerado até tocar em Aplicar. O seletor de data está em pt-BR.                                                                                                                                                                                                          |        |
 | 14  | Administração: alunos       | Lista de alunos da escola.                                                                                                                                                                                                                                                  |        |
 | 15  | Abas trancadas              | O professor vê só as abas do papel dele: as trancadas foram filtradas (front #141).                                                                                                                                                                                         |        |
+| 16  | Ficha do aluno              | No topo, até duas maiores dificuldades (errou mais da metade das últimas 20 respostas, com 10 ou mais). Abaixo, o mapa de habilidades: erros por semana, últimas respostas e situação. Aparece também em escola com estudo.                                                 |        |
 | 16  | Escolas, trancada           | Para o professor, a aba Escolas não aparece.                                                                                                                                                                                                                                |        |
 
 ## Coordenação da escola

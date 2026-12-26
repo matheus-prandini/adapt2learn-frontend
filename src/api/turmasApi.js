@@ -107,6 +107,31 @@ const travado = t => ({
   errosSeguidos: inteiro(t?.erros_seguidos),
 })
 
+const recente = h => ({
+  skill: texto(h?.skill),
+  descricao: descricao(h?.descricao),
+  bncc: lista(h?.bncc).filter(c => typeof c === 'string'),
+  erros: inteiro(h?.erros),
+  respostas: inteiro(h?.respostas),
+  situacao: texto(h?.situacao),
+})
+
+/**
+ * O mapa de habilidades da ficha (adapt2learn#896), com a regra já aplicada
+ * pelo backend. Backend anterior, sem os campos: null, e a ficha fica como antes.
+ * @param {Record<string, any>} f
+ */
+function mapaDaFicha(f) {
+  if (!Array.isArray(f.habilidades_recentes) || !Array.isArray(f.habilidades_com_mais_erro)) {
+    return null
+  }
+  return {
+    minimoDeRespostas: inteiro(f.minimo_de_respostas) || 10,
+    recentes: f.habilidades_recentes.map(recente).filter(h => h.skill),
+    maiores: f.habilidades_com_mais_erro.map(recente).filter(h => h.skill),
+  }
+}
+
 /** Uma semana da evolução (painel) ou da ficha. */
 const semana = s => ({
   desde: dataIso(s?.desde),
@@ -210,6 +235,7 @@ export function normalizarFicha(bruta) {
       acertou: r?.correct === true,
       tempoMs: Number.isFinite(r?.time_ms) && r.time_ms >= 0 ? r.time_ms : null,
     })),
+    mapa: mapaDaFicha(f),
     leituraCortada: f.leitura_cortada === true,
   }
 }

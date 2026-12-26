@@ -4593,6 +4593,20 @@
             "title": "Habilidades",
             "type": "array"
           },
+          "habilidades_com_mais_erro": {
+            "items": {
+              "$ref": "#/components/schemas/HabilidadeRecente"
+            },
+            "title": "Habilidades Com Mais Erro",
+            "type": "array"
+          },
+          "habilidades_recentes": {
+            "items": {
+              "$ref": "#/components/schemas/HabilidadeRecente"
+            },
+            "title": "Habilidades Recentes",
+            "type": "array"
+          },
           "janela_em_semanas": {
             "title": "Janela Em Semanas",
             "type": "integer"
@@ -4600,6 +4614,10 @@
           "leitura_cortada": {
             "title": "Leitura Cortada",
             "type": "boolean"
+          },
+          "minimo_de_respostas": {
+            "title": "Minimo De Respostas",
+            "type": "integer"
           },
           "nome": {
             "anyOf": [
@@ -4618,6 +4636,10 @@
             },
             "title": "Recentes",
             "type": "array"
+          },
+          "respostas_que_contam": {
+            "title": "Respostas Que Contam",
+            "type": "integer"
           },
           "semanas": {
             "items": {
@@ -4643,7 +4665,11 @@
           "habilidades",
           "travado_em",
           "recentes",
-          "leitura_cortada"
+          "leitura_cortada",
+          "respostas_que_contam",
+          "minimo_de_respostas",
+          "habilidades_recentes",
+          "habilidades_com_mais_erro"
         ],
         "title": "FichaDoAluno",
         "type": "object"
@@ -5590,6 +5616,80 @@
           "conceitos"
         ],
         "title": "HabilidadeExplorada",
+        "type": "object"
+      },
+      "HabilidadeNoMapa": {
+        "additionalProperties": false,
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "nome"
+        ],
+        "title": "HabilidadeNoMapa",
+        "type": "object"
+      },
+      "HabilidadeRecente": {
+        "additionalProperties": false,
+        "description": "As respostas mais recentes do aluno numa habilidade, e a situação dela (#896).",
+        "properties": {
+          "bncc": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Bncc",
+            "type": "array"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "erros": {
+            "title": "Erros",
+            "type": "integer"
+          },
+          "respostas": {
+            "title": "Respostas",
+            "type": "integer"
+          },
+          "situacao": {
+            "enum": [
+              "poucas_respostas",
+              "vai_bem",
+              "acompanhar",
+              "erra_mais_da_metade"
+            ],
+            "title": "Situacao",
+            "type": "string"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill",
+          "erros",
+          "respostas",
+          "situacao"
+        ],
+        "title": "HabilidadeRecente",
         "type": "object"
       },
       "IGPlatoAnswerItem": {
@@ -7283,6 +7383,53 @@
           "habilidades"
         ],
         "title": "MapaDeConceitos",
+        "type": "object"
+      },
+      "MapaDoAluno": {
+        "additionalProperties": false,
+        "description": "O mapa do aluno do token. Indisponível vem com os grupos vazios, sem o motivo.\n\nDentro de cada grupo a ordem é a alfabética: não diz qual é a maior dificuldade.",
+        "properties": {
+          "a_descobrir": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/HabilidadeNoMapa"
+            },
+            "title": "A Descobrir",
+            "type": "array"
+          },
+          "avancando": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/HabilidadeNoMapa"
+            },
+            "title": "Avancando",
+            "type": "array"
+          },
+          "disponivel": {
+            "title": "Disponivel",
+            "type": "boolean"
+          },
+          "treinar_agora": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/HabilidadeNoMapa"
+            },
+            "title": "Treinar Agora",
+            "type": "array"
+          },
+          "vai_bem": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/HabilidadeNoMapa"
+            },
+            "title": "Vai Bem",
+            "type": "array"
+          }
+        },
+        "required": [
+          "disponivel"
+        ],
+        "title": "MapaDoAluno",
         "type": "object"
       },
       "McNemar": {
@@ -14300,6 +14447,30 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/aluno/mapa": {
+      "get": {
+        "description": "As habilidades das últimas 8 semanas em quatro grupos, só com o nome.\n\n``disponivel: false`` em escola com estudo, ou sem o recurso ``mapa_do_aluno``.",
+        "operationId": "meu_mapa_api_aluno_mapa_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapaDoAluno"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "O mapa do próprio aluno: o que vai bem e o que vale treinar, sem números (#897)"
+      }
+    },
     "/api/aluno/meta-semanal": {
       "get": {
         "description": "Só a conta de aluno, só o próprio uid (do token), sem parâmetro nenhum.\n\nMeta desligada não lê evento nenhum.",
@@ -14550,7 +14721,7 @@
     },
     "/api/classes/{class_id}/alunos/{aluno_id}": {
       "get": {
-        "description": "O aluno semana a semana, o acerto por habilidade, as travas e as últimas 30 respostas.\n\nMesmo alcance do painel (``exigir_turma``). Aluno que não está na turma, ou\nque está com o ``class_id`` dela mas em outra escola, é 404: a ficha não\nconfirma que o id existe.",
+        "description": "O aluno semana a semana, o acerto por habilidade, as travas e as últimas 30 respostas.\n\n``habilidades_com_mais_erro`` são as maiores dificuldades do aluno (#896): no\nmáximo duas, só com 10 respostas ou mais e erro em mais da metade.\n\nMesmo alcance do painel (``exigir_turma``). Aluno que não está na turma, ou\nque está com o ``class_id`` dela mas em outra escola, é 404: a ficha não\nconfirma que o id existe.",
         "operationId": "ficha_do_aluno_api_classes__class_id__alunos__aluno_id__get",
         "parameters": [
           {
