@@ -9,11 +9,11 @@
 
 Três públicos, com necessidades opostas, na mesma base de código:
 
-| público                 | o que faz aqui                                                                    | o que isso exige                                                                                                                                                   |
-| ----------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Aluno**               | login, seleção de jogo, questionário, relatório                                   | primeiro paint rápido em escola com internet ruim; páginas _eager_; alternativa do **tipo que o jogo declara** (hoje, numérica); nada que dependa de leitura longa |
-| **Professor**           | `/creation`: upload de documentos, geração de exemplos, banco de word-challenges  | tolerância a erro de digitação e acento; retorno visível de operação demorada                                                                                      |
-| **Pesquisador / admin** | `/admin`: alocação, ativação de onda, banco de palavras, métricas, personalização | não contaminar braço de estudo; carregado _lazy_, para não entrar no bundle do aluno                                                                               |
+| público                 | o que faz aqui                                                                    | o que isso exige                                                                                                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Aluno**               | login, seleção de jogo, questionário, relatório                                   | primeiro paint rápido em escola com internet ruim; entrada _eager_ e o resto _lazy_; alternativa do **tipo que o jogo declara** (hoje, numérica); nada que dependa de leitura longa |
+| **Professor**           | `/creation`: upload de documentos, geração de exemplos, banco de word-challenges  | tolerância a erro de digitação e acento; retorno visível de operação demorada                                                                                                       |
+| **Pesquisador / admin** | `/admin`: alocação, ativação de onda, banco de palavras, métricas, personalização | não contaminar braço de estudo; carregado _lazy_, para não entrar no bundle do aluno                                                                                                |
 
 **O público do aluno é a restrição que manda em tudo.** São **menores**, em dois
 estudos em campo:

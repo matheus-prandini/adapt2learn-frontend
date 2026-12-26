@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { listGames, listGamesWithIcons } from './games'
 
-vi.mock('../firebase', () => ({ auth: { currentUser: null }, storage: { id: 'storage-falso' } }))
+vi.mock('../firebase', () => ({ auth: { currentUser: null }, app: { id: 'app-falso' } }))
 
 const { getDownloadURLFalso, refFalso } = vi.hoisted(() => ({
   getDownloadURLFalso: vi.fn(),
@@ -10,6 +10,7 @@ const { getDownloadURLFalso, refFalso } = vi.hoisted(() => ({
 vi.mock('firebase/storage', () => ({
   getDownloadURL: getDownloadURLFalso,
   ref: refFalso,
+  getStorage: () => ({ id: 'storage-falso' }),
 }))
 
 // Só o apiJson é trocado; o Storage também é falso, então nada sai para a rede.
@@ -79,6 +80,26 @@ describe('listGamesWithIcons', () => {
       ['ruim', ''],
       ['bom', 'https://exemplo.test/bom.png'],
     ])
+  })
+
+  // O Storage é um chunk à parte (#284): com internet ruim ele pode não baixar.
+  it('Storage que não carrega deixa os jogos sem ícone, e não esconde nenhum', async () => {
+    vi.resetModules()
+    vi.doMock('../firebaseStorage', () => {
+      throw new Error('Failed to fetch dynamically imported module')
+    })
+    const { listGamesWithIcons: listar } = await import('./games')
+    apiJsonFalso.mockResolvedValue([{ id: 'g1', icon_url: 'a.png' }, { id: 'g2' }])
+
+    expect((await listar()).map(j => [j.id, j.iconUrl])).toEqual([
+      ['g1', ''],
+      ['g2', ''],
+    ])
+    // Sem ícone nenhum ninguém espera o Storage: a falha não pode ficar solta.
+    apiJsonFalso.mockResolvedValue([{ id: 'g2' }])
+    expect((await listar()).map(j => j.iconUrl)).toEqual([''])
+    await new Promise(r => setTimeout(r))
+    vi.doUnmock('../firebaseStorage')
   })
 
   it('mantém a ordem da lista devolvida pela API', async () => {

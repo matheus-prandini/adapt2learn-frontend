@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useParams } from 'react-router'
-import { storage } from '../firebase'
+import { urlDoArquivo } from '../firebaseStorage'
 import { apiJson, jsonBody } from '../api/httpClient'
 import { pollAte } from '../utils/polling'
 import {
@@ -11,7 +11,6 @@ import {
   problemaDasAlternativas,
   rotuloDasAlternativas,
 } from '../utils/edicaoDoJogo'
-import { getDownloadURL, ref as storageRef } from 'firebase/storage'
 import axios from 'axios'
 import { useDropzone } from 'react-dropzone'
 import { toast } from 'react-toastify'
@@ -94,7 +93,7 @@ export default function GameDetails() {
   // Buscar ícone
   useEffect(() => {
     if (gameInfo?.icon_url) {
-      getDownloadURL(storageRef(storage, gameInfo.icon_url))
+      urlDoArquivo(gameInfo.icon_url)
         .then(url => setIconUrl(url))
         .catch(() => {})
     }
