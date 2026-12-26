@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import { loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { iconesPorTela } from './scripts/icones-por-tela.mjs'
 import { reactRouterDeProducao } from './scripts/react-router-producao.mjs'
 import { fileURLToPath } from 'node:url'
 import { execSync } from 'node:child_process'
@@ -43,9 +44,11 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     // Só no build: o react-router 7 de produção, sem o que o aluno não usa (front #118).
+    // E um módulo por ícone, para o aluno não baixar os do admin (front #284).
     plugins: [
       react(),
       reactRouterDeProducao(),
+      iconesPorTela(),
       {
         name: 'a2l-versao-no-html',
         transformIndexHtml: () => [

@@ -1,11 +1,8 @@
 import React, { Suspense, lazy } from 'react'
 import { Routes, Route, Navigate } from 'react-router'
 import Login from './pages/Login'
-import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import GameSelect from './pages/GameSelect'
-import Report from './pages/Report'
-import Questionnaire from './pages/Questionnaire'
 import PrivateRoute from './components/PrivateRoute'
 import { Loader } from './components/ui'
 import { TEACHER_ROLES } from './auth/ProfileContext'
@@ -14,10 +11,28 @@ import { PAPEIS_DA_ESCOLA } from './auth/papeisDaEscola'
 
 // As telas de professor/admin carregam MUI, Recharts, react-select e
 // react-dropzone. O aluno nunca abre nenhuma delas — então nenhuma entra no
-// bundle inicial. As páginas do aluno continuam eager: primeiro paint rápido
+// bundle inicial.
+//
+// Do aluno, só é eager o caminho de entrada: Login, Dashboard e GameSelect. As
+// outras telas dele são lazy (front #282 e #284), porque primeiro paint rápido
 // em escola com internet ruim é o que importa.
-// "Seu mapa" é do aluno e é a exceção: só abre onde a escola ligou o recurso
-// (front #282), e eager ela passaria do teto da carga inicial para todos.
+const importarRegister = () => import('./pages/Register')
+const importarReport = () => import('./pages/Report')
+const importarQuestionnaire = () => import('./pages/Questionnaire')
+const Register = lazy(importarRegister)
+const Report = lazy(importarReport)
+const Questionnaire = lazy(importarQuestionnaire)
+
+// Quem chega direto numa delas (o jogo abre /report) não espera em fila: a tela
+// baixa enquanto o PrivateRoute confere a conta. O relatório já traz o
+// questionário, que é o passo seguinte. Falha aqui não importa: o lazy tenta.
+const ADIANTAR = {
+  '/register': [importarRegister],
+  '/report': [importarReport, importarQuestionnaire],
+  '/questionnaire': [importarQuestionnaire],
+}
+ADIANTAR[window.location.pathname]?.forEach(importar => importar().catch(() => {}))
+
 const SeuMapa = lazy(() => import('./pages/SeuMapa'))
 const TeacherCreation = lazy(() => import('./pages/TeacherCreation'))
 const Admin = lazy(() => import('./pages/Admin'))

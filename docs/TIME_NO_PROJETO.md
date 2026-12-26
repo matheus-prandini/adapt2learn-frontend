@@ -290,7 +290,7 @@ O que varrer aqui:
    negativas, ícone sem rótulo, erro que explica pouco.
 3. **Velocidade como barreira de acesso.** Primeiro paint em internet ruim é
    acessibilidade, não performance: uma tela que só funciona rápido não
-   funciona. As páginas do aluno são _eager_ e as de admin _lazy_ por isso —
+   funciona. Só a entrada do aluno é _eager_, e o resto é _lazy_, por isso —
    não arraste MUI, Recharts, react-select ou react-dropzone para o bundle
    inicial do aluno.
 4. **O contrato numérico.** Os jogos não renderizam texto em alternativa. Se uma
