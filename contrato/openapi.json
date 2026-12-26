@@ -8405,6 +8405,14 @@
             "description": "Só em chamada: a escola do token.",
             "title": "Escola"
           },
+          "esforcos": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "O esforço de raciocínio que foi ao provedor, lido dos parâmetros já traduzidos, e quantas chamadas o levaram (#867); 'nenhum' quando não foi. Linhas gravadas antes não entram.",
+            "title": "Esforcos",
+            "type": "object"
+          },
           "latencia_media_ms": {
             "anyOf": [
               {
@@ -8478,6 +8486,12 @@
           },
           "tokens_entrada": {
             "title": "Tokens Entrada",
+            "type": "integer"
+          },
+          "tokens_raciocinio": {
+            "default": 0,
+            "description": "Tokens de raciocínio que o provedor informou (usage.completion_tokens_details.reasoning_tokens, #867); 0 onde não informou.",
+            "title": "Tokens Raciocinio",
             "type": "integer"
           },
           "tokens_saida": {
@@ -9546,6 +9560,35 @@
         "title": "PedidoDePergunta",
         "type": "object"
       },
+      "PedidoDeRedacao": {
+        "additionalProperties": false,
+        "description": "O texto de um arquivo versionado, com o SHA-256 que o executor conferiu.",
+        "properties": {
+          "modelo": {
+            "const": "gemini-4-neon",
+            "title": "Modelo",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "texto": {
+            "maxLength": 40000,
+            "minLength": 1,
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "modelo",
+          "texto",
+          "sha256"
+        ],
+        "title": "PedidoDeRedacao",
+        "type": "object"
+      },
       "PedidoDeSugestao": {
         "additionalProperties": false,
         "description": "A habilidade (código do jogo, como no painel) e se são \"outras ideias\".",
@@ -10428,6 +10471,131 @@
           "truncado"
         ],
         "title": "RastreioDeIA",
+        "type": "object"
+      },
+      "RedacaoPedida": {
+        "additionalProperties": false,
+        "properties": {
+          "caracteres_da_resposta": {
+            "title": "Caracteres Da Resposta",
+            "type": "integer"
+          },
+          "custo_estimado_usd": {
+            "title": "Custo Estimado Usd",
+            "type": "number"
+          },
+          "custo_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custo Usd"
+          },
+          "em": {
+            "format": "date-time",
+            "title": "Em",
+            "type": "string"
+          },
+          "finish_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finish Reason"
+          },
+          "modelo": {
+            "title": "Modelo",
+            "type": "string"
+          },
+          "modelo_devolvido": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O response.model do provedor.",
+            "title": "Modelo Devolvido"
+          },
+          "modelo_do_provedor": {
+            "title": "Modelo Do Provedor",
+            "type": "string"
+          },
+          "parametros": {
+            "additionalProperties": true,
+            "description": "Os parâmetros enviados (vazio = padrão).",
+            "title": "Parametros",
+            "type": "object"
+          },
+          "pedido": {
+            "description": "O nome do pedido aceito (pedido-r2 ou teste-minimo).",
+            "title": "Pedido",
+            "type": "string"
+          },
+          "resposta": {
+            "description": "A resposta inteira do modelo. Não vai ao log.",
+            "title": "Resposta",
+            "type": "string"
+          },
+          "sha256_da_resposta": {
+            "title": "Sha256 Da Resposta",
+            "type": "string"
+          },
+          "sha256_do_pedido": {
+            "title": "Sha256 Do Pedido",
+            "type": "string"
+          },
+          "tokens_entrada": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Entrada"
+          },
+          "tokens_saida": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Saida"
+          }
+        },
+        "required": [
+          "pedido",
+          "sha256_do_pedido",
+          "modelo",
+          "modelo_do_provedor",
+          "modelo_devolvido",
+          "parametros",
+          "resposta",
+          "sha256_da_resposta",
+          "caracteres_da_resposta",
+          "finish_reason",
+          "tokens_entrada",
+          "tokens_saida",
+          "custo_estimado_usd",
+          "custo_usd",
+          "em"
+        ],
+        "title": "RedacaoPedida",
         "type": "object"
       },
       "RegistroDeAuditoria": {
@@ -18949,6 +19117,43 @@
           }
         ],
         "summary": "O que a geração de um documento da escola de simulação usou (só platform_admin, homologação)"
+      }
+    },
+    "/api/plataforma/simulacao/redacao/pedido": {
+      "post": {
+        "description": "Uma chamada, uma mensagem só, parâmetros padrão do provedor; nada é gravado aqui.\n\nSó aceita um texto cujo SHA-256 está na lista fechada do código: não é um\ncanal de texto livre. A resposta volta para o workflow, que a grava no ramo\n``resultados-simulacao`` sem a pôr no log.",
+        "operationId": "pedir_redacao_api_plataforma_simulacao_redacao_pedido_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeRedacao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedacaoPedida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Texto fora dos pedidos aceitos, SHA-256 que não bate, ou caro demais."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pede a um modelo uma redação do prompt, de um texto versionado (#871; só platform_admin, homologação)"
       }
     },
     "/api/plataforma/simulacao/resolvedor-cego/medicao": {
