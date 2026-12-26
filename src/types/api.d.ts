@@ -6732,6 +6732,11 @@ export interface components {
              */
             leituras: string[];
             /**
+             * Modelo Devolvido
+             * @description O response.model que o provedor devolveu nesta chamada (#903).
+             */
+            modelo_devolvido?: string | null;
+            /**
              * Resposta
              * @description O 1º valor lido, em decimal; nada de texto.
              */

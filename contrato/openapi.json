@@ -10474,6 +10474,18 @@
             "title": "Leituras",
             "type": "array"
           },
+          "modelo_devolvido": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O response.model que o provedor devolveu nesta chamada (#903).",
+            "title": "Modelo Devolvido"
+          },
           "resposta": {
             "anyOf": [
               {
