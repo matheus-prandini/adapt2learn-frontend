@@ -74,7 +74,7 @@
   e a ativa (#131; a semente devolve essa escola a Piloto sem termos, e sem isso
   o teste falha dizendo que é preciso semear); e a guarda de papel da
   coordenação (entra em `/turma`, `/turmas` e `/escola`, não em `/creation` nem
-  `/admin`) e do professor (sem "Minha escola", barrado em `/escola`, #133). Cada execução deixa uma turma `E2E <run>`
+  `/admin`) e do professor (sem "Minha escola", barrado em `/escola`, #133). Cada execução deixa uma turma `E2E <run>-<tentativa>`
   na escola sintética: não há rota para desativar turma, e a limpeza é do backend. Antes do
   Playwright, o job devolve o aluno sem escola e a escola de piloto ao estado
   da semente com os scripts do próprio backend (`resetar_aluno_sem_escola`,

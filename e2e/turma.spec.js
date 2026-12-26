@@ -16,7 +16,7 @@ import { codigoDoRotulo, codigoErradoPara, nomeDaTurmaDoE2E } from '../scripts/e
 
 test.describe('turma', () => {
   test('professor cria a turma e o aluno entra com o código', async ({ browser }) => {
-    const nome = nomeDaTurmaDoE2E(process.env.GITHUB_RUN_ID)
+    const nome = nomeDaTurmaDoE2E(process.env.GITHUB_RUN_ID, process.env.GITHUB_RUN_ATTEMPT)
 
     // Professor e aluno em contextos separados: sessões do Firebase separadas.
     const contextoDoProfessor = await browser.newContext()

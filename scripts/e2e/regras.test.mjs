@@ -172,11 +172,17 @@ describe('motivoDoLoginQueFalhou (front #110)', () => {
 
 describe('turma do E2E (front #129)', () => {
   test('nome com o id do run, ou com a hora quando roda na mão', () => {
-    expect(nomeDaTurmaDoE2E('48195702633')).toBe('E2E 48195702633')
-    expect(nomeDaTurmaDoE2E(undefined, 1700000000000)).toBe('E2E local-1700000000000')
-    expect(nomeDaTurmaDoE2E('abc; drop', 5)).toBe('E2E local-5')
-    expect(nomeDaTurmaDoE2E('48195702633').startsWith(PREFIXO_DA_TURMA_DO_E2E)).toBe(true)
-    expect(nomeDaTurmaDoE2E('9'.repeat(30)).length).toBeLessThanOrEqual(80)
+    expect(nomeDaTurmaDoE2E('48195702633', '1')).toBe('E2E 48195702633-1')
+    expect(nomeDaTurmaDoE2E(undefined, undefined, 1700000000000)).toBe('E2E local-1700000000000')
+    expect(nomeDaTurmaDoE2E('abc; drop', '1', 5)).toBe('E2E local-5')
+    expect(nomeDaTurmaDoE2E('48195702633', '1').startsWith(PREFIXO_DA_TURMA_DO_E2E)).toBe(true)
+    expect(nomeDaTurmaDoE2E('9'.repeat(30), '9'.repeat(30)).length).toBeLessThanOrEqual(80)
+  })
+
+  test('o re-run do mesmo run cria uma turma com outro nome (#279)', () => {
+    expect(nomeDaTurmaDoE2E('48195702633', '2')).not.toBe(nomeDaTurmaDoE2E('48195702633', '1'))
+    // Sem o número da tentativa, a hora garante o nome único.
+    expect(nomeDaTurmaDoE2E('48195702633', undefined, 7)).toBe('E2E local-7')
   })
 
   test('o código sai do rótulo acessível do cartão', () => {

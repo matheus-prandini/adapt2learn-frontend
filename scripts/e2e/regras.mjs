@@ -116,13 +116,17 @@ export function motivoDoLoginQueFalhou(quem, textoDoAlerta, conta = {}) {
 export const PREFIXO_DA_TURMA_DO_E2E = 'E2E '
 
 /**
- * Nome único por execução: o id do run do Actions, ou a hora quando roda na
- * mão. Fica dentro do limite de 80 caracteres do nome de turma.
+ * Nome único por tentativa: o id do run do Actions com o número da tentativa,
+ * ou a hora quando roda na mão. O id não muda num re-run, e a turma da
+ * tentativa anterior ainda existe (#279). Fica dentro do limite de 80
+ * caracteres do nome de turma.
  * @param {string | undefined} idDoRun
+ * @param {string | undefined} tentativa
  * @param {number} [agora]
  */
-export function nomeDaTurmaDoE2E(idDoRun, agora = Date.now()) {
-  const sufixo = /^[0-9]{1,30}$/.test(String(idDoRun ?? '')) ? String(idDoRun) : `local-${agora}`
+export function nomeDaTurmaDoE2E(idDoRun, tentativa, agora = Date.now()) {
+  const numeros = [idDoRun, tentativa].map(v => String(v ?? ''))
+  const sufixo = numeros.every(n => /^[0-9]{1,30}$/.test(n)) ? numeros.join('-') : `local-${agora}`
   return `${PREFIXO_DA_TURMA_DO_E2E}${sufixo}`
 }
 
