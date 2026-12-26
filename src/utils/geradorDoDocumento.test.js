@@ -7,6 +7,7 @@ import {
   conselhoDoGerador,
   descreverGerador,
   linhaDaFalha,
+  linhaDaIa,
   linhaDaInterrupcao,
   linhaDoGerador,
 } from './geradorDoDocumento'
@@ -189,5 +190,19 @@ describe('falha do serviço de IA e documento que falhou (adapt2learn#821)', () 
       linhaDaFalha({ falhou: false, motivo_da_falha: 'modelo_da_escola_nao_gerou' })
     ).toBeNull()
     expect(linhaDaFalha(null)).toBeNull()
+  })
+})
+
+describe('a IA que criou as questões (adapt2learn#849)', () => {
+  it('só avisa quando não foi a esperada', () => {
+    expect(linhaDaIa({ aviso_da_ia: 'reserva' })).toContain('IA de reserva')
+    expect(linhaDaIa({ aviso_da_ia: 'escolha_fora_da_lista' })).toContain('saiu da lista')
+    for (const doc of [null, {}, { aviso_da_ia: 'novo' }, { aviso_da_ia: 'reserva', falhou: true }])
+      expect(linhaDaIa(doc)).toBeNull()
+  })
+  it('a IA e a reserva fora do ar têm texto próprio', () => {
+    expect(linhaDaFalha({ falhou: true, motivo_da_falha: 'ia_e_reserva_nao_geraram' })).toContain(
+      'a de reserva também não respondeu'
+    )
   })
 })

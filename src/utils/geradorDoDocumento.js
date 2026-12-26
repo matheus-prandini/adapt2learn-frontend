@@ -94,6 +94,10 @@ const MOTIVOS_DA_FALHA = {
     'Não foi possível gerar as questões com o modelo de IA escolhido pela escola. ' +
     'Nenhuma questão foi criada. Peça à coordenação para conferir o modelo escolhido ' +
     'e envie o documento de novo.',
+  // adapt2learn#849: a IA da etapa e a de reserva falharam.
+  ia_e_reserva_nao_geraram:
+    'A IA que cria as questões está fora do ar, e a de reserva também não respondeu. ' +
+    'Nenhuma questão foi criada. Tente de novo mais tarde.',
 }
 
 /** Código que o front ainda não conhece: um texto genérico, nunca tela em branco. */
@@ -112,6 +116,24 @@ export function linhaDaFalha(doc) {
   return typeof codigo === 'string' && Object.hasOwn(MOTIVOS_DA_FALHA, codigo)
     ? MOTIVOS_DA_FALHA[codigo]
     : FALHA_GENERICA
+}
+
+const AVISOS_DA_IA = {
+  reserva: 'Feito com a IA de reserva: a principal estava fora do ar. Vale revisar as questões.',
+  escolha_fora_da_lista:
+    'A IA escolhida saiu da lista aprovada. As questões foram feitas com a IA da escola.',
+}
+
+/**
+ * Qual IA criou as questões, só quando não foi a esperada (adapt2learn#849). O
+ * backend manda `aviso_da_ia` só para a equipe; documento comum vem sem.
+ * @param {{ aviso_da_ia?: unknown, falhou?: unknown } | null | undefined} doc
+ * @returns {string | null}
+ */
+export function linhaDaIa(doc) {
+  const codigo = doc?.aviso_da_ia
+  if (doc?.falhou === true || typeof codigo !== 'string') return null
+  return Object.hasOwn(AVISOS_DA_IA, codigo) ? AVISOS_DA_IA[codigo] : null
 }
 
 /**

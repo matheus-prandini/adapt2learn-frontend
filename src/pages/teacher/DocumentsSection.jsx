@@ -22,7 +22,14 @@ import ContagemDeSilabas from './ContagemDeSilabas'
 import { useProfile } from '../../auth/ProfileContext'
 import { recursoLigado } from '../../utils/recursos'
 import { mostraBotaoDaContagem, RECURSO_DA_CONTAGEM } from '../../utils/contagemDeSilabas'
-import { linhaDaFalha, linhaDaInterrupcao, linhaDoGerador } from '../../utils/geradorDoDocumento'
+import {
+  linhaDaFalha,
+  linhaDaIa,
+  linhaDaInterrupcao,
+  linhaDoGerador,
+} from '../../utils/geradorDoDocumento'
+import { enviarDocumento, lerIaDaEscola } from '../../api/iaDasQuestoesApi'
+import { opcoesDoEnvio, rotuloDoAutoNoEnvio } from '../../utils/iaDasQuestoes'
 import {
   Card,
   Button,
@@ -78,6 +85,11 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
     setContagemAberta(false)
   }, [])
 
+  // A IA deste documento (adapt2learn#849): só aparece se a plataforma deixou o
+  // professor escolher. Sem resposta, o envio segue com a IA da escola.
+  const [iaDaEscola, setIaDaEscola] = useState(null)
+  const [iaEscolhida, setIaEscolhida] = useState('')
+
   // Trava de envio duplo: o ref barra o segundo clique antes do re-render.
   const enviandoRef = useRef(false)
   // Só a resposta do último documento clicado entra na tela.
@@ -92,6 +104,18 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
     lerJogosDaEscola()
       .then(r => {
         if (!cancelado) setComEstudo(r?.comEstudo === true)
+      })
+      .catch(() => {})
+    return () => {
+      cancelado = true
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelado = false
+    lerIaDaEscola()
+      .then(r => {
+        if (!cancelado) setIaDaEscola(r)
       })
       .catch(() => {})
     return () => {
@@ -142,13 +166,7 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
     setEnviando(true)
     setStatus('Enviando...')
     try {
-      const form = new FormData()
-      form.append('file', file)
-      form.append('discipline', discipline)
-      form.append('subarea', subarea)
-
-      const res = await apiFetch('/upload', { method: 'POST', body: form })
-      const j = await parseJsonOrThrow(res, 'Erro ao enviar documento.')
+      const j = await enviarDocumento({ file, discipline, subarea, ia: iaEscolhida })
       setStatus(j.status || 'Upload completo!')
       await loadDocs()
       onContentChanged?.()
@@ -295,6 +313,7 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
   if (loading) return <Loader label="Carregando documentos…" />
 
   const contextReady = discipline && subarea
+  const iasDoEnvio = opcoesDoEnvio(iaDaEscola)
   const comContagem =
     !!selectedDoc &&
     !contagemOculta &&
@@ -355,6 +374,26 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
               className="a2l-file"
             />
           </Field>
+
+          {iasDoEnvio.length > 0 && (
+            <Field
+              label="IA que cria as questões"
+              hint={
+                iasDoEnvio.find(o => o.modelo === iaEscolhida)?.texto ||
+                'Vale só para este documento.'
+              }
+              style={{ marginTop: 16, maxWidth: 420 }}
+            >
+              <select value={iaEscolhida} onChange={e => setIaEscolhida(e.target.value)}>
+                <option value="">{rotuloDoAutoNoEnvio(iaDaEscola)}</option>
+                {iasDoEnvio.map(o => (
+                  <option key={o.modelo} value={o.modelo}>
+                    {`${o.rotulo} (qualidade ${Math.round(o.nota)} de 100)`}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
 
           <Button
             type="submit"
@@ -431,6 +470,14 @@ export default function DocumentsSection({ discipline = '', subarea = '', onCont
                     ) : (
                       <div className="a2l-hint" style={{ marginTop: 2 }}>
                         {linhaDoGerador(d)}
+                      </div>
+                    )}
+                    {linhaDaIa(d) && (
+                      <div
+                        className="a2l-hint"
+                        style={{ marginTop: 6, color: 'var(--a2l-sun-700)' }}
+                      >
+                        {linhaDaIa(d)}
                       </div>
                     )}
                     {linhaDaInterrupcao(d) && (

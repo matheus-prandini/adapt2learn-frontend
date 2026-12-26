@@ -584,6 +584,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/escola/ia-das-questoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A IA que cria as questões da escola do token, por etapa (#849) */
+        get: operations["ler_ia_da_escola_api_escola_ia_das_questoes_get"];
+        /** O school_admin escolhe a IA de cada etapa, ou volta ao auto (#849) */
+        put: operations["gravar_ia_da_escola_api_escola_ia_das_questoes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/escola/ia-do-professor": {
         parameters: {
             query?: never;
@@ -1495,6 +1513,41 @@ export interface paths {
         };
         /** Quem corrigiu o quê no grafo da plataforma, quando e por quê (#726) */
         get: operations["trilha_api_plataforma_grafo_bncc__recorte__trilha_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/ia-das-questoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** As IAs aprovadas e o auto de cada etapa (só platform_admin, #849) */
+        get: operations["ler_ia_da_plataforma_api_plataforma_ia_das_questoes_get"];
+        /** Grava as IAs aprovadas, o auto e a reserva (só platform_admin, #849) */
+        put: operations["gravar_ia_da_plataforma_api_plataforma_ia_das_questoes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/ia-das-questoes/mudancas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quem mudou o auto, quando, e de qual IA para qual (#849) */
+        get: operations["mudancas_da_ia_api_plataforma_ia_das_questoes_mudancas_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2793,6 +2846,11 @@ export interface components {
             discipline: string;
             /** File */
             file: string;
+            /**
+             * Ia
+             * @description A IA que cria as questões deste documento (#849), da lista de GET /escola/ia-das-questoes. Ausente = a da escola. 403 se a plataforma não deixou o professor escolher; 422 se a IA não está aprovada.
+             */
+            ia?: string | null;
             /** Subarea */
             subarea: string;
         };
@@ -3138,6 +3196,41 @@ export interface components {
             };
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * ConfigIaDasQuestoes
+         * @description A config da plataforma. Vazia (o padrão) = o modelo de sempre em tudo.
+         */
+        ConfigIaDasQuestoes: {
+            /** Aprovadas */
+            aprovadas?: components["schemas"]["IaAprovada"][];
+            /**
+             * Auto
+             * @description A IA do auto por etapa; etapa ausente = o modelo padrão da plataforma.
+             */
+            auto?: {
+                [key: string]: string;
+            };
+            /**
+             * Minimo De Qualidade
+             * @description Nota mínima por etapa, de 0 a 100.
+             */
+            minimo_de_qualidade?: {
+                [key: string]: number;
+            };
+            /**
+             * Quem Escolhe
+             * @default escola
+             * @enum {string}
+             */
+            quem_escolhe?: "escola" | "escola_e_professor";
+            /**
+             * Reserva
+             * @description A IA que entra se a da etapa sair do ar.
+             */
+            reserva?: {
+                [key: string]: string;
+            };
         };
         /**
          * ConfigIaDoProfessor
@@ -3677,6 +3770,11 @@ export interface components {
          *     As duas rotas já declaravam `list[Dict[str, Any]]`: serializam pelo pydantic.
          */
         DocumentoNaLista: {
+            /**
+             * Aviso Da Ia
+             * @description Só para a equipe (#849). reserva: a IA da etapa estava fora do ar e a de reserva criou as questões; escolha_fora_da_lista: a IA escolhida saiu da lista aprovada e valeu a da escola. Ausente no caso comum.
+             */
+            aviso_da_ia?: ("reserva" | "escolha_fora_da_lista") | null;
             /** Created At */
             created_at?: string | null;
             /** Discipline */
@@ -3702,7 +3800,7 @@ export interface components {
             interrompido?: boolean | null;
             /**
              * Motivo Da Falha
-             * @description Código do motivo da falha, quando conhecido: modelo_da_escola_nao_gerou (o modelo de IA escolhido pela escola não conseguiu gerar, e nenhuma questão de outro modelo foi gravada). Nunca o texto do erro.
+             * @description Código do motivo da falha, quando conhecido: modelo_da_escola_nao_gerou (o modelo de IA escolhido pela escola não conseguiu gerar, e nenhuma questão de outro modelo foi gravada) ou ia_e_reserva_nao_geraram (#849: a IA da etapa e a de reserva falharam). Nunca o texto do erro.
              */
             motivo_da_falha?: string | null;
             /**
@@ -3851,6 +3949,16 @@ export interface components {
             /** Versao */
             versao: string | null;
         };
+        /** EscolhasDaEscola */
+        EscolhasDaEscola: {
+            /**
+             * Escolhas
+             * @description {etapa: modelo}; etapa ausente = auto.
+             */
+            escolhas: {
+                [key: string]: string;
+            };
+        };
         /**
          * EstatisticaDaRodada
          * @description A que o executor gravou (#625): IC de Wilson e McNemar exato contra o 1º.
@@ -3871,6 +3979,51 @@ export interface components {
             falso_alarme_sem_evidencia?: components["schemas"]["Proporcao"] | null;
             /** Metodo */
             metodo: string;
+        };
+        /** EtapaDaEscola */
+        EtapaDaEscola: {
+            /**
+             * Auto
+             * @description O nome da IA do auto; null = a IA padrão.
+             */
+            auto?: string | null;
+            /** Auto Desde */
+            auto_desde?: string | null;
+            /** Auto Estimativa Usd Mes */
+            auto_estimativa_usd_mes?: number | null;
+            /**
+             * Aviso
+             * @description Por que a escolha gravada não vale mais (a etapa voltou ao auto).
+             */
+            aviso?: ("escolha_fora_da_lista" | "conferencia_igual_ao_treino") | null;
+            /**
+             * Em Uso
+             * @description false: a escolha fica guardada, mas a etapa ainda não roda.
+             */
+            em_uso: boolean;
+            /**
+             * Escolha
+             * @description O que a escola gravou; null = auto.
+             */
+            escolha?: string | null;
+            /**
+             * Etapa
+             * @enum {string}
+             */
+            etapa: "pool_inicial" | "treino" | "conferencia";
+            /** Opcoes */
+            opcoes: components["schemas"]["IaNaTela"][];
+            /**
+             * Origem
+             * @description De onde vem a IA que vale agora.
+             * @enum {string}
+             */
+            origem: "padrao" | "auto" | "escola" | "professor";
+            /**
+             * Vale
+             * @description O nome da IA que vale agora; null = a IA padrão da plataforma.
+             */
+            vale?: string | null;
         };
         /** EvaluateReportResponse */
         EvaluateReportResponse: {
@@ -4378,6 +4531,20 @@ export interface components {
             /** Titulo */
             titulo: string;
         };
+        /** GravarIaDasQuestoes */
+        GravarIaDasQuestoes: {
+            config: components["schemas"]["ConfigIaDasQuestoes"];
+            /**
+             * Motivo
+             * @description Por que mudou.
+             */
+            motivo: string;
+            /**
+             * Versao Lida
+             * @description A versao que a tela mostrava (null = sem documento).
+             */
+            versao_lida: number | null;
+        };
         /** GroupPayload */
         GroupPayload: {
             /**
@@ -4573,6 +4740,134 @@ export interface components {
             skill: string;
             /** Time To Answer */
             time_to_answer?: number | null;
+        };
+        /**
+         * IaAprovada
+         * @description Uma IA que pode ser usada, e em quais etapas.
+         */
+        IaAprovada: {
+            /** Etapas */
+            etapas: {
+                [key: string]: components["schemas"]["MedidaNaEtapa"];
+            };
+            /** Modelo */
+            modelo: string;
+            /**
+             * Rotulo
+             * @description O nome que a escola vê.
+             */
+            rotulo: string;
+            /**
+             * Texto
+             * @description Uma frase simples para a escola.
+             * @default
+             */
+            texto?: string;
+        };
+        /** IaDasQuestoesDaEscola */
+        IaDasQuestoesDaEscola: {
+            /** Disponivel */
+            disponivel: boolean;
+            /** Etapas */
+            etapas?: components["schemas"]["EtapaDaEscola"][];
+            /** Motivo */
+            motivo?: ("desligada" | "escola_com_estudo" | "escola_da_simulacao") | null;
+            /**
+             * Orcamento Usd Mes
+             * @description Só para quem pode escolher.
+             */
+            orcamento_usd_mes?: number | null;
+            /**
+             * Outros Gastos Usd Mes
+             * @description IA fora destas etapas nos últimos 30 dias; só para quem pode escolher.
+             */
+            outros_gastos_usd_mes?: number | null;
+            /**
+             * Pode Escolher
+             * @description Se quem pediu grava a escolha da escola.
+             */
+            pode_escolher: boolean;
+            /**
+             * Pode Escolher No Envio
+             * @description Se quem pediu escolhe a IA ao enviar um documento.
+             */
+            pode_escolher_no_envio: boolean;
+            /**
+             * Quem Escolhe
+             * @default escola
+             * @enum {string}
+             */
+            quem_escolhe?: "escola" | "escola_e_professor";
+        };
+        /** IaDasQuestoesDaPlataforma */
+        IaDasQuestoesDaPlataforma: {
+            /** Alterado Em */
+            alterado_em?: string | null;
+            /**
+             * Auto Desde
+             * @description Desde quando o auto de cada etapa usa a IA de agora.
+             */
+            auto_desde?: {
+                [key: string]: string;
+            };
+            config: components["schemas"]["ConfigIaDasQuestoes"];
+            /**
+             * Etapas Em Uso
+             * @description As etapas que já rodam; as outras só guardam a escolha.
+             */
+            etapas_em_uso: ("pool_inicial" | "treino" | "conferencia")[];
+            /**
+             * Ligada
+             * @description Se a escolha vale neste ambiente.
+             */
+            ligada: boolean;
+            /**
+             * Modelos
+             * @description Os modelos que podem ser aprovados.
+             */
+            modelos: components["schemas"]["ModeloComPreco"][];
+            /**
+             * Origem
+             * @description documento: gravada; piso: sem documento, vale o modelo de sempre; documento_invalido: o gravado não valida e vale o de sempre até ser regravado.
+             * @enum {string}
+             */
+            origem: "documento" | "piso" | "documento_invalido";
+            /**
+             * Padrao
+             * @description O modelo de sempre de cada etapa.
+             */
+            padrao: {
+                [key: string]: string;
+            };
+            /**
+             * Versao
+             * @description Sobe a cada gravação; null no piso.
+             */
+            versao?: number | null;
+        };
+        /** IaNaTela */
+        IaNaTela: {
+            /**
+             * Custo
+             * @description Custo relativo à IA do auto; null = ainda não medido.
+             */
+            custo?: ("$" | "$$" | "$$$") | null;
+            /**
+             * Estimativa Usd Mes
+             * @description Quanto a etapa custaria no mês com esta IA, pelo uso dos últimos 30 dias. Só para quem pode escolher; null também se a escola ainda não usou a etapa.
+             */
+            estimativa_usd_mes?: number | null;
+            /** Modelo */
+            modelo: string;
+            /**
+             * Nota
+             * @description Qualidade medida no estudo, de 0 a 100.
+             */
+            nota: number;
+            /** Rotulo */
+            rotulo: string;
+            /** Texto */
+            texto: string;
         };
         /** IconUploadUrlResponse */
         IconUploadUrlResponse: {
@@ -5175,6 +5470,24 @@ export interface components {
             versao_do_metodo: string;
         };
         /**
+         * MedidaNaEtapa
+         * @description O que o estudo mediu desta IA nesta etapa.
+         */
+        MedidaNaEtapa: {
+            /**
+             * Evidencia
+             * @description De onde vem a nota: a rodada que a mediu.
+             */
+            evidencia: string;
+            /**
+             * Nota
+             * @description Nota no estudo, de 0 a 100.
+             */
+            nota: number;
+            /** @description Tokens por questão medidos; sem eles a tela não mostra o custo relativo. */
+            tokens_medios?: components["schemas"]["TokensMedios"] | null;
+        };
+        /**
          * MembroDaEquipe
          * @description Uma conta da equipe da escola, para o ``platform_admin`` (#316, passo 1).
          *
@@ -5291,6 +5604,15 @@ export interface components {
             /** Tentativas Sem Tempo */
             tentativas_sem_tempo?: number | null;
         };
+        /** ModeloComPreco */
+        ModeloComPreco: {
+            /** Entrada Usd Por Milhao */
+            entrada_usd_por_milhao: number;
+            /** Modelo */
+            modelo: string;
+            /** Saida Usd Por Milhao */
+            saida_usd_por_milhao: number;
+        };
         /**
          * Moderacao
          * @description O filtro de entrada e saída (ADR 0015 §3), em três camadas (revisão de 09/12).
@@ -5321,6 +5643,27 @@ export interface components {
             padroes_de_aliciamento?: {
                 [key: string]: string[];
             };
+        };
+        /** MudancaDaIa */
+        MudancaDaIa: {
+            /**
+             * Auto
+             * @description O que mudou no auto.
+             */
+            auto?: components["schemas"]["TrocaDoAuto"][];
+            /** Motivo */
+            motivo?: string | null;
+            /** Papel */
+            papel?: string | null;
+            /** Quando */
+            quando?: string | null;
+            /**
+             * Quem
+             * @description O nome de quem mudou.
+             */
+            quem?: string | null;
+            /** Versao */
+            versao?: number | null;
         };
         /**
          * MudancaDeBraco
@@ -7329,6 +7672,16 @@ export interface components {
             /** Tokens Saida */
             tokens_saida: number;
         };
+        /**
+         * TokensMedios
+         * @description Tokens por questão nesta etapa, medidos no rastreio (#687).
+         */
+        TokensMedios: {
+            /** Entrada */
+            entrada: number;
+            /** Saida */
+            saida: number;
+        };
         /** TokensPorCategoria */
         TokensPorCategoria: {
             diagnostico: components["schemas"]["TokensDaFatia"];
@@ -7426,6 +7779,21 @@ export interface components {
             mudancas: components["schemas"]["MudancaNaTrilha"][];
             /** Recorte */
             recorte: string;
+        };
+        /** TrocaDoAuto */
+        TrocaDoAuto: {
+            /**
+             * De
+             * @description null = o modelo de sempre.
+             */
+            de?: string | null;
+            /**
+             * Etapa
+             * @enum {string}
+             */
+            etapa: "pool_inicial" | "treino" | "conferencia";
+            /** Para */
+            para?: string | null;
         };
         /** Turma */
         Turma: {
@@ -8791,6 +9159,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArestaGravada"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ler_ia_da_escola_api_escola_ia_das_questoes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IaDasQuestoesDaEscola"];
+                };
+            };
+        };
+    };
+    gravar_ia_da_escola_api_escola_ia_das_questoes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EscolhasDaEscola"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IaDasQuestoesDaEscola"];
                 };
             };
             /** @description Validation Error */
@@ -10622,6 +11043,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ler_ia_da_plataforma_api_plataforma_ia_das_questoes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IaDasQuestoesDaPlataforma"];
+                };
+            };
+        };
+    };
+    gravar_ia_da_plataforma_api_plataforma_ia_das_questoes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GravarIaDasQuestoes"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IaDasQuestoesDaPlataforma"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mudancas_da_ia_api_plataforma_ia_das_questoes_mudancas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MudancaDaIa"][];
                 };
             };
         };
