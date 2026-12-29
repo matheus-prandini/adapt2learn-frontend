@@ -27,6 +27,8 @@ Coberto hoje:
 - `utils/contentOptions.test.js` — catálogo disciplina→subárea das duas fontes,
   deduplicação, ordenação pt-BR, oferta da escola, e a **lacuna do acento**
   fixada de propósito (ver abaixo).
+- `utils/preCarga.test.js` — quem recebe as telas adiantadas (só aluno), quando
+  (ocioso, uma por vez) e a parada em silêncio se a rede cair (front #287).
 - `pages/admin/confirmationPhrase.test.js` — a frase de confirmação da ativação.
 
 São 110 testes, em ~180 ms. Rodam sem rede e sem Firebase: onde o módulo sob
