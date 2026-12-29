@@ -1,13 +1,14 @@
-import React, { Suspense, lazy } from 'react'
+import React, { Suspense, lazy, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import GameSelect from './pages/GameSelect'
 import PrivateRoute from './components/PrivateRoute'
 import { Loader } from './components/ui'
-import { TEACHER_ROLES } from './auth/ProfileContext'
+import { TEACHER_ROLES, useProfile } from './auth/ProfileContext'
 import { PAPEIS_DO_PAINEL } from './auth/papeisDoPainel'
 import { PAPEIS_DA_ESCOLA } from './auth/papeisDaEscola'
+import { adiantarNoOcioso, telasParaAdiantar } from './utils/preCarga'
 
 // As telas de professor/admin carregam MUI, Recharts, react-select e
 // react-dropzone. O aluno nunca abre nenhuma delas — então nenhuma entra no
@@ -19,9 +20,11 @@ import { PAPEIS_DA_ESCOLA } from './auth/papeisDaEscola'
 const importarRegister = () => import('./pages/Register')
 const importarReport = () => import('./pages/Report')
 const importarQuestionnaire = () => import('./pages/Questionnaire')
+const importarSeuMapa = () => import('./pages/SeuMapa')
 const Register = lazy(importarRegister)
 const Report = lazy(importarReport)
 const Questionnaire = lazy(importarQuestionnaire)
+const SeuMapa = lazy(importarSeuMapa)
 
 // Quem chega direto numa delas (o jogo abre /report) não espera em fila: a tela
 // baixa enquanto o PrivateRoute confere a conta. O relatório já traz o
@@ -33,7 +36,25 @@ const ADIANTAR = {
 }
 ADIANTAR[window.location.pathname]?.forEach(importar => importar().catch(() => {}))
 
-const SeuMapa = lazy(() => import('./pages/SeuMapa'))
+// Quem entra pelo painel recebe as telas seguintes com o navegador ocioso (front
+// #287). A regra de quem, o quê e quando está em utils/preCarga.js.
+const IMPORTADORES = {
+  report: importarReport,
+  questionnaire: importarQuestionnaire,
+  mapa: importarSeuMapa,
+}
+
+function usePreCargaDoAluno() {
+  const { profile } = useProfile()
+  useEffect(
+    () =>
+      adiantarNoOcioso(
+        telasParaAdiantar(profile, navigator.connection).map(tela => IMPORTADORES[tela])
+      ),
+    [profile]
+  )
+}
+
 const TeacherCreation = lazy(() => import('./pages/TeacherCreation'))
 const Admin = lazy(() => import('./pages/Admin'))
 const GameDetails = lazy(() => import('./pages/GameDetails'))
@@ -60,6 +81,7 @@ const Coordenacao = ({ children }) => (
 )
 
 export default function App() {
+  usePreCargaDoAluno()
   return (
     <Suspense fallback={<Loader label="Carregando…" />}>
       <Routes>

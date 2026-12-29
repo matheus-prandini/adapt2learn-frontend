@@ -86,7 +86,8 @@ backend.
 
 Em `App.jsx`, só o caminho de entrada do **aluno** é _eager_ (Login, Dashboard,
 GameSelect). As outras telas dele e todas as de **admin** são _lazy_; o Firebase
-Storage e os ícones de cada tela também ficam fora da entrada (front #284).
+Storage e os ícones de cada tela também ficam fora da entrada (front #284). As
+lazy do aluno baixam depois, no ocioso (`utils/preCarga.js`, front #287).
 MUI, Recharts, react-select e react-dropzone **nunca** entram no bundle
 inicial do aluno (teto de 460 kB, `npm run carga:checar`). Esse corte é
 acessibilidade, não micro-otimização.
